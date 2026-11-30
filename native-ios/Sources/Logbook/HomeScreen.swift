@@ -60,6 +60,9 @@ struct HomeScreen: View {
                 .padding(.bottom, 8)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
+            if !isEditing { isEditing = true }
+        })
         .alert("Layout kept", isPresented: Binding(get: { store.persistenceError != nil }, set: { if !$0 { store.clearPersistenceError() } })) {
             Button("OK", role: .cancel) { store.clearPersistenceError() }
         } message: { Text(store.persistenceError ?? "") }
@@ -70,9 +73,6 @@ struct HomeScreen: View {
         }
         .onChange(of: store.state.home.pages.count) { _, count in
             pageIndex = min(pageIndex, max(0, count - 1))
-        }
-        .onChange(of: showEditor) { _, visible in
-            if !visible { isEditing = false }
         }
     }
 
@@ -279,7 +279,7 @@ private struct HomePageGrid: View {
             }
         }
         .frame(width: width, height: height)
-        .draggable(editing ? "\(widget.id.uuidString):\(page.id.uuidString)" : "")
+        .modifier(HomeWidgetDrag(enabled: editing, payload: "\(widget.id.uuidString):\(page.id.uuidString)"))
         .contextMenu {
             if editing {
                 ForEach(WidgetSize.allCases) { size in Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) } }
@@ -299,6 +299,14 @@ private struct HomePageGrid: View {
 
     private func widgetContent(for widget: HomeWidget, width: CGFloat, height: CGFloat) -> some View {
         SharedHomeWidgetView(widget: widget, width: width, height: height, editing: editing, open: open, openCheckIn: openCheckIn, openFoodFocus: openFoodFocus, startWorkout: startWorkout)
+    }
+}
+
+private struct HomeWidgetDrag: ViewModifier {
+    let enabled: Bool
+    let payload: String
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.draggable(payload) } else { content }
     }
 }
 
@@ -347,6 +355,7 @@ struct SharedHomeWidgetView: View {
                 widget: widget,
                 palette: store.state.home.theme.palette,
                 state: store.state,
+                availableHeight: height,
                 openFood: openFoodFocus
             )
             .frame(width: width, height: height)
@@ -642,11 +651,13 @@ private struct DefaultProgressHomeWidget: View {
     private var heatmapWidget: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 1), count: 7)
         return GeometryReader { geometry in
-            let dateHeight = max(10, (geometry.size.height - 82) / CGFloat(max(1, (activityMonthCells.count + 6) / 7)))
+            let dateHeight = max(10, (geometry.size.height - (widget.size == .large ? 82 : 66)) / CGFloat(max(1, (activityMonthCells.count + 6) / 7)))
             VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 2) {
-                Label(widget.variant ?? "MONTHLY ACTIVITY", systemImage: "calendar")
-                    .font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                Button(action: openHistory) {
+                    Label(widget.variant ?? "MONTHLY ACTIVITY", systemImage: "calendar")
+                        .font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                }.buttonStyle(.plain).accessibilityLabel("Monthly activity. Training, food, sleep, weight and scheduled supplements. View History.")
                 Spacer(minLength: 1)
                 Button { changeActivityMonth(by: -1) } label: {
                     Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold)).frame(width: 28, height: 28)
@@ -680,7 +691,7 @@ private struct DefaultProgressHomeWidget: View {
                     if let key = cell.dateKey {
                         Button { openHistoryDate(key) } label: {
                             Text(cell.dayLabel ?? "")
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .font(.system(size: widget.size == .medium ? 9 : 10, weight: .semibold, design: .rounded))
                                 .frame(maxWidth: .infinity).frame(height: dateHeight)
                                 .foregroundStyle(palette.textColor)
                                 .background(palette.accentColor.opacity(max(0.08, activityScore(on: key))), in: RoundedRectangle(cornerRadius: 2))
@@ -696,6 +707,7 @@ private struct DefaultProgressHomeWidget: View {
                 }
             }
             .id("activity-month-grid-\(activityMonthStart.map { "\(activityCalendar.component(.year, from: $0))-\(activityCalendar.component(.month, from: $0))" } ?? "unknown")")
+            if widget.size == .large {
             HStack(spacing: 3) {
                 Text("Training · Food · Sleep · Weight · due supplements")
                     .font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
@@ -704,6 +716,7 @@ private struct DefaultProgressHomeWidget: View {
                     .font(.system(size: 10, weight: .semibold))
             }
         }
+            }
         .foregroundStyle(palette.textColor)
         .padding(8)
         }
@@ -890,7 +903,7 @@ private struct HomeWidgetCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: widget.size == .small ? 6 : 8) {
             HStack(spacing: 6) {
                 Image(systemName: widget.kind.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
                 Text(visibleHeaderTitle)
@@ -900,16 +913,16 @@ private struct HomeWidgetCard: View {
             }
             .foregroundStyle(palette.mutedColor)
             Text(summary.0)
-                .font(.system(size: widget.size == .small ? 22 : widget.size == .large ? 32 : 26, weight: .bold, design: .rounded))
+                .font(.system(size: widget.size == .small ? 19 : widget.size == .large ? 32 : 26, weight: .bold, design: .rounded))
                 .lineLimit(2).minimumScaleFactor(0.72)
                 .foregroundStyle(palette.textColor)
             Text(summary.1)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: widget.size == .small ? 10 : 12, weight: .medium, design: .rounded))
                 .lineLimit(widget.size == .large ? 3 : 2)
                 .foregroundStyle(palette.mutedColor.opacity(0.95))
             if widget.size != .small { detailVisual.frame(maxHeight: .infinity) }
         }
-        .padding(widget.size == .small ? 12 : 15)
+        .padding(widget.size == .small ? 10 : 15)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // A tinted glass surface keeps the theme visible while protecting text contrast.
         .background(themeTokens.surfaceTint.opacity(themeTokens.cardOpacity), in: RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
@@ -1061,6 +1074,7 @@ private struct DefaultFoodHomeWidgetView: View {
     let widget: HomeWidget
     let palette: ThemePalette
     let state: LogbookState
+    var availableHeight: CGFloat = 160
     let openFood: (FoodNavigationFocus) -> Void
     @EnvironmentObject private var store: LogbookStore
     @State private var trend: FoodHomeTrend = .calories
@@ -1195,7 +1209,7 @@ private struct DefaultFoodHomeWidgetView: View {
     }
 
     private var mealsCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: availableHeight < 135 ? 3 : 6) {
             HStack {
                 header("TODAY’S MEALS", icon: "fork.knife")
                 Spacer(minLength: 2)
@@ -1205,7 +1219,7 @@ private struct DefaultFoodHomeWidgetView: View {
                 Button { openFood(.addFood) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 15)) }
                     .buttonStyle(.plain).accessibilityLabel("Add Food").accessibilityIdentifier("food-home-add")
             }
-            ForEach(Array(state.nutrition.meals.prefix(3).enumerated()), id: \.element.id) { index, meal in
+            ForEach(Array(state.nutrition.meals.prefix(widget.size == .small ? 2 : 3).enumerated()), id: \.element.id) { index, meal in
                 let entries = todayLogs.filter { $0.mealID == meal.id || $0.mealName == meal.name }
                 Button { openFood(.meal(meal.id)) } label: {
                     HStack(spacing: 4) {
@@ -1215,19 +1229,18 @@ private struct DefaultFoodHomeWidgetView: View {
                             .lineLimit(1).minimumScaleFactor(0.75)
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: availableHeight < 135 ? 10 : 12, weight: .medium))
                     .frame(maxHeight: .infinity)
                     .foregroundStyle(palette.textColor)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, availableHeight < 135 ? 1 : 4)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("food-home-meal-\(meal.id.uuidString)")
                 if index < min(2, state.nutrition.meals.count - 1) { Divider().overlay(palette.mutedColor.opacity(0.18)) }
             }
-            Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(availableHeight < 135 ? 10 : 12)
     }
 
     private var streakCard: some View {

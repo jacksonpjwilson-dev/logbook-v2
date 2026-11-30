@@ -960,6 +960,9 @@ struct SetupProgress: Codable, Equatable {
     static func revisiting(_ state: LogbookState) -> SetupProgress {
         guard var saved = state.setup else { return existing(state) }
         guard saved.completed else { return saved }
+        // Completed setup uses step zero. A later Settings draft has its own
+        // nonzero saved stage and must resume without losing pending edits.
+        guard saved.step == 0 else { return saved }
         let current = existing(state)
         saved.calories = current.calories
         saved.protein = current.protein

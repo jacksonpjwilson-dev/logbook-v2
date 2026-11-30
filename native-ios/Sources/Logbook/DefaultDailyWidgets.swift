@@ -172,7 +172,8 @@ private struct NutritionRemainingContent: View {
                                     .font(.system(size: 9)).foregroundStyle(palette.mutedColor).lineLimit(2)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        macros(compact: true)
+                        if geometry.size.height < 145 { compactMacroColumns }
+                        else { macros(compact: true) }
                     } else {
                         HStack(spacing: 16) {
                             ring(diameter: min(90, max(58, geometry.size.height * 0.52)), caption: true)
@@ -211,6 +212,21 @@ private struct NutritionRemainingContent: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Calories remaining, \(remaining) kilocalories. \(Int(consumed)) of \(Int(goals.calories ?? 0)) logged.")
+    }
+
+    private var compactMacroColumns: some View {
+        HStack(spacing: 5) {
+            compactMacro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette))
+            compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: LogbookArea.hydration.accent(palette))
+            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.progress.accent(palette))
+        }.accessibilityIdentifier("calorie-macro-bars")
+    }
+    private func compactMacro(_ title: String, consumed: Double, goal: Double?, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 8, weight: .semibold))
+            Text(goal.map { "\(Int(consumed))/\(Int($0))g" } ?? "Set goal").font(.system(size: 7.5)).lineLimit(1).minimumScaleFactor(0.8)
+            ProgressView(value: goal.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0).tint(color)
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func macros(compact: Bool) -> some View {
@@ -252,10 +268,10 @@ private struct HabitsContent: View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 135
             DailyPanel(palette: palette) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: compact ? 2 : 3) {
                     HStack(spacing: 5) {
                         Image(systemName: "flame.fill").font(.system(size: compact ? 14 : 18)).foregroundStyle(palette.accentColor)
-                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 24 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
+                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 20 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
                             .lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                     }
@@ -265,7 +281,7 @@ private struct HabitsContent: View {
                     Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
                         .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                }.padding(10)
+                }.padding(compact ? 8 : 10)
             }
         }
     }

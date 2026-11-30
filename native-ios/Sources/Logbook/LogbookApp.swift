@@ -56,7 +56,14 @@ struct LogbookApp: App {
         WindowGroup {
             ZStack {
                 NavigationStack(path: $path) {
-                    HomeScreen(path: $path)
+                    Group {
+                        #if DEBUG
+                        if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
+                        else { HomeScreen(path: $path) }
+                        #else
+                        HomeScreen(path: $path)
+                        #endif
+                    }
                         .navigationDestination(for: LogbookRoute.self) { route in
                             switch route {
                             case .training: TrainingScreen()

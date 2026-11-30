@@ -56,6 +56,31 @@ final class PhaseTwoUITests: XCTestCase {
         capture(app, "Phase2-Gallery-added-widget")
     }
 
+    func testEveryLibraryWidgetHasEmptyAndPopulatedSizeCaptures() throws {
+        for empty in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-testing", "--qa-widget-review", "--qa-storage-id=\(UUID().uuidString)"]
+            if empty { app.launchArguments.append("--qa-empty-home") }
+            app.launch()
+            let title = app.staticTexts["qa-widget-label"]
+            XCTAssertTrue(title.waitForExistence(timeout: 15))
+            var count = 0
+            repeat {
+                let before = title.label
+                capture(app, "Library-\(empty ? "empty" : "populated")-\(before)")
+                count += 1
+                let next = app.buttons["qa-widget-next"]
+                if !next.isEnabled { break }
+                next.tap()
+                let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: title)
+                XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
+            } while count < 200
+            XCTAssertGreaterThanOrEqual(count, 38 * 3, "All existing kinds need each of their three size captures, plus dashboard variants")
+            XCTAssertFalse(app.buttons["qa-widget-next"].isEnabled, "The capture inventory must reach the final widget")
+            app.terminate()
+        }
+    }
+
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-training-split-eight", "--qa-storage-id=\(UUID().uuidString)"]

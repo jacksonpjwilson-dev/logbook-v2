@@ -154,6 +154,26 @@ final class PersonalizationAndCycleTests: XCTestCase {
         }
     }
 
+    func testInterruptedSettingsSetupResumesPendingTargetsWithoutApplyingThem() throws {
+        try withStore { store, repository in
+            store.completeSetup(SetupProgress())
+            store.setNutritionTargets(calories: 2300, protein: 160, carbohydrates: 260, fat: 75)
+            var draft = SetupProgress.revisiting(store.state)
+            draft.step = 3
+            draft.calories = "2100"
+            draft.workoutName = "Synthetic new draft"
+            store.saveSetupProgress(draft)
+            let reopened = LogbookStore(repository: repository)
+            let resumed = SetupProgress.revisiting(reopened.state)
+            XCTAssertEqual(resumed.step, 3)
+            XCTAssertEqual(resumed.calories, "2100")
+            XCTAssertEqual(resumed.workoutName, "Synthetic new draft")
+            XCTAssertTrue(resumed.completed, "Existing users retain their completed onboarding status")
+            XCTAssertEqual(reopened.state.nutritionTargets(on: LocalDay.string()).calories, 2300)
+            XCTAssertFalse(reopened.state.training.templates.contains { $0.name == "Synthetic new draft" })
+        }
+    }
+
     private func withStore(_ body: (LogbookStore, LogbookRepository) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
