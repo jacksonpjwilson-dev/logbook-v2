@@ -23,6 +23,7 @@ If two approved requirements conflict or an essential visual source is missing, 
 ## Visual constraints
 - Preserve four horizontally swipeable Home pages, in their approved order, and the fixed 2-column × 4-row grid.
 - Preserve small 1×1, medium 2×1, and large 2×2 grid footprints, no Home vertical scroll, and the five-icon athlete dock. The November 27 user decision permits rectangular cells to fill the available width with 12–16 point side insets; it supersedes the earlier square-cell requirement.
+- The November 28 Phase 2 request authorizes redesigning shared widget internals across all themes, a centered calorie ring above full-width macro bars, premium setup, native widget gallery, personalization, and themed non-Settings pages. Preserve the accepted outer geometry and existing data/functions. See `docs/PHASE_2_REQUEST_2026-11-28.md`.
 - Follow approved reference content and appearance. Concept images are not permission to change layout or widget content. Do not propagate themes until Default receives explicit visual approval.
 
 ## Verification and reporting

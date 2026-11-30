@@ -78,6 +78,12 @@ final class LogbookStore: ObservableObject {
         transact { $0.setup = progress }
     }
 
+    func updateProfileName(_ name: String) {
+        var progress = state.setup ?? SetupProgress.existing(state)
+        progress.name = name
+        saveSetupProgress(progress)
+    }
+
     func completeSetup(_ progress: SetupProgress) {
         guard progress.validationMessage == nil else { return }
         let targets = NutritionTargets(calories: Double(progress.calories), protein: Double(progress.protein),
@@ -111,8 +117,21 @@ final class LogbookStore: ObservableObject {
             if !supplement.isEmpty && !state.checkins.supplements.contains(where: { $0.deletedAt == nil && $0.name == supplement }) {
                 state.checkins.supplements.append(Supplement(name: supplement))
             }
+            if let templateID = progress.nextWorkoutID,
+               let programID = progress.nextWorkoutProgramID,
+               programID == state.training.activeProgramID,
+               let index = state.training.programs?.firstIndex(where: { $0.id == programID }),
+               state.training.templates.contains(where: { $0.id == templateID }),
+               let position = state.training.programs?[index].templateIDs.firstIndex(of: templateID) {
+                state.training.programs?[index].rotationIndex = position
+                state.training.rotationIndex = position
+            }
             var completed = progress
             completed.completed = true
+            completed.workoutName = ""
+            completed.supplementName = ""
+            completed.nextWorkoutID = nil
+            completed.nextWorkoutProgramID = nil
             completed.step = 0
             state.setup = completed
         }
@@ -379,6 +398,22 @@ final class LogbookStore: ObservableObject {
             state.training.rotationIndex = programs[index].rotationIndex
         }
         return true
+    }
+
+    /// Changes only the active program's future cursor, never session/history data.
+    @discardableResult
+    func setNextWorkout(_ templateID: UUID, programID requestedProgramID: UUID? = nil) -> Bool {
+        guard canEdit, let program = state.training.activeProgram,
+              requestedProgramID == nil || requestedProgramID == program.id,
+              let position = program.templateIDs.firstIndex(of: templateID),
+              state.training.templates.contains(where: { $0.id == templateID }) else { return false }
+        transact { state in
+            Self.migrateLegacyPrograms(&state.training)
+            guard let index = state.training.programs?.firstIndex(where: { $0.id == program.id }) else { return }
+            state.training.programs?[index].rotationIndex = position
+            state.training.rotationIndex = position
+        }
+        return state.training.scheduledTemplate?.id == templateID
     }
 
     func renameTemplate(_ id: UUID, name: String) {
@@ -1403,7 +1438,7 @@ final class LogbookStore: ObservableObject {
         transact { $0.home.pages.removeAll { $0.id == id } }
     }
 
-    func addHomeWidget(_ kind: WidgetKind, size: WidgetSize, pageID: UUID) -> Bool {
+    func addHomeWidget(_ kind: WidgetKind, size: WidgetSize, pageID: UUID, variant: String? = nil) -> Bool {
         guard let pageIndex = state.home.pages.firstIndex(where: { $0.id == pageID }) else { return false }
         var page = state.home.pages[pageIndex]
         let columns = size == .small ? 1 : 2
@@ -1424,7 +1459,7 @@ final class LogbookStore: ObservableObject {
             }
         }
         guard let (row, column) = slot else { return false }
-        page.widgets.append(HomeWidget(kind: kind, size: size, row: row, column: column))
+        page.widgets.append(HomeWidget(kind: kind, size: size, row: row, column: column, variant: variant))
         transact { $0.home.pages[pageIndex] = page }
         return true
     }
@@ -1444,7 +1479,11 @@ final class LogbookStore: ObservableObject {
         var widget = pages[sourceIndex].widgets.remove(at: widgetIndex)
         widget.row = row
         widget.column = column
-        pages[targetIndex].widgets.append(widget)
+        guard let packed = Self.reflowHomeWidgets(pages[targetIndex].widgets, fixing: widget) else {
+            persistenceError = "There is not enough room for that move. The saved layout was kept."
+            return false
+        }
+        pages[targetIndex].widgets = packed
         guard Self.isValidHomePages(pages) else {
             persistenceError = "That position is occupied or outside this page. The saved layout was kept."
             return false
@@ -1454,11 +1493,39 @@ final class LogbookStore: ObservableObject {
     }
 
     func resizeHomeWidget(_ widgetID: UUID, pageID: UUID, size: WidgetSize) {
-        transact { state in
-            guard let pageIndex = state.home.pages.firstIndex(where: { $0.id == pageID }),
-                  let widgetIndex = state.home.pages[pageIndex].widgets.firstIndex(where: { $0.id == widgetID }) else { return }
-            state.home.pages[pageIndex].widgets[widgetIndex].size = size
+        guard let pageIndex = state.home.pages.firstIndex(where: { $0.id == pageID }),
+              var widget = state.home.pages[pageIndex].widgets.first(where: { $0.id == widgetID }) else { return }
+        widget.size = size
+        widget.column = min(widget.column, size == .small ? 1 : 0)
+        widget.row = min(widget.row, size == .large ? 2 : 3)
+        guard let packed = Self.reflowHomeWidgets(state.home.pages[pageIndex].widgets.filter { $0.id != widgetID }, fixing: widget) else {
+            persistenceError = "There is not enough room for this size. The saved layout was kept."
+            return
         }
+        transact { $0.home.pages[pageIndex].widgets = packed }
+    }
+
+    // Eight cells bound the search. Try each saved position first, then row-major
+    // positions; commit the entire arrangement only after every widget fits.
+    static func reflowHomeWidgets(_ others: [HomeWidget], fixing fixed: HomeWidget) -> [HomeWidget]? {
+        func cells(_ item: HomeWidget) -> Set<Int>? {
+            let width = item.size == .small ? 1 : 2, height = item.size == .large ? 2 : 1
+            guard item.row >= 0, item.column >= 0, item.row + height <= 4, item.column + width <= 2 else { return nil }
+            return Set((item.row..<(item.row + height)).flatMap { r in (item.column..<(item.column + width)).map { r * 2 + $0 } })
+        }
+        guard let fixedCells = cells(fixed), others.reduce(fixedCells.count, { $0 + ($1.size == .large ? 4 : $1.size == .medium ? 2 : 1) }) <= 8 else { return nil }
+        func place(_ index: Int, _ used: Set<Int>, _ result: [HomeWidget]) -> [HomeWidget]? {
+            guard index < others.count else { return result }
+            let original = others[index]
+            let slots = [(original.row, original.column)] + (0..<4).flatMap { r in (0..<2).map { (r, $0) } }
+            for (row, column) in slots {
+                var candidate = original; candidate.row = row; candidate.column = column
+                guard let area = cells(candidate), area.isDisjoint(with: used) else { continue }
+                if let packed = place(index + 1, used.union(area), result + [candidate]) { return packed }
+            }
+            return nil
+        }
+        return place(0, fixedCells, [fixed])
     }
 
     func setHaptics(_ enabled: Bool) {

@@ -3,11 +3,13 @@ import SwiftUI
 /// Interactive Default-theme widgets for the approved Training Home page.
 /// Their outer sizes and positions are owned by HomePageGrid and are unchanged.
 struct DefaultTrainingWidgetView: View {
+    @EnvironmentObject private var store: LogbookStore
     let widget: HomeWidget
     let palette: ThemePalette
     let state: LogbookState
     let openTraining: () -> Void
 
+    @State private var actionTemplate: WorkoutTemplate?
     @State private var selectedTemplate: WorkoutTemplate?
     @State private var selectedCalendarDate: Date?
 
@@ -18,6 +20,17 @@ struct DefaultTrainingWidgetView: View {
             } else {
                 calendarCard
             }
+        }
+        .confirmationDialog(actionTemplate?.name ?? "Workout", isPresented: Binding(get: { actionTemplate != nil }, set: { if !$0 { actionTemplate = nil } }), titleVisibility: .visible) {
+            if let template = actionTemplate {
+                Button("View Workout") { selectedTemplate = template }
+                Button("Set as Next Workout") { store.setNextWorkout(template.id) }
+                Button(state.training.activeSession == nil ? "Start Workout" : "Resume Active Workout") {
+                    if state.training.activeSession == nil { store.startWorkout(template) }
+                    openTraining()
+                }
+            }
+            Button("Cancel", role: .cancel) { actionTemplate = nil }
         }
         .sheet(item: $selectedTemplate) { template in
             NavigationStack { WorkoutTemplateScreen(templateID: template.id) }
@@ -50,15 +63,15 @@ struct DefaultTrainingWidgetView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                 Text("WORKOUT SPLIT")
-                    .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .tracking(0.45)
                     .lineLimit(1)
                 Spacer(minLength: 2)
                 Text(state.training.activeProgram?.name ?? "Program")
-                    .font(.system(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .lineLimit(1)
                     .foregroundStyle(palette.mutedColor)
             }
@@ -76,11 +89,12 @@ struct DefaultTrainingWidgetView: View {
                 // has fewer than eight workouts. Unused cells remain empty.
                 GeometryReader { geometry in
                     let rowSpacing: CGFloat = 5
-                    let cellHeight = max(27, (geometry.size.height - rowSpacing * 3) / 4)
+                    let rows = max(1, (upcoming.count + 1) / 2)
+                    let cellHeight = max(27, (geometry.size.height - rowSpacing * CGFloat(rows - 1)) / CGFloat(rows))
                     // Use eager rows so all eight approved split positions are present
                     // in the accessibility tree on compact devices as well as rendered.
                     VStack(spacing: rowSpacing) {
-                        ForEach(0..<4, id: \.self) { row in
+                        ForEach(0..<rows, id: \.self) { row in
                             HStack(spacing: rowSpacing) {
                                 ForEach(0..<2, id: \.self) { column in
                                     let offset = row * 2 + column
@@ -108,7 +122,7 @@ struct DefaultTrainingWidgetView: View {
                     Spacer()
                     if templates.count > 8 { Text("Next 8 of \(templates.count)") }
                 }
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(palette.accentColor)
             }
             .buttonStyle(.plain)
@@ -133,28 +147,28 @@ struct DefaultTrainingWidgetView: View {
         formatter.unitsStyle = .abbreviated
         let lastText = lastSession.map { formatter.localizedString(for: $0.finishedAt ?? $0.startedAt, relativeTo: .now) } ?? "Not yet"
 
-        return Button { selectedTemplate = template } label: {
-            HStack(alignment: .center, spacing: 4) {
+        return Button { actionTemplate = template } label: {
+            HStack(alignment: .center, spacing: 8) {
                 Text("\(templateIndex + 1)")
-                    .font(.system(size: 8, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(isNext ? palette.onAccentColor : palette.accentColor)
-                    .frame(width: 15, height: 15)
+                    .frame(width: 24, height: 24)
                     .background(isNext ? palette.accentColor : palette.accentColor.opacity(0.12), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 2) {
                         if isNext { Image(systemName: "play.fill").font(.system(size: 6, weight: .bold)) }
-                        Text(template.name).lineLimit(1).minimumScaleFactor(0.75)
+                        Text(template.name).lineLimit(cellHeight > 65 ? 2 : 1)
                     }
                     Text("Last · \(lastText)")
-                        .font(.system(size: 6.5, weight: .regular, design: .rounded))
+                        .font(.system(size: 10, weight: .regular, design: .rounded))
                         .lineLimit(1)
                         .foregroundStyle(palette.mutedColor)
                 }
-                .font(.system(size: 8, weight: isNext ? .semibold : .medium, design: .rounded))
+                .font(.system(size: 12, weight: isNext ? .semibold : .medium, design: .rounded))
                 .foregroundStyle(palette.textColor)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 9)
             .frame(maxWidth: .infinity, minHeight: cellHeight, maxHeight: cellHeight, alignment: .leading)
             .background(isNext ? palette.accentColor.opacity(0.18) : Color.white.opacity(0.3), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(isNext ? palette.accentColor.opacity(0.5) : palette.accentColor.opacity(0.1), lineWidth: 0.7))
@@ -197,17 +211,17 @@ struct DefaultTrainingWidgetView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Image(systemName: "calendar")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                 Text("WORKOUT CALENDAR")
-                    .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .tracking(0.45)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left").font(.system(size: 8, weight: .bold)).frame(width: 19, height: 20) }
+                Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold)).frame(width: 32, height: 32) }
                     .accessibilityLabel("Previous workout month")
                     .accessibilityIdentifier("training-calendar-previous")
-                Button { monthOffset += 1 } label: { Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).frame(width: 19, height: 20) }
+                Button { monthOffset += 1 } label: { Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).frame(width: 32, height: 32) }
                     .accessibilityLabel("Next workout month")
                     .accessibilityIdentifier("training-calendar-next")
             }
@@ -221,22 +235,25 @@ struct DefaultTrainingWidgetView: View {
                     .accessibilityIdentifier("training-calendar-month-label")
                 Spacer()
                 Text("\(monthlySessions.count) completed")
-                    .font(.system(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(palette.mutedColor)
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
+            GeometryReader { geometry in
+                let rowHeight = max(14, (geometry.size.height - 18) / CGFloat(max(1, monthDays.count / 7)))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol.uppercased())
-                        .font(.system(size: 6.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, minHeight: 9)
                 }
                 ForEach(Array(monthDays.enumerated()), id: \.offset) { _, date in
-                    if let date { calendarDay(date) }
-                    else { Color.clear.frame(height: 18) }
+                    if let date { calendarDay(date, height: rowHeight) }
+                    else { Color.clear.frame(height: rowHeight) }
                 }
             }
+                }
             .frame(maxHeight: .infinity)
 
             Button { selectedCalendarDate = month } label: {
@@ -245,7 +262,7 @@ struct DefaultTrainingWidgetView: View {
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold))
                 }
-                .font(.system(size: 7.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .foregroundStyle(palette.accentColor)
             }
             .buttonStyle(.plain)
@@ -260,7 +277,7 @@ struct DefaultTrainingWidgetView: View {
         .accessibilityIdentifier("home-widget-workout-calendar")
     }
 
-    private func calendarDay(_ date: Date) -> some View {
+    private func calendarDay(_ date: Date, height: CGFloat) -> some View {
         let daySessions = monthlySessions.filter { $0.localDate == LocalDay.string(date) }
         let calendar = Calendar.current
         let isToday = calendar.isDateInToday(date)
@@ -268,11 +285,11 @@ struct DefaultTrainingWidgetView: View {
         return Button { selectedCalendarDate = date } label: {
             VStack(spacing: 1) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 7.5, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
+                    .font(.system(size: 11, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                 if let first = daySessions.first {
                     Text(String(first.templateName.prefix(2)).uppercased())
-                        .font(.system(size: 5.8, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .lineLimit(1)
                 } else {
                     Circle().fill(Color.clear).frame(width: 3, height: 3)
@@ -283,7 +300,7 @@ struct DefaultTrainingWidgetView: View {
                         .lineLimit(1)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 18, maxHeight: 18)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background(isCurrentWeek ? palette.accentColor.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(isToday ? palette.accentColor : (daySessions.isEmpty ? Color.clear : palette.accentColor.opacity(0.3)), lineWidth: isToday ? 1 : 0.6))
             .foregroundStyle(daySessions.isEmpty ? palette.textColor.opacity(0.8) : palette.accentColor)

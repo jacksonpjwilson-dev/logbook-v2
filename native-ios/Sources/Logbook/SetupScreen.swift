@@ -11,42 +11,62 @@ struct SetupScreen: View {
     init(progress: SetupProgress) {
         var restored = progress
         restored.step = max(0, min(8, restored.step))
+        if restored.step == 1 { restored.step = 2 }; if restored.step == 6 { restored.step = 7 }
         _draft = State(initialValue: restored)
+    }
+
+    private let steps = [0, 2, 3, 4, 5, 7, 8]
+    private var stepIndex: Int { steps.firstIndex(of: draft.step) ?? 0 }
+    private var palette: ThemePalette { store.state.home.theme.palette }
+    private var stageSymbol: String {
+        switch draft.step { case 0: "figure.mind.and.body"; case 2: "person.crop.circle"; case 3: "chart.pie"; case 4: "figure.strengthtraining.traditional"; case 5: "moon.stars"; case 7: "paintpalette"; default: "checkmark.seal" }
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ProgressView(value: Double(draft.step), total: Double(titles.count - 1))
-                        .tint(store.state.home.theme.palette.accentColor)
-                        .accessibilityLabel("Setup step \(draft.step + 1) of \(titles.count)")
-                }
-                stage
-                if let error { Text(error).foregroundStyle(.red).accessibilityIdentifier("setup-error") }
-                if let message = store.persistenceError { Text(message).foregroundStyle(.red) }
-                Section {
-                    Button(draft.step == titles.count - 1 ? "Open Logbook" : "Continue") { advance() }
-                        .accessibilityIdentifier("setup-continue")
-                    if (2...7).contains(draft.step) {
-                        Button("Skip this step") { changeStep(by: 1) }
-                            .accessibilityIdentifier("setup-skip")
-                    }
-                    if draft.step > 0 {
-                        Button("Back") { changeStep(by: -1) }
-                            .accessibilityIdentifier("setup-back")
-                    }
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack {
+                        Text("YOUR LOGBOOK").font(.caption.weight(.bold)).tracking(2)
+                        Spacer()
+                        Text("\(stepIndex + 1) / \(steps.count)").monospacedDigit()
+                    }.foregroundStyle(palette.mutedColor)
+                    ProgressView(value: Double(stepIndex + 1), total: Double(steps.count))
+                        .tint(palette.accentColor).accessibilityLabel("Setup step \(stepIndex + 1) of \(steps.count)")
+                    Image(systemName: stageSymbol).font(.system(size: 62, weight: .light))
+                        .foregroundStyle(palette.accentColor).frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .contentTransition(.symbolEffect(.replace))
+                    Text(titles[draft.step]).font(.system(size: 32, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 18) { stage }
+                        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(LogbookPanel(palette: palette))
+                    if let error { Text(error).foregroundStyle(.red).accessibilityIdentifier("setup-error") }
+                    if let message = store.persistenceError { Text(message).foregroundStyle(.red) }
+                }.padding(22)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(ThemeBackdrop(theme: store.state.home.theme))
+            .foregroundStyle(palette.textColor)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 10) {
+                    Button(draft.step == 8 ? "Open Logbook" : "Continue") { advance() }
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .background(palette.accentColor, in: RoundedRectangle(cornerRadius: 16))
+                        .foregroundStyle(palette.onAccentColor).accessibilityIdentifier("setup-continue")
+                    HStack {
+                        if stepIndex > 0 { Button("Back") { changeStep(by: -1) }.accessibilityIdentifier("setup-back") }
+                        Spacer()
+                        if (2...7).contains(draft.step) { Button("Skip this step") { changeStep(by: 1) }.accessibilityIdentifier("setup-skip") }
+                    }.font(.subheadline.weight(.medium)).foregroundStyle(palette.mutedColor)
+                }.padding(18).background(.ultraThinMaterial)
             }
             .navigationTitle(titles[draft.step])
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Finish later") {
-                        saveProgress()
-                        if store.persistenceError == nil { dismiss() }
-                    }
+                    Button("Finish later") { saveProgress(); if store.persistenceError == nil { dismiss() } }
                 }
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
             }
             .sheet(isPresented: $showThemes) { ThemeGalleryScreen() }
         }
@@ -60,7 +80,7 @@ struct SetupScreen: View {
             Section {
                 Label("Welcome to Logbook", systemImage: "book.closed.fill").font(.title2.bold())
                 Text("Make room for your food, training and daily wellbeing. Set your goals now or come back whenever you’re ready.")
-                Text("Your existing records and layouts stay with you. Preferences take effect when you finish setup.")
+                Text("Your records stay on this iPhone. Accounts and sync are deferred. Existing records and layouts stay with you.")
             }
         case 1:
             Section {
@@ -70,13 +90,24 @@ struct SetupScreen: View {
             }
         case 2:
             Section("Personal profile") {
-                TextField("Preferred name", text: persisted(\.name)).textContentType(.givenName)
+                TextField("First name", text: persisted(\.name)).textContentType(.givenName).accessibilityIdentifier("Preferred name")
                 Picker("Fitness objective", selection: persisted(\.objective)) {
                     ForEach(["General fitness", "Build strength", "Build muscle", "Improve endurance", "Manage weight"], id: \.self) { Text($0) }
                 }
             }
         case 3:
             Section("Your daily targets") {
+                HStack(spacing: 18) {
+                    ZStack {
+                        Circle().stroke(palette.accentColor.opacity(0.25), lineWidth: 8)
+                        VStack(spacing: 2) { Text(Double(draft.calories).map { String(Int($0)) } ?? "—").font(.title2.bold()); Text("kcal / day").font(.caption) }
+                    }.frame(width: 105, height: 105)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Protein · \(draft.protein.isEmpty ? "—" : draft.protein) g", systemImage: "dumbbell.fill")
+                        Label("Carbs · \(draft.carbohydrates.isEmpty ? "—" : draft.carbohydrates) g", systemImage: "leaf.fill")
+                        Label("Fat · \(draft.fat.isEmpty ? "—" : draft.fat) g", systemImage: "drop.fill")
+                    }.font(.subheadline)
+                }.padding(.vertical, 8).accessibilityIdentifier("setup-target-preview")
                 Text("Enter your own targets. Leave any target blank to keep it unset.")
                 target("Calories (kcal)", text: persisted(\.calories))
                 target("Protein (g)", text: persisted(\.protein))
@@ -92,6 +123,20 @@ struct SetupScreen: View {
                 Text("Your workout will be added to your active program.")
                 NavigationLink("Configure workout split", destination: TrainingScreen())
                 Text("Workouts edited here are saved immediately in Training.")
+                if let program = store.state.training.activeProgram {
+                    Text("Where are you in your cycle?").font(.headline)
+                    ForEach(program.templateIDs, id: \.self) { id in
+                        if let template = store.state.training.templates.first(where: { $0.id == id }) {
+                            Button {
+                                draft.nextWorkoutID = id; draft.nextWorkoutProgramID = program.id; saveProgress()
+                            } label: {
+                                HStack { Text(template.name); Spacer(); Image(systemName: (draft.nextWorkoutID ?? store.state.training.scheduledTemplate?.id) == id ? "checkmark.circle.fill" : "circle") }
+                                    .padding(12).background(palette.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+                            }.buttonStyle(.plain).accessibilityIdentifier("setup-next-\(id.uuidString)")
+                        }
+                    }
+                    Text("Selecting the next workout does not start a session or record skipped workouts.").font(.caption)
+                }
             }
         case 5:
             Section("Daily wellbeing") {
@@ -102,7 +147,7 @@ struct SetupScreen: View {
                     Text("Pounds").tag("lb")
                 }
                 TextField("Optional daily supplement", text: persisted(\.supplementName))
-                Text("Existing measurements, sleep records and supplement schedules are preserved.")
+                Text("Existing records are preserved. Apple Health access stays off; entries are manual.")
             }
         case 6:
             Section {
@@ -134,7 +179,7 @@ struct SetupScreen: View {
 
     private func changeStep(by amount: Int) {
         error = nil
-        draft.step = max(0, min(titles.count - 1, draft.step + amount))
+        draft.step = steps[max(0, min(steps.count - 1, stepIndex + amount))]
         saveProgress()
     }
 

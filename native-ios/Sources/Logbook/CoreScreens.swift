@@ -20,6 +20,7 @@ struct TrainingScreen: View {
 
     var body: some View {
         List {
+            LogbookPageHero(title: activeProgram?.name ?? "Your training", subtitle: "\(activeTemplates.count) workouts · Your cycle, your pace", symbol: "dumbbell.fill", area: .training)
             if let active = store.state.training.activeSession {
                 Section("Workout in progress") {
                     Button { showActiveWorkout = true } label: {
@@ -86,14 +87,20 @@ struct TrainingScreen: View {
                 }
                 ForEach(activeTemplates) { template in
                     NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(template.name).font(.headline)
-                            Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                        HStack(spacing: 16) {
+                            MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: 50, height: 78)
+                            VStack(alignment: .leading, spacing: 6) {
+                                if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
+                                Text(template.name).font(.title3.bold())
+                                Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").font(.subheadline).foregroundStyle(.secondary)
+                                if !template.exercises.isEmpty { Text(Array(Set(template.exercises.map(\.muscle))).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }.padding(.vertical, 6)
                     }
                     .accessibilityIdentifier("training-template-\(template.id.uuidString)")
+                    .logbookCardRow(store.state.home.theme.palette)
                     .contextMenu {
+                        Button("Set as Next Workout", systemImage: "arrow.right.circle") { store.setNextWorkout(template.id) }
                         ForEach(store.state.training.availablePrograms.filter { $0.id != activeProgram?.id }) { destination in
                             Button("Move to \(destination.name)", systemImage: "folder") {
                                 store.moveTemplate(template.id, toProgram: destination.id, at: destination.templateIDs.count)
@@ -148,6 +155,7 @@ struct TrainingScreen: View {
             }
         }
         .navigationTitle("Training")
+        .logbookPageStyle(.training)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { EditButton() }
             ToolbarItem(placement: .topBarTrailing) { Button { creatingProgram = false; editingProgramID = nil; showCreate = true } label: { Image(systemName: "plus") }.accessibilityLabel("New workout") }
@@ -234,6 +242,17 @@ struct WorkoutTemplateScreen: View {
         Group {
             if let template {
                 List {
+                    HStack(spacing: 20) {
+                        MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: 72, height: 115)
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(template.name).font(.title2.bold())
+                            Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").foregroundStyle(.secondary)
+                            if store.state.training.activeProgram?.templateIDs.contains(template.id) == true {
+                                Button(store.state.training.scheduledTemplate?.id == template.id ? "Next Workout ✓" : "Set as Next Workout") { store.setNextWorkout(template.id) }
+                                    .buttonStyle(.bordered).accessibilityIdentifier("workout-template-set-next")
+                            }
+                        }
+                    }.logbookCardRow(store.state.home.theme.palette)
                     Section {
                         Button { startSession = true } label: {
                             Label("Start \(template.name)", systemImage: "play.fill").frame(maxWidth: .infinity, alignment: .center)
@@ -337,6 +356,7 @@ struct WorkoutTemplateScreen: View {
                     }
                 }
                 .navigationTitle(template.name)
+        .logbookPageStyle(.training)
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
             } else {
                 ContentUnavailableView("Workout plan unavailable", systemImage: "dumbbell")
@@ -408,6 +428,7 @@ struct ExercisePickerScreen: View {
                 }
             }
             .navigationTitle("Choose exercise")
+        .logbookPageStyle(.training)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .searchable(text: $search, prompt: "Exercise, muscle, or equipment")
@@ -441,6 +462,7 @@ struct CustomExerciseScreen: View {
                 TextField("Optional instructions", text: $instructions, axis: .vertical).lineLimit(2...5)
             }
             .navigationTitle("Custom exercise")
+        .logbookPageStyle(.training)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -595,6 +617,7 @@ struct ActiveWorkoutScreen: View {
                         }
                     }
                     .navigationTitle(session.templateName)
+        .logbookPageStyle(.training)
                 } else {
                     ContentUnavailableView("No active workout", systemImage: "dumbbell")
                 }
@@ -809,6 +832,7 @@ private struct WorkoutCompletionSummaryScreen: View {
                 if !session.notes.isEmpty { Section("Workout notes") { Text(session.notes) } }
             }
             .navigationTitle("Workout saved")
+        .logbookPageStyle(.training)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("workout-summary-done") } }
         }

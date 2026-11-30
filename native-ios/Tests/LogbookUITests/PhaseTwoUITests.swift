@@ -1,0 +1,65 @@
+import XCTest
+
+final class PhaseTwoUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    func testManualCycleSelectionPersistsWithoutStartingSession() throws {
+        let app = launch()
+        app.buttons["Training page"].tap()
+        let second = app.buttons["training-split-workout-2"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        let original = second.label
+        XCTAssertFalse(original.contains("next scheduled"))
+        second.tap()
+        app.buttons["Set as Next Workout"].tap()
+        XCTAssertTrue(app.buttons["training-split-workout-1"].label.contains("next scheduled"))
+        app.buttons["Daily page"].tap()
+        XCTAssertEqual(app.buttons["start-next-workout"].label, "Start workout", "Setting next must not start a session")
+        let selected = app.descendants(matching: .any)["home-widget-next"].label
+        XCTAssertTrue(selected.contains("Lower Body"))
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["home-widget-next"].label.contains("Lower Body"))
+        app.buttons["Training page"].tap()
+        app.buttons["training-split-workout-1"].tap()
+        app.buttons["View Workout"].tap()
+        XCTAssertTrue(app.buttons["workout-template-set-next"].waitForExistence(timeout: 5))
+        capture(app, "Phase2-Workout-detail")
+    }
+
+    func testGalleryRejectsFullPageAndAddsWithoutReplacingWidgets() throws {
+        let app = launch()
+        app.buttons["Edit Home Screen"].tap()
+        app.buttons["Add widgets"].tap()
+        XCTAssertTrue(app.navigationBars["Widget Gallery"].waitForExistence(timeout: 5))
+        app.buttons["gallery-water"].tap()
+        app.buttons["gallery-add-widget"].tap()
+        XCTAssertTrue(app.alerts["Not enough room"].waitForExistence(timeout: 4))
+        capture(app, "Phase2-Gallery-placement-validation")
+        app.alerts.buttons["OK"].tap()
+        app.buttons["Back"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Remove Calories left widget"].exists)
+        app.buttons["Remove Calories left widget"].tap()
+        app.buttons["Add widgets"].tap()
+        app.buttons["gallery-water"].tap()
+        app.buttons["gallery-add-widget"].tap()
+        XCTAssertTrue(app.buttons["Finish editing Home Screen"].waitForExistence(timeout: 5))
+        app.buttons["Finish editing Home Screen"].tap()
+        XCTAssertTrue(app.buttons["home-widget-water"].exists)
+        XCTAssertTrue(app.otherElements["home-widget-streak"].exists)
+        XCTAssertTrue(app.otherElements["home-widget-vitals"].exists)
+        capture(app, "Phase2-Gallery-added-widget")
+    }
+
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--qa-training-split-eight", "--qa-storage-id=\(UUID().uuidString)"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+        return app
+    }
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+    }
+}

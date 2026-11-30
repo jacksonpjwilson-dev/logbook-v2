@@ -48,6 +48,7 @@ struct CheckInScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
+                LogbookPageHero(title: "Rest & recover", subtitle: "Sleep, weight and daily wellbeing", symbol: "moon.stars.fill", area: .recovery)
                 Section {
                     DatePicker("Check-in date", selection: $selectedDate, displayedComponents: .date)
                         .accessibilityIdentifier("checkin-date-picker")
@@ -56,6 +57,7 @@ struct CheckInScreen: View {
                 }
 
                 Section("Sleep") {
+                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     Picker("Session type", selection: $sleepIsNap) {
                         Text("Overnight").tag(false)
                         Text("Nap").tag(true)
@@ -282,6 +284,7 @@ struct CheckInScreen: View {
             .onChange(of: store.focusedCheckInSection) { _, _ in scrollToRequestedSection(using: proxy) }
         }
         .navigationTitle("Sleep & Check-ins")
+        .logbookPageStyle(.recovery)
         .alert("Weight saved", isPresented: $showWeightSaved) { Button("OK", role: .cancel) { } }
         .sheet(isPresented: $showSupplementEditor) {
             SupplementEditorScreen(supplement: editingSupplement) { value in
@@ -504,6 +507,7 @@ private struct SupplementEditorScreen: View {
                 }
             }
             .navigationTitle(initial == nil ? "Add supplement" : "Edit supplement")
+        .logbookPageStyle(.recovery)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -576,6 +580,7 @@ struct HistoryScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
         List {
+            LogbookPageHero(title: "Your progress", subtitle: "Every record is part of your story", symbol: "chart.xyaxis.line", area: .progress)
             Section("Category histories") {
                 NavigationLink("Training", destination: WorkoutCalendarScreen())
                     .accessibilityIdentifier("history-category-training")
@@ -765,6 +770,7 @@ struct HistoryScreen: View {
         }
         }
         .navigationTitle("History")
+        .logbookPageStyle(.progress)
         .toolbar { ToolbarItem(placement: .topBarTrailing) {
             Button { showingWorkoutCalendar = true } label: { Image(systemName: "calendar") }
                 .accessibilityLabel("Workout Calendar")
@@ -895,6 +901,7 @@ private struct CheckInCategoryHistoryScreen: View {
             } footer: { Text("Deleted check-ins remain recoverable for 30 days from Sleep & Check-ins.") }
         }
         .navigationTitle("\(category.title) History")
+        .logbookPageStyle(.recovery)
         .confirmationDialog("Permanently delete this supplement dose?", isPresented: Binding(
             get: { doseToDeletePermanently != nil },
             set: { if !$0 { doseToDeletePermanently = nil } }
@@ -964,6 +971,7 @@ private struct WorkoutHistoryDetailScreen: View {
                     } footer: { Text("The workout moves to Recently Deleted for 30 days. Training rotation does not change.") }
                 }
                 .navigationTitle(session.templateName)
+        .logbookPageStyle(.recovery)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden(onCalendarBack != nil)
                 .toolbar {
@@ -1166,6 +1174,7 @@ struct WorkoutCalendarScreen: View {
                 .padding()
             }
             .navigationTitle("Workout Calendar")
+        .logbookPageStyle(.recovery)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { sessionID in
                 WorkoutHistoryDetailScreen(sessionID: sessionID) {
@@ -1306,6 +1315,9 @@ struct SettingsScreen: View {
     var body: some View {
         List {
             Section("Your setup") {
+                NavigationLink(destination: ProfileSettingsScreen()) {
+                    Label(store.state.profileFirstName.map { "Profile · \($0)" } ?? "Your profile", systemImage: "person.crop.circle")
+                }
                 Button("Revisit setup") { showSetup = true }
                     .accessibilityIdentifier("settings-revisit-setup")
                 if let setup = store.state.setup {

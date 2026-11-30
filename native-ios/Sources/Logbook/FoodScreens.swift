@@ -73,6 +73,7 @@ struct FoodScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
+                LogbookPageHero(title: "Fuel your day", subtitle: "Meals, macros and hydration", symbol: "fork.knife", area: .food)
                 nutritionSummarySection
                 mealsSection
                 hydrationSection
@@ -80,6 +81,7 @@ struct FoodScreen: View {
                 foodToolsSection
             }
             .navigationTitle("Food")
+        .logbookPageStyle(.food)
             .navigationDestination(isPresented: $showingFoodHistory) { FoodHistoryScreen() }
             .onAppear { applyPendingFoodFocus(using: proxy) }
             .onChange(of: store.foodNavigationFocus) { _, _ in applyPendingFoodFocus(using: proxy) }
@@ -258,12 +260,14 @@ struct FoodScreen: View {
                 .accessibilityIdentifier("add-to-meal-\(meal.id.uuidString)")
         } label: {
             HStack {
-                Text(meal.name).font(.headline)
+                Image(systemName: "fork.knife.circle.fill").font(.system(size: 28)).foregroundStyle(LogbookArea.food.accent(store.state.home.theme.palette))
+                Text(meal.name).font(.title3.bold())
                 Spacer()
                 Text("\(mealLogs.count) items · \(Int(mealLogs.reduce(0) { $0 + $1.calories })) kcal")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+        .logbookCardRow(store.state.home.theme.palette)
         .id("food-meal-\(meal.id.uuidString)")
         .contextMenu {
             Button("Rename meal", systemImage: "pencil") {
@@ -499,6 +503,7 @@ private struct FoodAddFlowScreen: View {
                 }
             }
             .navigationTitle(mode == .recent ? "Recent Foods" : (mode == .scan ? "Scan Barcode" : "Search Foods"))
+        .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("food-add-done") } }
             .sheet(item: $selectedFood) { food in
@@ -699,6 +704,7 @@ private struct FoodQuantityConfirmationScreen: View {
                 }
             }
             .navigationTitle("Review food")
+        .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -746,6 +752,7 @@ private struct ManualFoodEntryScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .navigationTitle("Manual Entry")
+        .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -816,6 +823,7 @@ private struct FoodLogEditorScreen: View {
             Text("Changes apply to this historical entry only; they do not modify a shared catalogue item.").font(.footnote).foregroundStyle(.secondary)
         }
         .navigationTitle("Edit food entry")
+        .logbookPageStyle(.food)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!valid).accessibilityIdentifier("food-log-edit-save") } }
         .onAppear(perform: load)
     }
@@ -858,6 +866,7 @@ struct FoodHistoryScreen: View {
         }
         .accessibilityIdentifier("food-history-screen")
         .navigationTitle("Food History")
+        .logbookPageStyle(.food)
     }
 }
 
@@ -912,6 +921,7 @@ private struct RecentlyDeletedFoodScreen: View {
             }
         }
         .navigationTitle("Recently Deleted")
+        .logbookPageStyle(.food)
     }
 }
 
@@ -936,6 +946,7 @@ private struct CopyMealsScreen: View {
                 if let status { Text(status).accessibilityIdentifier("copy-food-status") }
             }
             .navigationTitle("Copy meals")
+        .logbookPageStyle(.food)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
             .onAppear { destination = LocalDay.formatter.date(from: destinationDate) ?? .now }
         }
@@ -961,6 +972,7 @@ private struct WaterLogEditorScreen: View {
             Button("Delete water entry", role: .destructive) { store.removeWater(logID); dismiss() }
         }
         .navigationTitle("Edit water")
+        .logbookPageStyle(.food)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled((Int(amount) ?? 0) <= 0) } }
         .onAppear { if let original { amount = String(original.milliliters); date = LocalDay.formatter.date(from: original.date) ?? .now } }
     }
@@ -980,6 +992,7 @@ private struct WaterGoalScreen: View {
                 }
             }
             .navigationTitle("Water goal")
+        .logbookPageStyle(.food)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { store.setWaterGoal(Int(amount)); dismiss() }.disabled(!valid) }
@@ -1013,6 +1026,7 @@ private struct WaterEntryScreen: View {
                 Section("Log date") { Text(date) }
             }
             .navigationTitle("Add water")
+        .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -1066,6 +1080,7 @@ private struct RecipeEditorScreen: View {
                 }
             }
             .navigationTitle("Recipe Builder")
+        .logbookPageStyle(.food)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -1110,6 +1125,7 @@ private struct RecipeIngredientPicker: View {
             }
             .searchable(text: $query, prompt: "Choose a saved food")
             .navigationTitle("Choose ingredient")
+        .logbookPageStyle(.food)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
         }
     }
@@ -1128,6 +1144,7 @@ private struct RecipeIngredientAmountScreen: View {
                 Section("Added nutrition") { Text("\(Int(food.calories * (food.multiplier(for: Double(quantity) ?? 0, unit: unit) ?? 0))) kcal") }
             }
             .navigationTitle("Ingredient amount")
+        .logbookPageStyle(.food)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -1171,6 +1188,7 @@ struct NutritionTargetsScreen: View {
                 Section { Text("This snapshot applies to this date and later dates until another target change. Existing historical targets remain unchanged.").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("Nutrition targets")
+        .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

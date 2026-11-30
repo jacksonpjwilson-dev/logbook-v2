@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shared functional content for Daily widgets in every theme.
+/// One functional Daily renderer for every theme and supported footprint.
 struct DefaultDailyWidgetView: View {
     let widget: HomeWidget
     let palette: ThemePalette
@@ -13,324 +13,231 @@ struct DefaultDailyWidgetView: View {
     var body: some View {
         switch widget.kind {
         case .calories:
-            Button(action: openFood) {
-                NutritionRemainingContent(state: state, palette: palette)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home-widget-kcal")
-            .accessibilityLabel("Calories and macros remaining. View Food.")
-        case .nextWorkout:
-            workoutWidget
+            Button(action: openFood) { NutritionRemainingContent(state: state, palette: palette) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home-widget-kcal")
+                .accessibilityLabel("Calories and macros remaining. View Food.")
+        case .nextWorkout: workoutWidget
         case .trainingStreak:
-            HabitsContent(
-                state: state,
-                palette: palette,
-                openCheckIn: openCheckIn
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home-widget-streak")
+            HabitsContent(state: state, palette: palette, openCheckIn: openCheckIn)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("home-widget-streak")
         case .vitals:
-            CheckInContent(
-                state: state,
-                palette: palette,
-                openCheckIn: openCheckIn
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home-widget-vitals")
-        default:
-            EmptyView()
+            CheckInContent(state: state, palette: palette, openCheckIn: openCheckIn)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("home-widget-vitals")
+        default: EmptyView()
         }
     }
 
     private var workoutWidget: some View {
         let workout = nextWorkout
         return GeometryReader { geometry in
-            let compact = geometry.size.width < 245
-            DefaultDailyCardSurface(palette: palette) {
-                VStack(spacing: 0) {
-                Button(action: openTraining) {
-                    WorkoutContent(workout: workout, palette: palette)
+            let narrow = geometry.size.width < 245
+            DailyPanel(palette: palette) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Button(action: openTraining) {
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Label(state.training.activeSession == nil ? "NEXT WORKOUT" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
+                                        .font(.system(size: narrow ? 9 : 10.5, weight: .semibold))
+                                    Spacer(minLength: 2)
+                                    if !workout.position.isEmpty { Text(workout.position).font(.system(size: 10, weight: .medium)) }
+                                }.foregroundStyle(palette.mutedColor)
+                                Text(workout.name).font(.system(size: narrow ? 19 : 23, weight: .bold, design: .rounded))
+                                    .lineLimit(narrow ? 2 : 1).minimumScaleFactor(0.82)
+                                Text(workout.muscles).font(.system(size: narrow ? 10 : 11.5)).lineLimit(1)
+                                    .foregroundStyle(palette.mutedColor)
+                                Text("\(workout.exerciseCount) exercises · \(workout.setCount) sets · \(workout.duration.map { "~\($0) min" } ?? "Duration —")")
+                                    .font(.system(size: narrow ? 9 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                                    .foregroundStyle(palette.mutedColor)
+                                if geometry.size.height > 145 {
+                                    Text(workout.lastCompletion == "No previous completion" ? "Not completed yet" : "Last · \(workout.lastCompletion)")
+                                        .font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(1)
+                                }
+                                if geometry.size.height > 185, !workout.preview.isEmpty {
+                                    Text(workout.preview).font(.system(size: 13)).foregroundStyle(palette.mutedColor).lineLimit(2)
+                                }
+                                if let active = state.training.activeSession,
+                                   let next = state.training.scheduledTemplate, next.id != active.templateID {
+                                    Text("Up next · \(next.name)").font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                                }
+                            }
+                            if !narrow && geometry.size.height > 135 {
+                                MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette))
+                                    .frame(width: 49, height: min(82, geometry.size.height * 0.5))
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .foregroundStyle(palette.textColor)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityIdentifier("next-workout-card-open")
-                .accessibilityLabel("Next workout, \(workout.name), \(workout.exerciseCount) exercises, \(workout.duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(workout.lastCompletion). View Workout.")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            HStack(spacing: 8) {
-                Button {
-                    if state.training.activeSession != nil {
-                        openTraining()
-                    } else if let template = workout.template {
-                        startWorkout(template)
-                    } else {
-                        openTraining()
                     }
-                } label: {
-                    Text(state.training.activeSession == nil
-                        ? (workout.template == nil ? (compact ? "Plan" : "Plan Workout") : (compact ? "Start" : "Start Workout"))
-                        : "Resume")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(palette.onAccentColor)
-                        .padding(.horizontal, 10)
-                        .frame(height: 23)
-                        .background(palette.accentColor, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("start-next-workout")
-                .accessibilityLabel(state.training.activeSession == nil
-                    ? (workout.template == nil ? "Plan workout" : "Start workout")
-                    : "Resume active workout")
-
-                Spacer(minLength: 0)
-
-                Button(action: openTraining) {
-                    Label("View Workout", systemImage: "chevron.right")
-                        .labelStyle(TrailingChevronLabelStyle())
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.accentColor)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("view-next-workout")
-                .frame(minWidth: 94, minHeight: 30, alignment: .trailing)
-                .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("next-workout-card-open")
+                    .accessibilityLabel(workout.accessibilityLabel)
+                    HStack(spacing: 8) {
+                        Button {
+                            if state.training.activeSession != nil { openTraining() }
+                            else if let template = workout.template { startWorkout(template) }
+                            else { openTraining() }
+                        } label: {
+                            Text(state.training.activeSession != nil ? "Resume" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : (narrow ? "Start" : "Start Workout"))
+                                .font(.system(size: 12, weight: .bold))
+                                .padding(.horizontal, 13).padding(.vertical, 8)
+                                .foregroundStyle(palette.onAccentColor)
+                                .background(palette.accentColor, in: Capsule())
+                                .frame(minHeight: 38)
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("start-next-workout")
+                        .accessibilityLabel(state.training.activeSession != nil ? "Resume active workout" : workout.template == nil ? "Plan workout" : "Start workout")
+                        Spacer(minLength: 0)
+                        Button(action: openTraining) {
+                            HStack(spacing: 4) { Text("View Workout"); Image(systemName: "chevron.right") }
+                                .font(.system(size: narrow ? 10 : 12, weight: .semibold))
+                                .frame(minHeight: 38).contentShape(Rectangle())
+                        }.buttonStyle(.plain).foregroundStyle(palette.accentColor)
+                            .accessibilityIdentifier("view-next-workout")
+                    }
+                }.padding(12)
             }
-            .padding(.horizontal, 13)
-            .padding(.bottom, 5)
-            }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home-widget-next")
-            .accessibilityLabel("Next workout, \(workout.name), \(workout.exerciseCount) exercises, \(workout.duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(workout.lastCompletion). View Workout.")
+            .accessibilityElement(children: .contain).accessibilityIdentifier("home-widget-next")
+            .accessibilityLabel(workout.accessibilityLabel)
             .accessibilityValue(String(format: "%.2f|%.2f", geometry.size.width, geometry.size.height))
         }
     }
 
     private var nextWorkout: WorkoutSummary {
         let active = state.training.activeSession
-        let template: WorkoutTemplate? = {
-            if let active, let templateID = active.templateID {
-                return state.training.templates.first { $0.id == templateID }
-            }
-            return state.training.scheduledTemplate
-        }()
+        let template = active?.templateID.flatMap { id in state.training.templates.first { $0.id == id } } ?? state.training.scheduledTemplate
         let name = active?.templateName ?? template?.name ?? "No workout planned"
-        let exerciseCount = active?.exercises.count ?? template?.exercises.count ?? 0
-        let muscleNames = active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? []
-        let muscles = Array(Set(muscleNames.filter { !$0.isEmpty })).sorted().joined(separator: " · ")
-        let setCount = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
-        let minutes = exerciseCount == 0 ? nil : max(1, setCount * 2 + exerciseCount * 2 + 5)
-        let last = state.training.visibleCompletedSessions
-            .compactMap(\.finishedAt)
-            .max()
-            .map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: .now) } ?? "No previous completion"
-        let programTemplates = state.training.activeProgram?.templateIDs.compactMap { id in state.training.templates.first { $0.id == id } } ?? []
-        let position = programTemplates.firstIndex { $0.id == template?.id }.map { "\($0 + 1) of \(programTemplates.count)" } ?? ""
-        return WorkoutSummary(
-            template: template,
-            name: name,
-            muscles: muscles.isEmpty ? (exerciseCount == 0 ? "No exercises planned" : "Muscle groups not set") : muscles,
-            exerciseCount: exerciseCount,
-            duration: minutes,
-            lastCompletion: last,
-            position: position
-        )
+        let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
+        let groups = Array(Set((active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? []).filter { !$0.isEmpty })).sorted()
+        let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
+        let last = state.training.visibleCompletedSessions.filter {
+            $0.templateID == template?.id || ($0.templateID == nil && $0.templateName == name)
+        }.compactMap(\.finishedAt).max().map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: .now) } ?? "No previous completion"
+        let templates = state.training.activeProgram?.templateIDs ?? []
+        let position = template.flatMap { t in templates.firstIndex(of: t.id) }.map { "\($0 + 1) of \(templates.count)" } ?? ""
+        return WorkoutSummary(template: template, name: name, muscleNames: groups, exerciseCount: names.count, setCount: sets,
+            duration: names.isEmpty ? nil : max(1, sets * 2 + names.count * 2 + 5), lastCompletion: last, position: position,
+            preview: names.prefix(3).joined(separator: " · "))
     }
 }
 
 private struct WorkoutSummary {
     let template: WorkoutTemplate?
     let name: String
-    let muscles: String
+    let muscleNames: [String]
     let exerciseCount: Int
+    let setCount: Int
     let duration: Int?
     let lastCompletion: String
     let position: String
+    let preview: String
+    var muscles: String { muscleNames.isEmpty ? "No exercises planned" : muscleNames.joined(separator: " · ") }
+    var accessibilityLabel: String { "Next workout, \(name), \(exerciseCount) exercises, \(duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(lastCompletion). View Workout." }
 }
 
 private struct NutritionRemainingContent: View {
     let state: LogbookState
     let palette: ThemePalette
-
     private var totals: NutritionTargets { state.nutritionTotals(on: LocalDay.string()) }
     private var goals: NutritionTargets { state.nutritionTargets(on: LocalDay.string()) }
-    private var calorieGoal: Double? { goals.calories }
-    private var caloriesConsumed: Double { totals.calories ?? 0 }
-    private var caloriesRemaining: Int { Int(max(0, (calorieGoal ?? 0) - caloriesConsumed)) }
+    private var consumed: Double { totals.calories ?? 0 }
+    private var remaining: Int { Int(max(0, (goals.calories ?? 0) - consumed)) }
 
     var body: some View {
-        DefaultDailyCardSurface(palette: palette) {
-            GeometryReader { geometry in
-                let compact = geometry.size.width < 220
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(palette.accentColor)
-                        Text("CALORIES & MACROS REMAINING")
-                            .font(.system(size: compact ? 7.8 : 8.5, weight: .semibold))
-                            .tracking(compact ? 0.25 : 0.55)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(palette.mutedColor)
-
-                    Text(calorieGoal == nil ? "Set a calorie target" : "\(caloriesRemaining.formatted()) kcal left")
-                        .font(.system(size: compact ? 18 : 22, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                        .foregroundStyle(palette.textColor)
-                        .padding(.top, 4)
-                    Text(calorieGoal.map { "\(Int(caloriesConsumed).formatted()) / \(Int($0).formatted()) kcal logged" } ?? "Calories update from your food log")
-                        .font(.system(size: compact ? 8.5 : 9.5, weight: .regular))
-                        .lineLimit(1)
-                        .foregroundStyle(palette.mutedColor)
-                        .padding(.top, 1)
-
-                    Spacer(minLength: compact ? 4 : 7)
-
-                    HStack(alignment: .center, spacing: compact ? 6 : 9) {
-                        calorieRing(diameter: min(116, max(60, geometry.size.width * 0.32)))
-                        VStack(spacing: compact ? 4 : 8) {
-                            macroRow("Protein", symbol: "dumbbell.fill", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.accentColor, iconColor: palette.accentColor, unit: "g", compact: compact)
-                            macroRow("Carbs", symbol: "leaf.fill", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: Color(hex: "#426B8D"), iconColor: Color(hex: "#426B8D"), unit: "g", compact: compact)
-                            macroRow("Fat", symbol: "drop.fill", consumed: totals.fat ?? 0, goal: goals.fat, color: Color(hex: "#A8C7E7"), iconColor: Color(hex: "#6D94BC"), unit: "g", compact: compact)
+        GeometryReader { geometry in
+            let small = geometry.size.width < 250
+            let vertical = geometry.size.height > 210
+            DailyPanel(palette: palette) {
+                VStack(spacing: vertical ? 7 : 4) {
+                    Label(small ? "CALORIES & MACROS" : "CALORIES & MACROS REMAINING", systemImage: "flame.fill")
+                        .font(.system(size: small ? 9 : 11, weight: .semibold)).tracking(0.35)
+                        .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if vertical {
+                        ring(diameter: min(150, max(85, geometry.size.height * 0.37)), caption: true)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        macros(compact: false)
+                    } else if small {
+                        HStack(spacing: 10) {
+                            ring(diameter: max(42, min(58, geometry.size.height * 0.36)), caption: false)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(goals.calories.map { "\(Int(consumed)) / \(Int($0))" } ?? "Set your target")
+                                    .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(goals.calories == nil ? "Calories from your food log" : "kcal logged")
+                                    .font(.system(size: 9)).foregroundStyle(palette.mutedColor).lineLimit(2)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        macros(compact: true)
+                    } else {
+                        HStack(spacing: 16) {
+                            ring(diameter: min(90, max(58, geometry.size.height * 0.52)), caption: true)
+                            macros(compact: false)
+                        }.frame(maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
-
-                    Spacer(minLength: compact ? 4 : 7)
-
-                    HStack {
-                        Spacer()
-                        Label("View Food", systemImage: "chevron.right")
-                            .labelStyle(TrailingChevronLabelStyle())
-                            .font(.system(size: compact ? 8 : 9, weight: .semibold))
-                            .foregroundStyle(palette.accentColor)
-                    }
+                    HStack { Spacer(); Text("View Food"); Image(systemName: "chevron.right") }
+                        .font(.system(size: small ? 9 : 11, weight: .semibold)).foregroundStyle(palette.accentColor)
                 }
-                .padding(13)
+                .foregroundStyle(palette.textColor)
+                .padding(small ? 9 : 12)
             }
         }
     }
 
-    private func calorieRing(diameter: CGFloat) -> some View {
-        let ringSize = diameter - 11
-        return VStack(spacing: 3) {
+    private func ring(diameter: CGFloat, caption: Bool) -> some View {
+        VStack(spacing: 4) {
             ZStack {
-                Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: 7)
-                Circle()
-                    .trim(from: 0, to: calorieGoal.map { $0 > 0 ? min(1, caloriesConsumed / $0) : 0 } ?? 0)
-                    .stroke(palette.accentColor, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: diameter > 80 ? 9 : 5)
+                Circle().trim(from: 0, to: goals.calories.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0)
+                    .stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 80 ? 9 : 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
-                    Text(calorieGoal == nil ? "—" : caloriesRemaining.formatted())
-                        .font(.system(size: diameter * 0.19, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                    Text("kcal left").font(.system(size: 7.5, weight: .medium))
-                }
-                .foregroundStyle(palette.textColor)
+                VStack(spacing: 1) {
+                    Text(goals.calories == nil ? "—" : remaining.formatted())
+                        .font(.system(size: diameter * 0.24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("kcal left").font(.system(size: diameter > 80 ? 10 : 7, weight: .medium))
+                }.padding(5)
             }
-            .frame(width: ringSize, height: ringSize)
-            Text(calorieGoal.map { "\(Int(caloriesConsumed))/\(Int($0)) kcal" } ?? "Set calorie goal")
-                .font(.system(size: 7.5, weight: .medium))
-                .foregroundStyle(palette.mutedColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            .frame(width: diameter, height: diameter)
+            .accessibilityIdentifier("calorie-progress-ring")
+            if caption {
+                Text(goals.calories.map { "\(Int(consumed).formatted()) / \(Int($0).formatted()) kcal logged" } ?? "Set a calorie target")
+                    .font(.system(size: diameter > 100 ? 11 : 9, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(palette.mutedColor)
+            }
         }
-        .frame(width: diameter)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Calories remaining, \(caloriesRemaining) kilocalories. \(Int(caloriesConsumed)) of \(Int(calorieGoal ?? 0)) logged.")
+        .accessibilityLabel("Calories remaining, \(remaining) kilocalories. \(Int(consumed)) of \(Int(goals.calories ?? 0)) logged.")
     }
 
-    private func macroRow(_ name: String, symbol: String, consumed: Double, goal: Double?, color: Color, iconColor: Color, unit: String, compact: Bool) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 1 : 2) {
-            HStack(spacing: 3) {
-                Image(systemName: symbol)
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(iconColor)
-                Text(name).font(.system(size: compact ? 7.8 : 10, weight: .semibold))
-                Spacer(minLength: 1)
-                Text(goal.map { "\(Int(max(0, $0 - consumed))) left" } ?? "Set goal")
-                    .font(.system(size: compact ? 6.7 : 9, weight: .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.58)
-            }
-            .foregroundStyle(palette.textColor)
-            if compact {
-                Text(goal.map { "\(Int(consumed))/\(Int($0)) \(unit)" } ?? "Set a \(name.lowercased()) goal")
-                    .font(.system(size: 6.8, weight: .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.62)
-                    .foregroundStyle(palette.mutedColor)
-            } else {
-                Text(goal.map { "\(Int(consumed))/\(Int($0)) \(unit)" } ?? "Set a \(name.lowercased()) goal")
-                    .font(.system(size: 8.5, weight: .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(palette.mutedColor)
-            }
-            GeometryReader { proxy in
-                let fraction = goal.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.textColor.opacity(0.13))
-                    Capsule().fill(color).frame(width: proxy.size.width * fraction)
-                }
-            }
-            .frame(height: compact ? 3.5 : 5)
-            .accessibilityLabel("\(name), \(Int(consumed)) of \(Int(goal ?? 0)) \(unit), \(Int(max(0, (goal ?? 0) - consumed))) remaining")
-        }
+    private func macros(compact: Bool) -> some View {
+        VStack(spacing: compact ? 3 : 6) {
+            macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.light ? Color(hex: "#18785F") : Color(hex: "#89E5C5"), compact: compact)
+            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.light ? Color(hex: "#247EAE") : Color(hex: "#72C8EE"), compact: compact)
+            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.light ? Color(hex: "#B86727") : Color(hex: "#F4B27B"), compact: compact)
+        }.accessibilityIdentifier("calorie-macro-bars")
     }
-}
 
-private struct WorkoutContent: View {
-    let workout: WorkoutSummary
-    let palette: ThemePalette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func macro(_ title: String, consumed: Double, goal: Double?, color: Color, compact: Bool) -> some View {
+        VStack(spacing: compact ? 2 : 3) {
             HStack(spacing: 5) {
-                Image(systemName: "dumbbell.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(palette.accentColor)
-                Text("NEXT WORKOUT").font(.system(size: 8.5, weight: .semibold)).tracking(0.65)
-                Spacer()
-                if !workout.position.isEmpty {
-                    Text(workout.position).font(.system(size: 8, weight: .medium)).foregroundStyle(palette.mutedColor)
+                Text(title).font(.system(size: compact ? 9 : 11, weight: .semibold))
+                Text(goal.map { "\(Int(consumed))/\(Int($0)) g" } ?? "Set goal")
+                    .font(.system(size: compact ? 8 : 10)).foregroundStyle(palette.mutedColor)
+                Spacer(minLength: 1)
+                Text(goal.map { "\(Int(max(0, $0 - consumed))) g left" } ?? "—")
+                    .font(.system(size: compact ? 8 : 10, weight: .medium)).lineLimit(1)
+            }.lineLimit(1).minimumScaleFactor(0.8)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.textColor.opacity(0.12))
+                    Capsule().fill(color).frame(width: proxy.size.width * (goal.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0))
                 }
-            }
-            .foregroundStyle(palette.mutedColor)
-            Text(workout.name)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.76)
-                .foregroundStyle(palette.textColor)
-                .padding(.top, 3)
-            Text(workout.muscles)
-                .font(.system(size: 9, weight: .regular))
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .foregroundStyle(palette.mutedColor)
-                .padding(.top, 2)
-            HStack(spacing: 4) {
-                Image(systemName: "clock").font(.system(size: 8, weight: .medium))
-                Text("\(workout.exerciseCount) exercises")
-                Text("·")
-                Text(workout.duration.map { "~\($0) min" } ?? "Duration —")
-                Text("·")
-                Text("Last \(workout.lastCompletion)")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-            .font(.system(size: 7.8, weight: .regular))
-            .foregroundStyle(palette.mutedColor)
-            .padding(.top, 2)
-            Spacer(minLength: 0)
+            }.frame(height: compact ? 3.5 : 6)
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(Int(consumed)) of \(Int(goal ?? 0)) grams, \(goal.map { "\(Int(max(0, $0 - consumed))) grams remaining" } ?? "target not set")")
     }
 }
 
@@ -338,96 +245,42 @@ private struct HabitsContent: View {
     let state: LogbookState
     let palette: ThemePalette
     let openCheckIn: (CheckInSection) -> Void
-
     private var metrics: DailyHomeMetrics { DailyHomeMetrics(state: state) }
-
     var body: some View {
-        DefaultDailyCardSurface(palette: palette) {
-            GeometryReader { geometry in
-                let compact = geometry.size.height < 108
-                VStack(alignment: .leading, spacing: compact ? 1 : 2) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(palette.accentColor)
-                        Text("\(metrics.perfectDayStreak)-day streak")
-                            .font(.system(size: compact ? 9.5 : 10.5, weight: .semibold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .foregroundStyle(palette.textColor)
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 135
+            DailyPanel(palette: palette) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "flame.fill").font(.system(size: compact ? 14 : 18)).foregroundStyle(palette.accentColor)
+                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 24 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
+                            .lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                     }
-                    .frame(height: compact ? 12 : 14)
-                    statusButton(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", compact: compact)
-                    statusButton(.weight, title: "Weight", value: metrics.weight.map { displayWeight($0.kilograms) } ?? "Log", compact: compact)
-                    statusButton(.supplements, title: "Supplements", value: supplementValue, compact: compact)
-                    HStack {
-                        Spacer()
-                        Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
-                            .font(.system(size: compact ? 7 : 8, weight: .medium))
-                            .foregroundStyle(palette.mutedColor)
-                    }
-                    .frame(height: compact ? 9 : 10)
-                }
-                .padding(.horizontal, compact ? 7 : 9)
-                .padding(.vertical, compact ? 5 : 8)
+                    habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact)
+                    habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact)
+                    habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact)
+                    Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
+                        .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }.padding(10)
             }
         }
     }
-
-    private var supplementValue: String {
-        metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)"
-    }
-
-    private func statusButton(_ section: CheckInSection, title: String, value: String, compact: Bool) -> some View {
+    private func habit(_ section: CheckInSection, title: String, value: String, complete: Bool, neutral: Bool, compact: Bool) -> some View {
         Button { openCheckIn(section) } label: {
-            HStack(spacing: 4) {
-                Image(systemName: statusSymbol(section))
-                    .font(.system(size: compact ? 7 : 8, weight: .semibold))
-                    .foregroundStyle(isComplete(section) ? Color(hex: "#318466") : palette.mutedColor.opacity(0.7))
-                Text(title)
-                    .font(.system(size: compact ? 7.5 : 8.5, weight: .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-                    .foregroundStyle(palette.textColor)
-                Spacer(minLength: 0)
-                Text(value)
-                    .font(.system(size: compact ? 6.8 : 7.5, weight: .regular))
-                    .foregroundStyle(palette.mutedColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-            }
-            .contentShape(Rectangle())
-            .frame(height: compact ? 18 : 19)
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, minHeight: compact ? 20 : 24)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier("habit-\(section.rawValue)")
-        .accessibilityLabel(accessibilityLabel(title: title, value: value, section: section))
+            HStack(spacing: 6) {
+                Image(systemName: neutral ? "minus.circle" : complete ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: compact ? 10 : 12)).foregroundStyle(complete && !neutral ? (palette.light ? Color(hex: "#258467") : Color(hex: "#85DBB7")) : palette.mutedColor)
+                Text(title).font(.system(size: compact ? 10 : 12, weight: .medium)).lineLimit(1)
+                Spacer(minLength: 2)
+                Text(value).font(.system(size: compact ? 9 : 11)).foregroundStyle(palette.mutedColor).lineLimit(1)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("habit-\(section.rawValue)")
+            .accessibilityLabel("\(title), \(value), \(neutral ? "neutral" : complete ? "complete" : "incomplete"). Open \(title) check-in.")
     }
-
-    private func isComplete(_ section: CheckInSection) -> Bool {
-        switch section {
-        case .sleep: return metrics.sleep != nil
-        case .weight: return metrics.weight != nil
-        case .supplements: return !metrics.dueSupplements.isEmpty && metrics.supplementsComplete
-        }
-    }
-
-    private func statusSymbol(_ section: CheckInSection) -> String {
-        if section == .supplements, metrics.dueSupplements.isEmpty { return "minus.circle" }
-        return isComplete(section) ? "checkmark.circle.fill" : "circle"
-    }
-
-    private func accessibilityLabel(title: String, value: String, section: CheckInSection) -> String {
-        if section == .supplements, metrics.dueSupplements.isEmpty {
-            return "Supplements, none due, neutral. Open supplements check-in."
-        }
-        return "\(title), \(value), \(isComplete(section) ? "complete" : "incomplete"). Open \(title) check-in."
-    }
-
-    private func displayWeight(_ kilograms: Double) -> String {
-        let value = state.home.preferredWeightUnit == "lb" ? kilograms * 2.2046226218 : kilograms
-        return value.formatted(.number.precision(.fractionLength(1))) + " " + state.home.preferredWeightUnit
+    private func weightText(_ kg: Double) -> String {
+        (state.home.preferredWeightUnit == "lb" ? kg * 2.2046226218 : kg).formatted(.number.precision(.fractionLength(1))) + " " + state.home.preferredWeightUnit
     }
 }
 
@@ -435,128 +288,62 @@ private struct CheckInContent: View {
     let state: LogbookState
     let palette: ThemePalette
     let openCheckIn: (CheckInSection) -> Void
-
     private var metrics: DailyHomeMetrics { DailyHomeMetrics(state: state) }
-
     var body: some View {
-        DefaultDailyCardSurface(palette: palette) {
-            GeometryReader { geometry in
-                let compact = geometry.size.height < 108
-                VStack(alignment: .leading, spacing: compact ? 1 : 3) {
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 135
+            DailyPanel(palette: palette) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text("DAILY CHECK-IN")
-                            .font(.system(size: compact ? 7.3 : 8, weight: .semibold))
-                            .tracking(compact ? 0.15 : 0.35)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .foregroundStyle(palette.mutedColor)
-                        Spacer()
-                        Button { openCheckIn(.supplements) } label: {
-                            Image(systemName: "checklist")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(palette.accentColor)
-                                .frame(width: 18, height: compact ? 14 : 18)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("checkin-checklist")
-                        .accessibilityLabel("Open check-in checklist")
-                    }
-                    HStack(spacing: 4) {
-                        checkInValue(.sleep, symbol: "moon.fill", title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "—", compact: compact)
-                        checkInValue(.weight, symbol: "scalemass.fill", title: "Weight", value: metrics.weight.map { displayWeight($0.kilograms) } ?? "—", compact: compact)
-                    }
+                        Text("DAILY CHECK-IN").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).tracking(0.25).lineLimit(1)
+                        Spacer(minLength: 1)
+                        Button { openCheckIn(.supplements) } label: { Image(systemName: "checklist").frame(width: 22, height: 22) }
+                            .buttonStyle(.plain).foregroundStyle(palette.accentColor)
+                            .accessibilityIdentifier("checkin-checklist").accessibilityLabel("Open check-in checklist")
+                    }.foregroundStyle(palette.mutedColor)
+                    HStack(spacing: 8) {
+                        value(.sleep, title: "Sleep", symbol: "moon.fill", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "—", compact: compact)
+                        value(.weight, title: "Weight", symbol: "scalemass.fill", value: metrics.weight.map { weightText($0.kilograms) } ?? "—", compact: compact)
+                    }.frame(maxHeight: .infinity)
                     Button { openCheckIn(.supplements) } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "pills.fill").font(.system(size: 8, weight: .medium)).foregroundStyle(palette.accentColor)
-                            Text(compact ? "Supps" : "Supplements")
-                                .font(.system(size: compact ? 7.5 : 8.5, weight: .medium))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
-                                .foregroundStyle(palette.textColor)
-                            Spacer(minLength: 1)
-                            Text(metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count) taken")
-                                .font(.system(size: compact ? 6.8 : 7.4, weight: .regular))
-                                .foregroundStyle(palette.mutedColor)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.62)
-                        }
-                        .frame(height: compact ? 18 : 22)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("checkin-supplements")
-                    .accessibilityLabel("Supplements, \(metrics.dueSupplements.isEmpty ? "none due" : "\(metrics.takenSupplementCount) of \(metrics.dueSupplements.count) taken"). Open supplement check-in.")
-                }
-                .padding(.horizontal, compact ? 7 : 9)
-                .padding(.vertical, compact ? 4 : 8)
+                        HStack(spacing: 5) {
+                            Image(systemName: "pills.fill").foregroundStyle(palette.accentColor)
+                            Text("Supplements").font(.system(size: compact ? 10 : 11, weight: .medium))
+                            Spacer(minLength: 0)
+                            Text(metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)")
+                                .font(.system(size: compact ? 11 : 14, weight: .semibold)).foregroundStyle(palette.mutedColor)
+                        }.frame(maxWidth: .infinity, minHeight: compact ? 24 : 32).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("checkin-supplements")
+                        .accessibilityLabel("Supplements, \(metrics.dueSupplements.isEmpty ? "none due" : "\(metrics.takenSupplementCount) of \(metrics.dueSupplements.count) taken"). Open supplement check-in.")
+                }.padding(10)
             }
         }
     }
-
-    private func checkInValue(_ section: CheckInSection, symbol: String, title: String, value: String, compact: Bool) -> some View {
+    private func value(_ section: CheckInSection, title: String, symbol: String, value: String, compact: Bool) -> some View {
         Button { openCheckIn(section) } label: {
-            VStack(alignment: .leading, spacing: compact ? 1 : 2) {
-                HStack(spacing: 3) {
-                    Image(systemName: symbol).font(.system(size: compact ? 7 : 8, weight: .medium)).foregroundStyle(palette.accentColor)
-                    Text(title).font(.system(size: compact ? 6.8 : 7.5, weight: .medium)).foregroundStyle(palette.mutedColor)
-                }
-                Text(value)
-                    .font(.system(size: compact ? 10.5 : 12.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(palette.textColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-            .frame(maxWidth: .infinity, minHeight: compact ? 30 : 37, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("checkin-\(section.rawValue)")
-        .accessibilityLabel("\(title), \(value). Open \(title.lowercased()) check-in.")
+            VStack(alignment: .leading, spacing: 4) {
+                Label(title, systemImage: symbol).font(.system(size: compact ? 10 : 11, weight: .medium)).foregroundStyle(LogbookArea.recovery.accent(palette))
+                Text(value).font(.system(size: compact ? 18 : 24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
+            }.frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("checkin-\(section.rawValue)")
+            .accessibilityLabel("\(title), \(value). Open \(title.lowercased()) check-in.")
     }
-
-    private func displayWeight(_ kilograms: Double) -> String {
-        let value = state.home.preferredWeightUnit == "lb" ? kilograms * 2.2046226218 : kilograms
-        return value.formatted(.number.precision(.fractionLength(1))) + " " + state.home.preferredWeightUnit
+    private func weightText(_ kg: Double) -> String {
+        (state.home.preferredWeightUnit == "lb" ? kg * 2.2046226218 : kg).formatted(.number.precision(.fractionLength(1))) + " " + state.home.preferredWeightUnit
     }
 }
 
-private struct DefaultDailyCardSurface<Content: View>: View {
+private struct DailyPanel<Content: View>: View {
     let palette: ThemePalette
-    let content: Content
-
-    init(palette: ThemePalette, @ViewBuilder content: () -> Content) {
-        self.palette = palette
-        self.content = content()
-    }
-
+    @ViewBuilder let content: () -> Content
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(palette.surfaceColor.opacity(palette.light ? 0.24 : 0.65)))
-                    .overlay(shape.fill(Color.white.opacity(palette.light ? 0.25 : 0.03)))
-            }
-            .overlay(shape.stroke(Color.white.opacity(palette.light ? 0.64 : 0.16), lineWidth: 0.85))
-            .overlay(shape.stroke(palette.accentColor.opacity(0.16), lineWidth: 0.6))
-            .clipShape(shape)
-            .shadow(color: Color(hex: "#557493").opacity(0.12), radius: 9, x: 0, y: 5)
-    }
-}
-
-private struct TrailingChevronLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon
-            configuration.title
-        }
+        content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(LogbookPanel(palette: palette))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(palette.light ? 0.08 : 0.18), radius: 9, y: 5)
     }
 }
 
 private func sleepDuration(_ minutes: Int) -> String {
-    let hours = minutes / 60
-    let remainder = minutes % 60
-    return remainder == 0 ? "\(hours)h" : "\(hours)h \(remainder)m"
+    "\(minutes / 60)h \(minutes % 60)m"
 }

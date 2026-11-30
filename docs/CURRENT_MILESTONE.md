@@ -1,5 +1,9 @@
 # Current Logbook milestone — Daily Tracking & Progress
 
+## Phase 2 in progress — November 28
+
+Phase 1 checkpoint `aad00773e6ed64d61411b2de67c95f1fde918039` is published; app source `3829e88` is installed over the local network. Physical launch remains deferred by the user. Automatically implementing [Phase 2](PHASE_2_REQUEST_2026-11-28.md) next, without additional approval. Keep the accepted exterior grid and reuse shared rendering, durable setup and profile data. Current work: domain-safe manual next-workout selection and personalization, followed by widget content, onboarding/gallery, wallpapers and internal page styling. New changes are IN PROGRESS and have no verification claim yet.
+
 ## November 28 UI refinements — current scope
 
 App source: `3829e887ab97c8433bf0f96cbdfc8d7cd3a8283e` on `codex/default-theme-gate1`. The branch is unmerged. The compact 14-point-inset Home uses the user's approved rectangular 2×4 grid, with four pages and the fixed dock. Functional widgets are shared across all 17 existing themes; preview selection/hit regions and persistent selection are corrected. The supplied MP4 fills safe areas with bounded playback. Nine-stage local setup supports manual goals, draft resumption and Settings revisit; field edits save synchronously, and current-step validation permits returning to invalid later input while full completion remains validated. Accounts/provider choice are explicitly deferred; HealthKit stays disabled.

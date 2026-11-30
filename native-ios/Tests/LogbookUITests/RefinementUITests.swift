@@ -47,8 +47,7 @@ final class RefinementUITests: XCTestCase {
         let app = launch(empty: true, setup: true)
         XCTAssertTrue(app.navigationBars["Welcome"].waitForExistence(timeout: 8))
         app.buttons["setup-continue"].tap()
-        XCTAssertTrue(app.staticTexts["Accounts are coming later"].exists)
-        app.buttons["setup-continue"].tap()
+        XCTAssertTrue(app.navigationBars["About you"].waitForExistence(timeout: 4), "The deferred account screen must not add a redundant step")
         app.textFields["Preferred name"].tap()
         app.textFields["Preferred name"].typeText("Synthetic athlete")
         XCTAssertEqual(app.textFields["Preferred name"].value as? String, "Synthetic athlete", "All input must reach the field before interruption")
@@ -56,10 +55,13 @@ final class RefinementUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["About you"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.textFields["Preferred name"].value as? String, "Synthetic athlete")
-        for _ in 0..<6 { app.buttons["setup-continue"].tap() }
+        for _ in 0..<5 { app.buttons["setup-continue"].tap() }
         XCTAssertTrue(app.navigationBars["Ready to begin"].waitForExistence(timeout: 3))
         app.buttons["setup-continue"].tap()
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["home-personalized-title"].label, "Synthetic's Logbook")
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 10), "Completed setup must not repeat")
     }
 
     func testLaunchVideoCompletesAndRevealsHome() throws {

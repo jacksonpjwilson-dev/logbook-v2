@@ -28,6 +28,8 @@ After initial account sign-in/activation, the app must remain fully usable witho
 
 ### 2.1 Universal Home navigation
 
+**November 28, 2026 Phase 2 override:** The user accepts the current exterior grid sizing and authorizes shared widget-content redesign, including a centered calorie ring above three full-width macro bars. The latest visual, onboarding, gallery, manual-next-workout and internal-page requirements are in [the Phase 2 request](../PHASE_2_REQUEST_2026-11-28.md). Preserve existing data and architecture; account-provider selection remains deferred and HealthKit access remains disabled.
+
 **November 27, 2026 user override:** Allow rectangular cells to fill the available width with 12–16 point side insets. Keep the 2-column × 4-row grid, small 1×1 / medium 2×1 / large 2×2 footprints, four pages and fixed dock without vertical scrolling. This supersedes the square-cell geometry below; other layout/content requirements remain in force.
 - Four horizontally swipable pages in order **Daily**, **Training**, **Food**, **Progress & History**; visible page indicators/dots.
 - Fixed, floating five-icon **athlete** dock: **Training**, **Food**, **History**, **Sleep & Check-ins**, **Settings**. The dock is never a sixth Home page, and does not obstruct Home widgets. Icons, dimensions, labels, alignment, drop shadows, surface treatment and active states must match approved source art; do not choose new icons on convenience grounds.

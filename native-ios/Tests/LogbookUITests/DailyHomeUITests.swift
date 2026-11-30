@@ -303,6 +303,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Workout Calendar"].waitForExistence(timeout: 5), "Selecting a date opens the full calendar and its session history")
         app.buttons["Done"].tap()
         firstWorkout.tap()
+        app.buttons["View Workout"].tap()
         XCTAssertTrue(app.buttons["Start Upper Body"].waitForExistence(timeout: 5), "Tapping a split tile opens its workout details without changing the scheduled workout")
     }
 

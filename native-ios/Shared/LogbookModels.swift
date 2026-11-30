@@ -936,6 +936,8 @@ struct SetupProgress: Codable, Equatable {
     var fat = ""
     var trainingPreference = "Flexible"
     var workoutName = ""
+    var nextWorkoutID: UUID? = nil
+    var nextWorkoutProgramID: UUID? = nil
     var sleepHours = "8"
     var waterMilliliters = ""
     var weightUnit = "kg"
@@ -952,6 +954,26 @@ struct SetupProgress: Codable, Equatable {
         value.waterMilliliters = state.nutrition.waterGoalMilliliters.map(String.init) ?? ""
         value.weightUnit = state.home.preferredWeightUnit
         return value
+    }
+
+    /// Revisit current preferences rather than replaying stale creation intents.
+    static func revisiting(_ state: LogbookState) -> SetupProgress {
+        guard var saved = state.setup else { return existing(state) }
+        guard saved.completed else { return saved }
+        let current = existing(state)
+        saved.calories = current.calories
+        saved.protein = current.protein
+        saved.carbohydrates = current.carbohydrates
+        saved.fat = current.fat
+        saved.sleepHours = current.sleepHours
+        saved.waterMilliliters = current.waterMilliliters
+        saved.weightUnit = current.weightUnit
+        saved.workoutName = ""
+        saved.supplementName = ""
+        saved.nextWorkoutID = nil
+        saved.nextWorkoutProgramID = nil
+        saved.step = 2
+        return saved
     }
 
     private var nutritionValidationMessage: String? {
@@ -1007,6 +1029,17 @@ struct LogbookState: Codable {
     var lastModified = Date.now
 
     static var empty: LogbookState { LogbookState() }
+
+    var profileFirstName: String? {
+        guard let first = setup?.name.split(whereSeparator: { $0.isWhitespace }).first,
+              first.contains(where: { $0.isLetter }) else { return nil }
+        return String(first)
+    }
+
+    var dashboardTitle: String {
+        profileFirstName.map { "\($0)'s Logbook" } ?? "Logbook"
+    }
+
 
     func nutritionTotals(on date: String) -> NutritionTargets {
         let day = nutrition.logs.filter { $0.date == date && $0.deletedAt == nil }

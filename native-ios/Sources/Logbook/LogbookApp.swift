@@ -115,7 +115,7 @@ struct LogbookApp: App {
                 }
             }
             .task {
-                if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-show-setup") {
+                if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-show-setup") && store.state.setup?.completed != true {
                     showSetup = true
                 }
             }

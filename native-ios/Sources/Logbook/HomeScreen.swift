@@ -60,17 +60,16 @@ struct HomeScreen: View {
                 .padding(.bottom, 8)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .alert("Layout kept", isPresented: Binding(get: { store.persistenceError != nil }, set: { if !$0 { store.clearPersistenceError() } })) {
+            Button("OK", role: .cancel) { store.clearPersistenceError() }
+        } message: { Text(store.persistenceError ?? "") }
         .sheet(isPresented: $showEditor) {
-            HomeEditorScreen()
+            WidgetGalleryScreen(pageID: store.state.home.pages.indices.contains(pageIndex) ? store.state.home.pages[pageIndex].id : nil)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .onChange(of: store.state.home.pages.count) { _, count in
             pageIndex = min(pageIndex, max(0, count - 1))
-        }
-        .onChange(of: pageIndex) { _, index in
-            guard store.state.home.pages.indices.contains(index) else { return }
-            isEditing = false
         }
         .onChange(of: showEditor) { _, visible in
             if !visible { isEditing = false }
@@ -79,17 +78,28 @@ struct HomeScreen: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(displayDate)
-                .font(.system(size: 10, weight: .medium))
-                .tracking(0.6)
-                .foregroundStyle(palette.mutedColor)
-            HStack(spacing: 10) {
-                Text("Logbook")
-                    .font(.system(size: 27, weight: .semibold, design: .rounded))
-                Text(currentPageName)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(palette.mutedColor)
+            HStack {
+                Text(displayDate)
+                    .font(.system(size: 10, weight: .medium))
+                    .tracking(0.6)
+                Spacer(minLength: 6)
+                Text(currentPageName).font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
+            }
+            .foregroundStyle(palette.mutedColor)
+            HStack(spacing: 10) {
+                HStack(spacing: 0) {
+                    if let name = store.state.profileFirstName {
+                        Text(name).lineLimit(1).truncationMode(.tail)
+                        Text("'s Logbook").fixedSize()
+                    } else {
+                        Text("Logbook").fixedSize()
+                    }
+                }
+                .font(.system(size: 27, weight: .semibold, design: .rounded))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(store.state.dashboardTitle)
+                .accessibilityIdentifier("home-personalized-title")
                 Spacer(minLength: 0)
                 if !isEditing, store.state.training.activeSession != nil {
                     Button { path = [.training] } label: {
@@ -109,7 +119,7 @@ struct HomeScreen: View {
                             .background(.ultraThinMaterial, in: Capsule())
                             .overlay(Capsule().stroke(.white.opacity(0.34), lineWidth: 0.7))
                     }
-                    .accessibilityLabel("Add or customize widgets")
+                    .accessibilityLabel("Add widgets")
                     .foregroundStyle(palette.textColor)
                     Button { isEditing = false } label: {
                         Text("Done")
@@ -159,6 +169,13 @@ struct HomeScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(store.state.home.pages[index].name) page")
+                .dropDestination(for: String.self) { items, _ in
+                    guard isEditing, let raw = items.first else { return false }
+                    let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
+                    guard ids.count == 2 else { return false }
+                    let moved = store.moveHomeWidget(ids[0], fromPageID: ids[1], toPageID: store.state.home.pages[index].id, row: 0, column: 0)
+                    if moved { pageIndex = index }; return moved
+                } isTargeted: { targeted in if targeted && isEditing { pageIndex = index } }
             }
         }
         .padding(.vertical, 4)
@@ -211,6 +228,14 @@ private struct HomePageGrid: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .dropDestination(for: String.self) { items, location in
+            guard editing, let raw = items.first else { return false }
+            let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
+            guard ids.count == 2 else { return false }
+            return store.moveHomeWidget(ids[0], fromPageID: ids[1], toPageID: page.id,
+                row: min(3, max(0, Int(location.y / (cellHeight + gap)))),
+                column: min(1, max(0, Int(location.x / (cellWidth + gap)))))
+        }
         .overlay {
             if page.widgets.isEmpty {
                 VStack(spacing: 10) {
@@ -254,6 +279,17 @@ private struct HomePageGrid: View {
             }
         }
         .frame(width: width, height: height)
+        .draggable(editing ? "\(widget.id.uuidString):\(page.id.uuidString)" : "")
+        .contextMenu {
+            if editing {
+                ForEach(WidgetSize.allCases) { size in Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) } }
+                ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
+                    Button("Move to \(destination.name)") {
+                        _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: destination.id, row: 0, column: 0)
+                    }
+                }
+            }
+        }
         .position(x: originX + width / 2, y: originY + height / 2)
         .rotationEffect(.degrees(rotation))
         .transaction { transaction in
@@ -261,18 +297,31 @@ private struct HomePageGrid: View {
         }
     }
 
-    private func route(for kind: WidgetKind) -> LogbookRoute {
-        switch kind.family {
-        case "Training": .training
-        case "Food": .food
-        case "Body": .checkins
-        default: .history
-        }
-    }
-
-    @ViewBuilder
     private func widgetContent(for widget: HomeWidget, width: CGFloat, height: CGFloat) -> some View {
-        if [.nextWorkout, .trainingStreak, .vitals].contains(widget.kind) || (widget.kind == .calories && widget.variant != "Nutrition Today") {
+        SharedHomeWidgetView(widget: widget, width: width, height: height, editing: editing, open: open, openCheckIn: openCheckIn, openFoodFocus: openFoodFocus, startWorkout: startWorkout)
+    }
+}
+
+struct SharedHomeWidgetView: View {
+    @EnvironmentObject private var store: LogbookStore
+    let widget: HomeWidget
+    let width: CGFloat
+    let height: CGFloat
+    var editing = false
+    var open: (LogbookRoute) -> Void = { _ in }
+    var openCheckIn: (CheckInSection) -> Void = { _ in }
+    var openFoodFocus: (FoodNavigationFocus) -> Void = { _ in }
+    var startWorkout: (WorkoutTemplate) -> Void = { _ in }
+    private func route(for kind: WidgetKind) -> LogbookRoute {
+        switch kind.family { case "Training": .training; case "Food": .food; case "Body": .checkins; default: .history }
+    }
+    @ViewBuilder
+    var body: some View {
+        if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
+            Button { open(route(for: widget.kind)) } label: {
+                HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state).frame(width: width, height: height)
+            }.buttonStyle(.plain).disabled(editing)
+        } else if [.nextWorkout, .trainingStreak, .vitals].contains(widget.kind) || (widget.kind == .calories && widget.variant != "Nutrition Today") {
             DefaultDailyWidgetView(
                 widget: widget,
                 palette: store.state.home.theme.palette,
@@ -329,6 +378,7 @@ private struct HomePageGrid: View {
         }
     }
 }
+
 
 
 
@@ -492,11 +542,21 @@ private struct DefaultProgressHomeWidget: View {
         }
     }
 
+    private var emptyMetricMessage: String {
+        switch selectedMetric {
+        case .weight: "Log your weight in Check-in to start this trend."
+        case .sleep: "Record sleep with a wake date to see your nightly hours."
+        case .strength: "Complete weighted sets to see the selected exercise’s estimated one-rep max."
+        case .calories: "Log food to see your daily calorie intake."
+        case .protein: "Log food to see your daily protein intake."
+        }
+    }
+
     private var chartWidget: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Label("30-DAY PROGRESS", systemImage: "chart.xyaxis.line")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(palette.mutedColor)
                 Spacer()
                 Text(latestValue)
@@ -518,7 +578,7 @@ private struct DefaultProgressHomeWidget: View {
                 .accessibilityIdentifier("progress-strength-exercise")
             }
             if series.isEmpty {
-                ContentUnavailableView("No \(selectedMetric.title.lowercased()) data", systemImage: "chart.xyaxis.line", description: Text("Log a check-in or complete a workout to start this 30-day trend."))
+                ContentUnavailableView("No \(selectedMetric.title.lowercased()) data", systemImage: "chart.xyaxis.line", description: Text(emptyMetricMessage))
                     .frame(maxHeight: .infinity)
             } else {
                 Chart(series) { point in
@@ -581,23 +641,25 @@ private struct DefaultProgressHomeWidget: View {
 
     private var heatmapWidget: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 1), count: 7)
-        return VStack(alignment: .leading, spacing: 1) {
+        return GeometryReader { geometry in
+            let dateHeight = max(10, (geometry.size.height - 58) / CGFloat(max(1, (activityMonthCells.count + 6) / 7)))
+            VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 2) {
                 Label(widget.variant ?? "MONTHLY ACTIVITY", systemImage: "calendar")
-                    .font(.system(size: 8, weight: .bold, design: .rounded)).lineLimit(1)
+                    .font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
                 Spacer(minLength: 1)
                 Button { changeActivityMonth(by: -1) } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 7, weight: .bold)).frame(width: 12, height: 12)
+                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold)).frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Previous month")
                 .accessibilityIdentifier("activity-month-previous")
                 Text(displayedActivityMonth.formatted(.dateTime.month(.abbreviated).year()))
-                    .font(.system(size: 7, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
                     .accessibilityIdentifier("activity-month-label")
                 Button { changeActivityMonth(by: 1) } label: {
-                    Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold)).frame(width: 14, height: 14)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Next month")
@@ -606,8 +668,8 @@ private struct DefaultProgressHomeWidget: View {
             LazyVGrid(columns: columns, spacing: 1) {
                 ForEach(Array(activityWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol.uppercased())
-                        .font(.system(size: 6, weight: .medium))
-                        .frame(maxWidth: .infinity).frame(height: 7)
+                        .font(.system(size: 10, weight: .medium))
+                        .frame(maxWidth: .infinity).frame(height: 12)
                         .foregroundStyle(palette.mutedColor)
                 }
             }
@@ -618,8 +680,8 @@ private struct DefaultProgressHomeWidget: View {
                     if let key = cell.dateKey {
                         Button { openHistoryDate(key) } label: {
                             Text(cell.dayLabel ?? "")
-                                .font(.system(size: 6, weight: .semibold, design: .rounded))
-                                .frame(maxWidth: .infinity).frame(height: 8)
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .frame(maxWidth: .infinity).frame(height: dateHeight)
                                 .foregroundStyle(palette.textColor)
                                 .background(palette.accentColor.opacity(max(0.08, activityScore(on: key))), in: RoundedRectangle(cornerRadius: 2))
                                 .contentShape(Rectangle())
@@ -629,21 +691,22 @@ private struct DefaultProgressHomeWidget: View {
                         .accessibilityLabel("\(key), activity score \(Int(activityScore(on: key) * 100)) percent")
                         .accessibilityIdentifier("activity-day-\(key)")
                     } else {
-                        Color.clear.frame(height: 8)
+                        Color.clear.frame(height: dateHeight)
                     }
                 }
             }
             .id("activity-month-grid-\(activityMonthStart.map { "\(activityCalendar.component(.year, from: $0))-\(activityCalendar.component(.month, from: $0))" } ?? "unknown")")
             HStack(spacing: 3) {
                 Text("Training · Food · Sleep · Weight · due supplements")
-                    .font(.system(size: 6, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 1)
                 Button("History", action: openHistory)
-                    .font(.system(size: 7, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
             }
         }
         .foregroundStyle(palette.textColor)
-        .padding(6)
+        .padding(8)
+        }
     }
 
     private func activityScore(on date: String) -> Double {
@@ -654,9 +717,9 @@ private struct DefaultProgressHomeWidget: View {
         let monthRecords = state.training.personalRecordEvents.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .month) }.sorted { $0.date > $1.date }
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("PRs THIS MONTH", systemImage: "trophy.fill").font(.system(size: 9, weight: .bold, design: .rounded))
+                Label("PRs THIS MONTH", systemImage: "trophy.fill").font(.system(size: 11, weight: .bold, design: .rounded))
                 Spacer()
-                Text("\(monthRecords.count)").font(.system(size: 17, weight: .bold, design: .rounded))
+                Text("\(monthRecords.count)").font(.system(size: 30, weight: .bold, design: .rounded))
             }
             if let featured = monthRecords.first {
                 Text(featured.exerciseName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
@@ -665,7 +728,7 @@ private struct DefaultProgressHomeWidget: View {
                 Text("Your first completed workout establishes an exercise baseline.")
                     .font(.system(size: 9)).lineLimit(3)
             }
-            Button("View PR history", action: openHistory).font(.system(size: 9, weight: .semibold))
+            Button("View PR history", action: openHistory).font(.system(size: 11, weight: .semibold))
             Spacer(minLength: 0)
         }
         .foregroundStyle(palette.textColor)
@@ -680,23 +743,23 @@ private struct DefaultProgressHomeWidget: View {
         let percentage = eligible.isEmpty ? 0 : Double(onTarget) / Double(eligible.count)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 8, weight: .bold, design: .rounded)).lineLimit(1)
+                Label("NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
                 Spacer(minLength: 0)
-                Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 8, weight: .medium))
+                Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
             }
             HStack(spacing: 7) {
                 ZStack {
                     Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: 5)
                     Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
                     Text("\(Int(percentage * 100))%").font(.system(size: 12, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
-                }.frame(width: 42, height: 42)
+                }.frame(width: widget.size == .small ? 60 : 88, height: widget.size == .small ? 60 : 88)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(eligible.isEmpty ? "No target days yet" : "\(onTarget) of \(eligible.count) logged days")
-                        .font(.system(size: 9, weight: .semibold)).lineLimit(2)
-                    Text("calories in range + protein goal").font(.system(size: 7, weight: .medium)).lineLimit(2)
+                        .font(.system(size: 11, weight: .semibold)).lineLimit(2)
+                    Text("calories in range + protein goal").font(.system(size: 10, weight: .medium)).lineLimit(2)
                 }
             }
-            Button("View adherence", action: openHistory).font(.system(size: 9, weight: .semibold))
+            Button("View adherence", action: openHistory).font(.system(size: 11, weight: .semibold))
         }
         .foregroundStyle(palette.textColor)
         .padding(8)
@@ -730,7 +793,7 @@ private struct HomeWidgetCard: View {
         case .macros:
             return ("\(Int(totals.protein ?? 0)) g protein", "\(Int(totals.carbohydrates ?? 0)) g carbs · \(Int(totals.fat ?? 0)) g fat")
         case .water:
-            let amount = state.nutrition.water.filter { $0.date == today }.reduce(0) { $0 + $1.milliliters }
+            let amount = state.nutrition.water.filter { $0.date == today && $0.deletedAt == nil }.reduce(0) { $0 + $1.milliliters }
             return ("\(amount) mL", "water logged today")
         case .meals:
             let count = state.nutrition.logs.filter { $0.date == today && $0.deletedAt == nil }.count
@@ -765,22 +828,47 @@ private struct HomeWidgetCard: View {
             }
             return ("No PRs this month", "First completed workout sets your baseline")
         case .lastNight, .sleepChart, .sleepConsistency:
-            guard let sleep = state.checkins.sleep.max(by: { $0.wakeDate < $1.wakeDate }) else { return ("No sleep logged", "Add a check-in when you wake") }
+            guard let sleep = state.checkins.sleep.filter { $0.deletedAt == nil }.max(by: { $0.wakeDate < $1.wakeDate }) else { return ("No sleep logged", "Add a check-in when you wake") }
             return (String(format: "%.1f hours", Double(sleep.durationMinutes) / 60), "last recorded sleep")
         case .weight, .weightTrend, .measurements:
-            guard let weight = state.checkins.weights.max(by: { $0.date < $1.date }) else { return ("No weight logged", "Add an optional check-in") }
+            guard let weight = state.checkins.weights.filter { $0.deletedAt == nil }.max(by: { $0.date < $1.date }) else { return ("No weight logged", "Add an optional check-in") }
             return (String(format: "%.1f %@", weightValue(weight.kilograms), state.home.preferredWeightUnit), "last recorded · \(weight.date)")
         case .supplements:
             let dayDoses = state.checkins.doses.filter { $0.date == today && $0.explicitlyMarked }
             return ("\(dayDoses.filter(\.taken).count) taken", "of \(state.checkins.supplements.count) supplements")
-        case .graph, .calendarHeatmap, .monthSummary, .bestWeek, .compare, .milestones, .journal, .allTimeTotals:
-            return ("Your history", "Charts use your recorded data")
+        case .allTimeTotals:
+            return ("\(state.training.visibleCompletedSessions.count) workouts", "\(state.nutrition.logs.filter { $0.deletedAt == nil }.count) food entries · \(state.checkins.sleep.filter { $0.deletedAt == nil }.count) sleep records")
+        case .monthSummary, .calendarHeatmap:
+            let month = String(today.prefix(7))
+            let sessions = state.training.visibleCompletedSessions.filter { $0.localDate.hasPrefix(month) }
+            return ("\(sessions.count) workouts", "\(state.nutrition.logs.filter { $0.deletedAt == nil && $0.date.hasPrefix(month) }.count) food entries this month")
+        case .graph, .compare:
+            let records = state.checkins.weights.filter { $0.deletedAt == nil }.sorted { $0.date < $1.date }
+            if let latest = records.last { return (String(format: "%.1f %@", weightValue(latest.kilograms), state.home.preferredWeightUnit), "\(records.count) weight check-ins · latest \(latest.date)") }
+            return ("No weight data", "Log a weight check-in to begin your trend")
+        case .bestWeek:
+            let counts = Dictionary(grouping: state.training.visibleCompletedSessions) { session in
+                Calendar.current.dateInterval(of: .weekOfYear, for: session.startedAt)?.start ?? session.startedAt
+            }
+            let best = counts.max { $0.value.count < $1.value.count }
+            return (best.map { "\($0.value.count) workouts" } ?? "No completed workouts", best.map { "Week of \(LocalDay.string($0.key))" } ?? "Complete a workout to begin")
+        case .milestones:
+            return ("\(state.training.personalRecordEvents.count) personal records", "Earned from completed training · no estimates for unlogged sets")
+        case .journal:
+            return ("Your training notes", "Open a completed workout in History to read its notes")
         case .trainingStreak:
             return (widget.variant ?? "Training activity", "Habits appear as you log them")
         case .vitals:
             return (widget.variant ?? "Check-ins", "Sleep, weight and doses")
-        case .fibre, .mealTiming, .weeklyCalories, .easyNext, .quickLog, .bedtimeTarget, .today:
-            return (widget.variant ?? widget.kind.title, "Open to view details")
+        case .weeklyCalories:
+            let values = NutritionHistorySeries.calories(from: state.nutrition.logs, since: weekStart())
+            return (values.isEmpty ? "No food logged" : "\(Int(values.reduce(0) { $0 + $1.value } / Double(values.count))) kcal", "Daily average · \(values.count) logged days this week")
+        case .fibre: return ("Fibre not tracked", "Food logs currently record calories, protein, carbs and fat")
+        case .mealTiming: return ("\(state.nutrition.meals.count) meal slots", state.nutrition.meals.map(\.name).joined(separator: " · "))
+        case .quickLog: return ("Log a meal", "Search, scan or use recent foods")
+        case .bedtimeTarget: return ("\(state.checkins.sleepGoalMinutes / 60)h \(state.checkins.sleepGoalMinutes % 60)m", "Nightly sleep goal · record bedtime and wake time in Check-in")
+        case .today: return ("\(DailyHomeMetrics(state: state).completedCount)/\(DailyHomeMetrics(state: state).eligibleCount) complete", "Sleep · Weight · Scheduled supplements")
+        case .easyNext: return ("Review your nutrition", "Open Food for today’s meals and targets")
         }
     }
 
@@ -789,20 +877,20 @@ private struct HomeWidgetCard: View {
             HStack(spacing: 6) {
                 Image(systemName: widget.kind.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
                 Text(visibleHeaderTitle)
-                    .font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.1).lineLimit(1)
+                    .font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.1).lineLimit(1)
                 Spacer(minLength: 2)
-                if widget.kind == .graph { Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
+                if widget.kind == .graph { Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)) }
             }
             .foregroundStyle(palette.mutedColor)
             Text(summary.0)
-                .font(.system(size: widget.size == .small ? 17 : widget.size == .large ? 26 : 21, weight: .bold, design: .rounded))
+                .font(.system(size: widget.size == .small ? 22 : widget.size == .large ? 32 : 26, weight: .bold, design: .rounded))
                 .lineLimit(2).minimumScaleFactor(0.72)
                 .foregroundStyle(palette.textColor)
             Text(summary.1)
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .font(.system(size: 12, weight: .medium, design: .rounded))
                 .lineLimit(widget.size == .large ? 3 : 2)
                 .foregroundStyle(palette.mutedColor.opacity(0.95))
-            if widget.size == .large { Spacer(minLength: 0); detailVisual }
+            if widget.size != .small { detailVisual.frame(maxHeight: .infinity) }
         }
         .padding(widget.size == .small ? 12 : 15)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1020,8 +1108,8 @@ private struct DefaultFoodHomeWidgetView: View {
                 ForEach(FoodHomeTrend.allCases) { item in Text(item.title).tag(item) }
             }
             .pickerStyle(.segmented)
-            .controlSize(.mini)
-            .font(.system(size: 8, weight: .medium))
+            .controlSize(.regular)
+            .font(.system(size: 11, weight: .medium))
             .accessibilityIdentifier("food-home-trend-picker")
             Chart(trendDays) { day in
                 if let value = trend.value(day.value) {
@@ -1033,21 +1121,23 @@ private struct DefaultFoodHomeWidgetView: View {
                 }
             }
             .chartXAxis { AxisMarks(values: .stride(by: .day, count: 2)) { value in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-            .chartYAxis(.hidden)
-            .frame(height: 67)
+            .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
+            .chartYAxisLabel(trend == .calories ? "kcal" : "g")
+            .frame(maxHeight: .infinity)
+            .overlay { if trendDays.isEmpty { VStack(spacing: 6) { Image(systemName: "chart.bar").font(.title2); Text("No \(trend.title.lowercased()) recorded").font(.headline); Text("Log food to start your seven-day trend.").font(.caption) }.foregroundStyle(palette.mutedColor) } }
             .accessibilityIdentifier("food-home-seven-day-chart")
             HStack(spacing: 5) {
-                Text("Avg \(calorieAverage.map { String(Int($0)) } ?? "—") kcal")
+                Text("Avg \(average(trendDays.compactMap { trend.value($0.value) }).map { String(Int($0)) } ?? "—") \(trend == .calories ? "kcal" : "g")")
                 Spacer(minLength: 1)
-                Text("Protein \(proteinAverage.map { String(Int($0)) } ?? "—") g")
+                Text("\(trend.title) · 7 days")
             }
-            .font(.system(size: 8, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(palette.mutedColor)
             Divider().overlay(palette.mutedColor.opacity(0.25))
             HStack(spacing: 5) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("WATER · \(todayWater) / \(waterGoal.map { String($0) } ?? "—") mL")
-                        .font(.system(size: 8, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     if let waterGoal, waterGoal > 0 {
                         ProgressView(value: min(1, Double(todayWater) / Double(waterGoal))).tint(palette.accentColor)
                     }
@@ -1055,11 +1145,11 @@ private struct DefaultFoodHomeWidgetView: View {
                 Button {
                     store.addWater(250, date: today)
                 } label: { Text("+250") }
-                    .font(.system(size: 8, weight: .semibold))
-                    .buttonStyle(.bordered).controlSize(.mini)
+                    .font(.system(size: 11, weight: .semibold))
+                    .buttonStyle(.bordered).controlSize(.regular)
                     .accessibilityIdentifier("food-home-water-250")
                 Button("Full log") { openFood(.water) }
-                    .font(.system(size: 8, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("food-home-water-log")
             }
@@ -1073,7 +1163,7 @@ private struct DefaultFoodHomeWidgetView: View {
                 header("TODAY’S MEALS", icon: "fork.knife")
                 Spacer(minLength: 2)
                 Button("All") { openFood(.meals) }
-                    .font(.system(size: 8, weight: .medium)).buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .medium)).buttonStyle(.plain)
                     .accessibilityIdentifier("food-home-all-meals")
                 Button { openFood(.addFood) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 15)) }
                     .buttonStyle(.plain).accessibilityLabel("Add Food").accessibilityIdentifier("food-home-add")
@@ -1086,9 +1176,10 @@ private struct DefaultFoodHomeWidgetView: View {
                         Spacer(minLength: 2)
                         Text("\(Int(entries.reduce(0) { $0 + $1.calories })) kcal · \(Int(entries.reduce(0) { $0 + $1.protein })) g P")
                             .lineLimit(1).minimumScaleFactor(0.75)
-                        Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                     }
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(maxHeight: .infinity)
                     .foregroundStyle(palette.textColor)
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())
@@ -1107,21 +1198,21 @@ private struct DefaultFoodHomeWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 header("NUTRITION STREAK", icon: "flame.fill")
                 Text("\(nutritionStreak) day\(nutritionStreak == 1 ? "" : "s")")
-                    .font(.system(size: 19, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: 28, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
                 HStack(spacing: 5) {
                     ForEach(days) { day in
                         VStack(spacing: 2) {
-                            Circle().fill(adherenceColor(state.nutritionAdherence(on: day.key))).frame(width: 9, height: 9)
+                            Circle().fill(adherenceColor(state.nutritionAdherence(on: day.key))).frame(maxWidth: .infinity).frame(height: 14)
                                 .overlay(Circle().stroke(palette.mutedColor.opacity(0.2), lineWidth: 0.5))
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                                .font(.system(size: 6, weight: .medium)).foregroundStyle(palette.mutedColor)
+                                .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide))), \(adherenceText(state.nutritionAdherence(on: day.key)))")
                     }
                 }
                 Text("View adherence history")
-                    .font(.system(size: 8, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1138,7 +1229,7 @@ private struct DefaultFoodHomeWidgetView: View {
             Text(easyNext.title)
                 .font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(2).minimumScaleFactor(0.75)
             Text(easyNext.reason)
-                .font(.system(size: 9, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(2).minimumScaleFactor(0.75)
+                .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(2).minimumScaleFactor(0.75)
             Spacer(minLength: 0)
             if let destination = easyNext.focus {
                 Button {
@@ -1146,7 +1237,7 @@ private struct DefaultFoodHomeWidgetView: View {
                     else { openFood(destination) }
                 } label: {
                     Label(destination == .water ? "Log +250 mL" : (destination == .targets ? "Set targets" : (destination == .adherence ? "Review" : "Add Food")), systemImage: destination == .water ? "drop.fill" : "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .buttonStyle(.plain)
@@ -1159,8 +1250,8 @@ private struct DefaultFoodHomeWidgetView: View {
 
     private func header(_ title: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 9, weight: .semibold)).foregroundStyle(palette.accentColor)
-            Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.55).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.7)
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
+            Text(title).font(.system(size: 11, weight: .semibold, design: .rounded)).tracking(0.55).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -1215,7 +1306,7 @@ private struct CaloriesMacroVisual: View {
                     }
                     .foregroundStyle(palette.textColor)
                 }
-                .frame(width: 62, height: 62)
+                .frame(width: 82, height: 82)
                 Text(calorieGoal.map { "\(Int(calorieCount))/\(Int($0)) kcal" } ?? "Set calorie goal")
                     .font(.system(size: 7.5, weight: .medium, design: .rounded))
                     .foregroundStyle(palette.mutedColor)
@@ -1230,7 +1321,7 @@ private struct CaloriesMacroVisual: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottomTrailing) {
             Label("View Food", systemImage: "chevron.right")
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .foregroundStyle(palette.accentColor)
                 .padding(.top, 2)
                 .accessibilityLabel("View Food")
@@ -1240,7 +1331,7 @@ private struct CaloriesMacroVisual: View {
     private func macroRow(_ name: String, consumed: Double, goal: Double?, unit: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 2) {
-                Text(name).font(.system(size: 8, weight: .semibold, design: .rounded))
+                Text(name).font(.system(size: 11, weight: .semibold, design: .rounded))
                 Spacer(minLength: 1)
                 Text(goal.map { "\(Int(consumed))/\(Int($0)) \(unit) · \(Int(max(0, $0 - consumed))) left" } ?? "\(Int(consumed)) \(unit) · Set goal")
                     .font(.system(size: 7.5, weight: .medium, design: .rounded))
@@ -1267,7 +1358,8 @@ struct ThemeBackdrop: View {
         GeometryReader { proxy in
             ZStack {
                 tokens.backgroundBase
-                Image(tokens.backgroundAsset)
+                if theme == .midnightGlass { MidnightGlassWallpaper() }
+                else { Image(tokens.backgroundAsset)
                     .resizable()
                     .scaledToFill()
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -1279,6 +1371,7 @@ struct ThemeBackdrop: View {
                             endPoint: .bottom
                         )
                     }
+                }
                 }
         }
         .ignoresSafeArea()
@@ -1372,40 +1465,6 @@ struct HomeEditorScreen: View {
                             .disabled(store.state.home.pages.count <= 1)
                     }
                 }
-                Section("Widgets · \(selectedPage?.name ?? "Choose a page")") {
-                    if let page = selectedPage {
-                        ForEach(page.widgets) { widget in
-                            HStack {
-                                Image(systemName: widget.kind.icon).foregroundStyle(store.state.home.theme.palette.accentColor)
-                                VStack(alignment: .leading) { Text(widget.variant ?? widget.kind.title); Text(widget.size.title).font(.caption).foregroundStyle(.secondary) }
-                                Spacer()
-                                Menu("Size") {
-                                    ForEach(WidgetSize.allCases) { size in
-                                        Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) }
-                                    }
-                                }
-                                Menu("Move") {
-                                    ForEach(store.state.home.pages) { target in
-                                        Menu(target.name) {
-                                            ForEach(0..<4, id: \.self) { row in
-                                                ForEach(0..<2, id: \.self) { column in
-                                                    Button("Row \(row + 1), Column \(column + 1)") {
-                                                        _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: target.id, row: row, column: column)
-                                                    }
-                                                    .disabled(widget.size == .large && (row > 2 || column > 0) || widget.size != .small && column > 0)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                Button(role: .destructive) { store.removeHomeWidget(widget.id, pageID: page.id) } label: { Image(systemName: "trash") }
-                            }
-                        }
-                        Button { showGallery = true } label: { Label("Add a widget", systemImage: "plus.app.fill") }
-                    } else {
-                        Text("Choose a page above to edit its widgets.").foregroundStyle(.secondary)
-                    }
-                }
                 Section("Layout") {
                     Text("Four rows, two columns. Large widgets take two rows. Empty space is kept until you move or remove a widget.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -1415,7 +1474,7 @@ struct HomeEditorScreen: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Edit Home Screen")
+            .navigationTitle("Pages & Layout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $showGallery) {
@@ -1512,141 +1571,94 @@ struct WidgetGalleryScreen: View {
     let pageID: UUID?
     @State private var search = ""
     @State private var family = "All"
+    @State private var selection: WidgetKind?
+    @State private var selectedVariant: String?
     @State private var size: WidgetSize = .medium
     @State private var errorMessage: String?
-
-    private let families = ["All", "Food", "Training", "Body", "History", "Home"]
     private var matches: [WidgetKind] {
         WidgetKind.allCases.filter { (family == "All" || $0.family == family) && (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)) }
     }
-
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Picker("Category", selection: $family) { ForEach(families, id: \.self) { Text($0).tag($0) } }
-                    Text("Choose a size preview, then tap Add.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Section("Widget previews · \(matches.count)") {
-                    ForEach(matches) { kind in
-                        VStack(alignment: .leading, spacing: 11) {
-                            HStack(spacing: 9) {
-                                Image(systemName: kind.icon)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(store.state.home.theme.palette.accentColor)
-                                    .frame(width: 30, height: 30)
-                                    .background(store.state.home.theme.palette.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(kind.title).font(.subheadline.weight(.semibold))
-                                    Text(kind.family).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer(minLength: 4)
-                                Button { add(kind) } label: {
-                                    Label("Add", systemImage: "plus.circle.fill")
-                                        .font(.system(size: 12, weight: .semibold))
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(store.state.home.theme.palette.accentColor)
-                                .disabled(pageID == nil)
-                            }
-
-                            HStack(alignment: .bottom, spacing: 7) {
-                                ForEach(WidgetSize.allCases) { previewSize in
-                                    Button { size = previewSize } label: {
-                                        VStack(spacing: 4) {
-                                            WidgetSizePreview(
-                                                kind: kind,
-                                                size: previewSize,
-                                                palette: store.state.home.theme.palette,
-                                                selected: size == previewSize
-                                            )
-                                            Text(previewSize.title)
-                                                .font(.system(size: 9, weight: size == previewSize ? .bold : .medium, design: .rounded))
-                                                .foregroundStyle(size == previewSize ? store.state.home.theme.palette.accentColor : store.state.home.theme.palette.mutedColor)
-                                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Make room for what matters").font(.largeTitle.bold())
+                    Text("Live widgets from your Logbook. Adding a widget never changes its underlying records.").foregroundStyle(.secondary)
+                    Picker("Category", selection: $family) { ForEach(["All", "Food", "Training", "Body", "History", "Home"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
+                    if family == "All" || family == "Home" {
+                        Text("Dashboard favourites").font(.title2.bold())
+                        ForEach(HomeState.defaultPages.flatMap(\.widgets).filter { $0.variant != nil && (search.isEmpty || ($0.variant ?? "").localizedCaseInsensitiveContains(search)) }) { preset in
+                            Button {
+                                selectedVariant = preset.variant; size = preset.size; selection = preset.kind
+                            } label: {
+                                HStack(spacing: 14) {
+                                    Image(systemName: preset.kind.icon).font(.title2)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(preset.variant == "Nutrition Today" ? "7-Day Nutrition Trends" : preset.variant ?? preset.kind.title).font(.headline)
+                                        Text("\(preset.kind.family) · Live dashboard layout").font(.caption).foregroundStyle(.secondary)
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel("Preview \(previewSize.title) \(kind.title) widget")
-                                }
-                            }
+                                    Spacer(); Image(systemName: "chevron.right")
+                                }.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette))
+                            }.buttonStyle(.plain)
                         }
-                        .padding(.vertical, 8)
                     }
+                    Text("All widgets").font(.title2.bold())
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                        ForEach(matches) { kind in
+                            Button { selectedVariant = nil; selection = kind } label: {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Image(systemName: kind.icon).font(.system(size: 32)).foregroundStyle(store.state.home.theme.palette.accentColor).frame(height: 46)
+                                    Text(kind.title).font(.headline).multilineTextAlignment(.leading)
+                                    Text("\(kind.family) · Live summary").font(.caption).foregroundStyle(.secondary)
+                                }.padding(16).frame(maxWidth: .infinity, minHeight: 142, alignment: .topLeading).background(LogbookPanel(palette: store.state.home.theme.palette))
+                            }.buttonStyle(.plain).accessibilityIdentifier("gallery-\(kind.rawValue)")
+                        }
+                    }
+                }.padding(20)
+            }
+            .searchable(text: $search, prompt: "Find a widget")
+            .logbookPageStyle(.progress)
+            .navigationTitle("Widget Gallery").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) { NavigationLink("Pages & Layout", destination: HomeEditorScreen()) }
+            }
+            .sheet(item: $selection) { kind in
+                NavigationStack {
+                    GeometryReader { geometry in
+                        ScrollView {
+                            VStack(spacing: 18) {
+                                Text(selectedVariant == "Nutrition Today" ? "7-Day Nutrition Trends" : selectedVariant ?? kind.title).font(.title.bold())
+                                Text("\(kind.family) summary from your current records. Swipe to compare sizes.").font(.subheadline).foregroundStyle(.secondary)
+                                TabView(selection: $size) {
+                                    ForEach(WidgetSize.allCases) { previewSize in
+                                        let width = previewSize == .small ? min(185, (geometry.size.width - 49) / 2) : geometry.size.width - 40
+                                        let height: CGFloat = previewSize == .large ? 340 : 166
+                                        VStack(spacing: 12) {
+                                            SharedHomeWidgetView(widget: HomeWidget(kind: kind, size: previewSize, row: 0, column: 0, variant: selectedVariant), width: width, height: height, editing: true)
+                                                .frame(width: width, height: height).allowsHitTesting(false).accessibilityHidden(true)
+                                            Text(previewSize.title).font(.headline)
+                                        }.frame(maxWidth: .infinity, maxHeight: .infinity).tag(previewSize)
+                                    }
+                                }.tabViewStyle(.page).frame(height: 405)
+                                Text("Add to \(store.state.home.pages.first(where: { $0.id == pageID })?.name ?? "selected page")").font(.subheadline)
+                                Button { add(kind) } label: { Label("Add Widget", systemImage: "plus").font(.headline).frame(maxWidth: .infinity).padding(16) }
+                                    .buttonStyle(.borderedProminent).disabled(pageID == nil).accessibilityIdentifier("gallery-add-widget")
+                            }.padding(20)
+                        }
+                    }.logbookPageStyle(.progress)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back") { selection = nil } } }
+                    .alert("Not enough room", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) { Button("OK", role: .cancel) { errorMessage = nil } } message: { Text(errorMessage ?? "") }
                 }
             }
-            .navigationTitle("Widget Gallery")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-            .alert("Page is full", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-                Button("OK", role: .cancel) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "") }
         }
-        .searchable(text: $search, prompt: "Find a widget")
     }
-
     private func add(_ kind: WidgetKind) {
         guard let pageID else { return }
-        guard store.addHomeWidget(kind, size: size, pageID: pageID) else {
-            errorMessage = "This page has no open position for a \(size.title.lowercased()) widget. Choose a smaller size or add another page."
+        guard store.addHomeWidget(kind, size: size, pageID: pageID, variant: selectedVariant) else {
+            errorMessage = "This page has no open position for a \(size.title.lowercased()) widget. Choose a smaller size or make space in Home editing mode. Your widgets were kept."
             return
         }
         dismiss()
-    }
-}
-
-private struct WidgetSizePreview: View {
-    let kind: WidgetKind
-    let size: WidgetSize
-    let palette: ThemePalette
-    let selected: Bool
-
-    private var previewWidth: CGFloat { size == .small ? 58 : 120 }
-    private var previewHeight: CGFloat { size == .large ? 100 : 48 }
-
-    private var previewMetric: String {
-        switch kind.family {
-        case "Food": "1,450 kcal"
-        case "Training": "4 / 5 sets"
-        case "Body": "7.5 hours"
-        case "History": "This week"
-        default: "Today"
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 3) {
-                Image(systemName: kind.icon).font(.system(size: 6, weight: .bold))
-                Text(kind.title.uppercased())
-                    .font(.system(size: 5, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(palette.accentColor)
-            Text(previewMetric)
-                .font(.system(size: size == .large ? 10 : 8, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(palette.textColor)
-            if size != .small {
-                HStack(alignment: .bottom, spacing: 3) {
-                    ForEach(0..<4, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(index == 3 ? palette.accentColor.opacity(0.32) : palette.accentColor.opacity(0.8))
-                            .frame(height: CGFloat([8, 13, 10, 6][index]))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(6)
-        .frame(width: previewWidth, height: previewHeight, alignment: .topLeading)
-        .background(palette.surfaceColor.opacity(palette.light ? 0.88 : 0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? palette.accentColor : palette.textColor.opacity(0.22), lineWidth: selected ? 2 : 0.8))
-        .shadow(color: .black.opacity(selected ? 0.15 : 0.06), radius: 4, x: 0, y: 2)
     }
 }
