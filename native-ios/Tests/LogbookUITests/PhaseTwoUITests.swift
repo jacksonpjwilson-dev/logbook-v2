@@ -54,6 +54,23 @@ final class PhaseTwoUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["home-widget-streak"].exists)
         XCTAssertTrue(app.otherElements["home-widget-vitals"].exists)
         capture(app, "Phase2-Gallery-added-widget")
+        app.buttons["Edit Home Screen"].tap()
+        let habits = app.otherElements["home-widget-streak"]
+        let checkIn = app.otherElements["home-widget-vitals"]
+        XCTAssertTrue(habits.exists && checkIn.exists)
+        XCTAssertLessThan(habits.frame.midX, checkIn.frame.midX)
+        habits.press(forDuration: 0.8, thenDragTo: checkIn)
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.midX > checkIn.frame.midX }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "Dragging onto an occupied cell must reflow without dropping a widget")
+        habits.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Medium"].waitForExistence(timeout: 4))
+        app.buttons["Medium"].tap()
+        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.width > checkIn.frame.width * 1.8 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed, "Resize uses the available cells and preserves the neighbouring widget")
+        XCTAssertTrue(app.buttons["home-widget-water"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["home-widget-next"].exists)
+        app.buttons["Finish editing Home Screen"].tap()
+        capture(app, "Phase2-Direct-drag-resize")
     }
 
     func testEveryLibraryWidgetHasEmptyAndPopulatedSizeCaptures() throws {
