@@ -195,6 +195,7 @@ struct SetupScreen: View {
     private func saveProgress() { store.saveSetupProgress(draft) }
 
     private func advance() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         if let message = draft.validationMessage(forStep: draft.step) { error = message; return }
         if draft.step < titles.count - 1 { changeStep(by: 1); return }
         store.completeSetup(draft)

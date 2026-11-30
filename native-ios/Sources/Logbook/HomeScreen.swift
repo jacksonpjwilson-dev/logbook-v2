@@ -321,7 +321,7 @@ struct SharedHomeWidgetView: View {
             Button { open(route(for: widget.kind)) } label: {
                 HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state).frame(width: width, height: height)
             }.buttonStyle(.plain).disabled(editing)
-        } else if [.nextWorkout, .trainingStreak, .vitals].contains(widget.kind) || (widget.kind == .calories && widget.variant != "Nutrition Today") {
+        } else if widget.kind == .nextWorkout || (widget.kind == .trainingStreak && widget.variant == "Habits Streak") || (widget.kind == .vitals && widget.variant == "Daily Check-in") || (widget.kind == .calories && widget.variant != "Nutrition Today") {
             DefaultDailyWidgetView(
                 widget: widget,
                 palette: store.state.home.theme.palette,
@@ -642,7 +642,7 @@ private struct DefaultProgressHomeWidget: View {
     private var heatmapWidget: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 1), count: 7)
         return GeometryReader { geometry in
-            let dateHeight = max(10, (geometry.size.height - 58) / CGFloat(max(1, (activityMonthCells.count + 6) / 7)))
+            let dateHeight = max(10, (geometry.size.height - 82) / CGFloat(max(1, (activityMonthCells.count + 6) / 7)))
             VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 2) {
                 Label(widget.variant ?? "MONTHLY ACTIVITY", systemImage: "calendar")
@@ -743,7 +743,7 @@ private struct DefaultProgressHomeWidget: View {
         let percentage = eligible.isEmpty ? 0 : Double(onTarget) / Double(eligible.count)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                Label(widget.size == .small ? "ADHERENCE" : "NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
                 Spacer(minLength: 0)
                 Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
             }
@@ -777,6 +777,10 @@ private struct HomeWidgetCard: View {
         let targets = state.nutritionTargets(on: today)
         switch widget.kind {
         case .calories:
+            if widget.variant == "Nutrition Today" {
+                let values = NutritionHistorySeries.calories(from: state.nutrition.logs, since: LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now))
+                return (values.isEmpty ? "No food logged" : "\(Int(values.reduce(0) { $0 + $1.value } / Double(values.count))) kcal", "Daily average · \(values.count) recorded days in the last week")
+            }
             if let target = targets.calories {
                 let remaining = Int(max(0, target - (totals.calories ?? 0)))
                 if widget.variant == "Calories & Protein Remaining" {
@@ -806,13 +810,19 @@ private struct HomeWidgetCard: View {
                 return ("\(position). \(template.name)", "Workout \(position) of \(templates.count) · Tap to open Training")
             }
             return ("No workout planned", "Create a plan in Training")
-        case .workoutSplit, .upcomingPlan, .volumeTrend, .muscleGroups, .restTimer:
+        case .workoutSplit, .upcomingPlan, .muscleGroups:
             if let active = state.training.activeSession { return (active.templateName, "Workout in progress") }
             if let template = state.training.scheduledTemplate {
                 let count = state.training.activeProgram?.templateIDs.count ?? 0
                 return (template.name, "Next in \(state.training.activeProgram?.name ?? "Program") · \(count) workout\(count == 1 ? "" : "s")")
             }
             return ("No workout planned", "Create a plan in Training")
+        case .volumeTrend:
+            let sets = state.training.visibleCompletedSessions.filter { $0.localDate >= weekStart() }.flatMap(\.exercises).filter { ($0.trackingMode ?? .weightAndReps) == .weightAndReps }.flatMap(\.sets).filter(\.completed)
+            return ("\(Int(sets.reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) })) kg", "Completed lifting volume this week")
+        case .restTimer:
+            guard let active = state.training.activeSession, let timer = active.restTimer else { return ("Ready to train", "Rest timer appears during an active workout") }
+            return ("\(timer.remainingSeconds()) sec", timer.isPaused ? "Rest paused · open workout to resume" : "\(active.templateName) · current rest")
         case .thisWeek:
             let sessions = state.training.visibleCompletedSessions.filter { $0.localDate >= weekStart() }
             return ("\(sessions.count) workouts", "completed this week")
@@ -857,9 +867,16 @@ private struct HomeWidgetCard: View {
         case .journal:
             return ("Your training notes", "Open a completed workout in History to read its notes")
         case .trainingStreak:
-            return (widget.variant ?? "Training activity", "Habits appear as you log them")
+            let dates = Set(state.training.visibleCompletedSessions.map(\.localDate))
+            var count = 0
+            var day = Calendar.current.startOfDay(for: .now)
+            if !dates.contains(LocalDay.string(day)) { day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day }
+            while dates.contains(LocalDay.string(day)) && count < dates.count {
+                count += 1; day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day
+            }
+            return ("\(count) days", "Consecutive days with a completed workout")
         case .vitals:
-            return (widget.variant ?? "Check-ins", "Sleep, weight and doses")
+            return ("Apple Health is off", "Steps and resting heart rate are unavailable while access is disabled")
         case .weeklyCalories:
             let values = NutritionHistorySeries.calories(from: state.nutrition.logs, since: weekStart())
             return (values.isEmpty ? "No food logged" : "\(Int(values.reduce(0) { $0 + $1.value } / Double(values.count))) kcal", "Daily average · \(values.count) logged days this week")
@@ -915,8 +932,28 @@ private struct HomeWidgetCard: View {
         return widget.variant ?? widget.kind.title.uppercased()
     }
 
+    private var recordedSeries: [DailyHistoryPoint] {
+        let cutoff = LocalDay.string(Calendar.current.date(byAdding: .day, value: -29, to: .now) ?? .now)
+        switch widget.kind {
+        case .sleepChart, .sleepConsistency, .lastNight:
+            return Dictionary(grouping: state.checkins.sleep.filter { $0.deletedAt == nil && $0.wakeDate >= cutoff }, by: \.wakeDate).map { DailyHistoryPoint(date: $0.key, value: Double($0.value.reduce(0) { $0 + $1.durationMinutes }) / 60) }.sorted { $0.date < $1.date }
+        case .weight, .weightTrend, .graph, .compare:
+            return state.checkins.weights.filter { $0.deletedAt == nil && $0.date >= cutoff }.map { DailyHistoryPoint(date: $0.date, value: weightValue($0.kilograms)) }.sorted { $0.date < $1.date }
+        case .weeklyCalories: return NutritionHistorySeries.calories(from: state.nutrition.logs, since: weekStart())
+        case .calories where widget.variant == "Nutrition Today": return NutritionHistorySeries.calories(from: state.nutrition.logs, since: LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now))
+        default: return []
+        }
+    }
+
     @ViewBuilder private var detailVisual: some View {
-        if widget.variant == "Calories & Protein Remaining", state.home.theme == .defaultTheme {
+        if !recordedSeries.isEmpty {
+            Chart(recordedSeries) { point in
+                LineMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
+                PointMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
+            }.chartXAxis(.hidden).chartYAxis(.hidden).accessibilityLabel("\(recordedSeries.count) recorded data points")
+        } else if widget.kind == .muscleGroups {
+            MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.exercises.map(\.muscle) ?? [], accent: LogbookArea.training.accent(palette))
+        } else if widget.variant == "Calories & Protein Remaining", state.home.theme == .defaultTheme {
             CaloriesMacroVisual(state: state, palette: palette)
         } else if widget.variant == "Calories & Protein Remaining" {
             let totals = state.nutritionTotals(on: LocalDay.string())

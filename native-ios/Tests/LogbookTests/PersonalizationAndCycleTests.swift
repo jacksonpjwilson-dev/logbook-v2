@@ -133,6 +133,27 @@ final class PersonalizationAndCycleTests: XCTestCase {
         XCTAssertNil(LogbookStore.reflowHomeWidgets(full, fixing: large))
     }
 
+    func testGalleryPlacementPreservesVariantsAndUndoNeverChangesRecords() throws {
+        try withStore { store, repository in
+            let page = try XCTUnwrap(store.state.home.pages.first)
+            let before = page.widgets
+            XCTAssertFalse(store.addHomeWidget(.water, size: .small, pageID: page.id))
+            XCTAssertEqual(store.state.home.pages.first?.widgets, before)
+            let large = try XCTUnwrap(page.widgets.first)
+            store.removeHomeWidget(large.id, pageID: page.id)
+            XCTAssertTrue(store.addHomeWidget(.calories, size: .large, pageID: page.id, variant: "Nutrition Today"))
+            let inserted = try XCTUnwrap(store.state.home.pages.first?.widgets.last)
+            XCTAssertEqual(inserted.variant, "Nutrition Today")
+            XCTAssertEqual(inserted.row, 0)
+            XCTAssertEqual(inserted.column, 0)
+            XCTAssertEqual(LogbookStore(repository: repository).state.home.pages.first?.widgets.last?.variant, "Nutrition Today")
+            store.undoHomeLayout()
+            XCTAssertEqual(store.state.home.pages.first?.widgets.count, before.count - 1)
+            XCTAssertTrue(store.state.nutrition.logs.isEmpty)
+            XCTAssertTrue(store.state.training.completedSessions.isEmpty)
+        }
+    }
+
     private func withStore(_ body: (LogbookStore, LogbookRepository) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

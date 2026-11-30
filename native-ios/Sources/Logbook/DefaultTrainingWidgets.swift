@@ -27,6 +27,7 @@ struct DefaultTrainingWidgetView: View {
                 Button("Set as Next Workout") { store.setNextWorkout(template.id) }
                 Button(state.training.activeSession == nil ? "Start Workout" : "Resume Active Workout") {
                     if state.training.activeSession == nil { store.startWorkout(template) }
+                    store.requestActiveWorkoutPresentation()
                     openTraining()
                 }
             }
@@ -240,7 +241,7 @@ struct DefaultTrainingWidgetView: View {
             }
 
             GeometryReader { geometry in
-                let rowHeight = max(14, (geometry.size.height - 18) / CGFloat(max(1, monthDays.count / 7)))
+                let rowHeight = max(14, (geometry.size.height - 30) / CGFloat(max(1, monthDays.count / 7)))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol.uppercased())

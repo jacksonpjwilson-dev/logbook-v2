@@ -32,6 +32,8 @@ final class PhaseTwoUITests: XCTestCase {
         app.buttons["Edit Home Screen"].tap()
         app.buttons["Add widgets"].tap()
         XCTAssertTrue(app.navigationBars["Widget Gallery"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 4)); search.tap(); search.typeText("Water")
         app.buttons["gallery-water"].tap()
         app.buttons["gallery-add-widget"].tap()
         XCTAssertTrue(app.alerts["Not enough room"].waitForExistence(timeout: 4))
@@ -42,6 +44,8 @@ final class PhaseTwoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove Calories left widget"].exists)
         app.buttons["Remove Calories left widget"].tap()
         app.buttons["Add widgets"].tap()
+        let nextSearch = app.searchFields.firstMatch
+        XCTAssertTrue(nextSearch.waitForExistence(timeout: 4)); nextSearch.tap(); nextSearch.typeText("Water")
         app.buttons["gallery-water"].tap()
         app.buttons["gallery-add-widget"].tap()
         XCTAssertTrue(app.buttons["Finish editing Home Screen"].waitForExistence(timeout: 5))

@@ -6,11 +6,13 @@ on:
     paths:
       - 'native-ios/**'
       - '.github/workflows/daily-home-qa.yml'
+      - 'ci/ensure-test-simulator.py'
   pull_request:
     branches: [qa/daily-home-workflow]
     paths:
       - 'native-ios/**'
       - '.github/workflows/daily-home-qa.yml'
+      - 'ci/ensure-test-simulator.py'
   workflow_dispatch:
 
 concurrency:
@@ -23,8 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         simulator:
-          - { name: 'iPhone 16', slug: 'iphone-16', runner: 'macos-15' }
-          - { name: 'iPhone SE (3rd generation)', slug: 'iphone-se-3', runner: 'macos-15' }
+          - { name: 'iPhone 16', slug: 'iphone-16', runner: 'macos-26' }
+          - { name: 'iPhone SE (3rd generation)', slug: 'iphone-se-3', runner: 'macos-26' }
           - { name: 'iPhone 18 Pro', slug: 'iphone-18-pro', runner: 'macos-26' }
     runs-on: ${{ matrix.simulator.runner }}
     timeout-minutes: 60
@@ -41,8 +43,11 @@ jobs:
         id: simulator
         run: |
           DEVICE='${{ matrix.simulator.name }}'
+          mkdir -p native-ios/QA/artifacts/runner-device-${{ matrix.simulator.slug }}
+          python3 ci/ensure-test-simulator.py "$DEVICE" > native-ios/QA/artifacts/runner-device-${{ matrix.simulator.slug }}/device.json
+          cat native-ios/QA/artifacts/runner-device-${{ matrix.simulator.slug }}/device.json
+          AVAILABLE="$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["available"]).lower())' native-ios/QA/artifacts/runner-device-${{ matrix.simulator.slug }}/device.json)"
           DEVICE_LIST="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(",".join(sorted({x["name"] for group in d["devices"].values() for x in group if x.get("isAvailable") and x["name"].startswith("iPhone")})))')"
-          AVAILABLE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; wanted=sys.argv[1]; d=json.load(sys.stdin); names=[x["name"] for group in d["devices"].values() for x in group if x.get("isAvailable")]; print("true" if wanted in names else "false")' "$DEVICE")"
           echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
           if [ "$AVAILABLE" = "false" ]; then
             mkdir -p "native-ios/QA/artifacts/device-unavailable-${{ matrix.simulator.slug }}"
@@ -64,6 +69,7 @@ jobs:
             native-ios/QA/artifacts/daily-home-*/summary.json
             native-ios/QA/artifacts/daily-home-*/xcodebuild.log
             native-ios/QA/artifacts/device-unavailable-*/README.md
+            native-ios/QA/artifacts/runner-device-*/device.json
             native-ios/QA/REPORT.md
           if-no-files-found: warn
           retention-days: 30

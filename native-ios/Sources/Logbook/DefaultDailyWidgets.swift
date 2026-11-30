@@ -13,7 +13,7 @@ struct DefaultDailyWidgetView: View {
     var body: some View {
         switch widget.kind {
         case .calories:
-            Button(action: openFood) { NutritionRemainingContent(state: state, palette: palette) }
+            Button(action: openFood) { NutritionRemainingContent(state: state, palette: palette, size: widget.size) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("home-widget-kcal")
                 .accessibilityLabel("Calories and macros remaining. View Food.")
@@ -114,7 +114,7 @@ struct DefaultDailyWidgetView: View {
         let groups = Array(Set((active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? []).filter { !$0.isEmpty })).sorted()
         let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
         let last = state.training.visibleCompletedSessions.filter {
-            $0.templateID == template?.id || ($0.templateID == nil && $0.templateName == name)
+            (template != nil && $0.templateID == template?.id) || ($0.templateID == nil && $0.templateName == name)
         }.compactMap(\.finishedAt).max().map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: .now) } ?? "No previous completion"
         let templates = state.training.activeProgram?.templateIDs ?? []
         let position = template.flatMap { t in templates.firstIndex(of: t.id) }.map { "\($0 + 1) of \(templates.count)" } ?? ""
@@ -141,6 +141,7 @@ private struct WorkoutSummary {
 private struct NutritionRemainingContent: View {
     let state: LogbookState
     let palette: ThemePalette
+    let size: WidgetSize
     private var totals: NutritionTargets { state.nutritionTotals(on: LocalDay.string()) }
     private var goals: NutritionTargets { state.nutritionTargets(on: LocalDay.string()) }
     private var consumed: Double { totals.calories ?? 0 }
@@ -149,7 +150,8 @@ private struct NutritionRemainingContent: View {
     var body: some View {
         GeometryReader { geometry in
             let small = geometry.size.width < 250
-            let vertical = geometry.size.height > 210
+            let vertical = size == .large
+            let compactVertical = geometry.size.height < 280
             DailyPanel(palette: palette) {
                 VStack(spacing: vertical ? 7 : 4) {
                     Label(small ? "CALORIES & MACROS" : "CALORIES & MACROS REMAINING", systemImage: "flame.fill")
@@ -157,9 +159,9 @@ private struct NutritionRemainingContent: View {
                         .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if vertical {
-                        ring(diameter: min(150, max(85, geometry.size.height * 0.37)), caption: true)
+                        ring(diameter: compactVertical ? max(65, min(100, geometry.size.height - 150)) : min(150, geometry.size.height * 0.37), caption: true)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        macros(compact: false)
+                        macros(compact: compactVertical)
                     } else if small {
                         HStack(spacing: 10) {
                             ring(diameter: max(42, min(58, geometry.size.height * 0.36)), caption: false)
