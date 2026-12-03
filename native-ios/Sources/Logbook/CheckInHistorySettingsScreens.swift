@@ -80,7 +80,6 @@ struct CheckInScreen: View {
                     .accessibilityIdentifier("sleep-save")
                     .disabled(!sleepInputIsValid)
 
-                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     if activeSleep.isEmpty {
                         Text("No sleep logged for this date. Naps add to sleep-hour totals but do not satisfy the overnight Sleep check-in.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -112,6 +111,7 @@ struct CheckInScreen: View {
                             .id(record.id)
                         }
                     }
+                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     Text("Sleep is entered manually. Apple Health access remains disabled.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .id(CheckInSection.sleep)
@@ -1150,6 +1150,7 @@ struct WorkoutCalendarScreen: View {
                     Divider()
                     VStack(alignment: .leading, spacing: 8) {
                         Text(selectedDate.formatted(date: .complete, time: .omitted)).font(.headline)
+                            .accessibilityIdentifier("workout-calendar-selected-date").accessibilityValue(LocalDay.string(selectedDate))
                         if selectedSessions.isEmpty {
                             Text("No completed workouts on this date.").font(.subheadline).foregroundStyle(.secondary)
                         } else {

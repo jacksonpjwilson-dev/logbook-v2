@@ -17,6 +17,8 @@ struct DefaultTrainingWidgetView: View {
         Group {
             if widget.kind == .workoutSplit {
                 splitCard
+            } else if widget.size == .medium {
+                compactCalendarCard
             } else {
                 calendarCard
             }
@@ -151,9 +153,9 @@ struct DefaultTrainingWidgetView: View {
         return Button { actionTemplate = template } label: {
             HStack(alignment: .center, spacing: 8) {
                 Text("\(templateIndex + 1)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: cellHeight > 65 ? 16 : 12, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(isNext ? palette.onAccentColor : palette.accentColor)
-                    .frame(width: 24, height: 24)
+                    .frame(width: cellHeight > 65 ? 30 : 24, height: cellHeight > 65 ? 30 : 24)
                     .background(isNext ? palette.accentColor : palette.accentColor.opacity(0.12), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 2) {
@@ -165,7 +167,7 @@ struct DefaultTrainingWidgetView: View {
                         .lineLimit(1)
                         .foregroundStyle(palette.mutedColor)
                 }
-                .font(.system(size: 12, weight: isNext ? .semibold : .medium, design: .rounded))
+                .font(.system(size: cellHeight > 65 ? 16 : 12, weight: isNext ? .semibold : .medium, design: .rounded))
                 .foregroundStyle(palette.textColor)
                 Spacer(minLength: 0)
             }
@@ -206,6 +208,44 @@ struct DefaultTrainingWidgetView: View {
         let startKey = LocalDay.string(month)
         let endKey = LocalDay.string(nextMonth)
         return state.training.visibleCompletedSessions.filter { $0.localDate >= startKey && $0.localDate < endKey }
+    }
+
+    // A single-row footprint shows a real week rather than compressing six
+    // month rows below a legible height. Full month and exact-date routes stay available.
+    private var compactCalendarCard: some View {
+        let calendar = Calendar.current
+        let anchor = calendar.isDate(month, equalTo: .now, toGranularity: .month) ? Date.now : month
+        let start = calendar.dateInterval(of: .weekOfYear, for: anchor)?.start ?? anchor
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        return VStack(spacing: 5) {
+            HStack {
+                Label(month.formatted(.dateTime.month(.wide).year()), systemImage: "calendar").font(.system(size: 12, weight: .semibold)).accessibilityIdentifier("training-calendar-month-label")
+                Spacer(minLength: 0)
+                Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left").frame(width: 32, height: 24) }.accessibilityLabel("Previous workout month").accessibilityIdentifier("training-calendar-previous")
+                Button { monthOffset += 1 } label: { Image(systemName: "chevron.right").frame(width: 32, height: 24) }.accessibilityLabel("Next workout month").accessibilityIdentifier("training-calendar-next")
+            }.foregroundStyle(palette.accentColor)
+            HStack(spacing: 3) {
+                ForEach(days, id: \.self) { date in
+                    let count = state.training.visibleCompletedSessions.filter { $0.localDate == LocalDay.string(date) }.count
+                    Button { selectedCalendarDate = date } label: {
+                        VStack(spacing: 3) {
+                            Text(date.formatted(.dateTime.day())).font(.system(size: 14, weight: calendar.isDateInToday(date) ? .bold : .medium))
+                            Circle().fill(count > 0 ? palette.accentColor : .clear).frame(width: 4, height: 4)
+                        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(calendar.isDateInToday(date) ? palette.accentColor.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                    }.accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(count) completed workouts")
+                        .accessibilityIdentifier("training-calendar-day-\(LocalDay.string(date))")
+                }
+            }.frame(maxHeight: .infinity)
+            Button { selectedCalendarDate = month } label: {
+                HStack { Text("\(monthlySessions.count) completed this month"); Spacer(); Text("Full calendar"); Image(systemName: "chevron.right") }
+                    .font(.system(size: 10, weight: .medium)).frame(minHeight: 16)
+            }.foregroundStyle(palette.accentColor)
+        }.buttonStyle(.plain).foregroundStyle(palette.textColor).padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius).stroke(palette.accentColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
+            .accessibilityIdentifier("home-widget-workout-calendar")
     }
 
     private var calendarCard: some View {
@@ -286,7 +326,7 @@ struct DefaultTrainingWidgetView: View {
         return Button { selectedCalendarDate = date } label: {
             VStack(spacing: 1) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 11, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
+                    .font(.system(size: height >= 30 ? 14 : 11, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
                     .lineLimit(1)
                 if let first = daySessions.first {
                     Text(String(first.templateName.prefix(2)).uppercased())

@@ -724,7 +724,9 @@ final class DailyHomeUITests: XCTestCase {
 
         let firstWorkout = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "training-template-", "Upper Body")).firstMatch
         XCTAssertTrue(firstWorkout.waitForExistence(timeout: 5))
+        scrollToElement(firstWorkout, in: app, towardTop: true)
         firstWorkout.tap()
+        XCTAssertTrue(app.buttons["workout-template-start"].waitForExistence(timeout: 5))
         app.buttons["workout-template-start"].tap()
         let firstWeight = inputField(app, labelled: "Weight in kilograms")
         scrollToElement(firstWeight, in: app)
@@ -739,10 +741,12 @@ final class DailyHomeUITests: XCTestCase {
         tapBack(in: app)
         XCTAssertTrue(programA.label.contains("Program A Workout 2"), "Completing an out-of-order workout records history without advancing the scheduled workout")
 
+        scrollToElement(programB, in: app, towardTop: true)
         programB.tap()
         XCTAssertTrue(programB.label.contains("Program B Workout 2"), "Switching programs preserves that program's rotation")
         programA.tap()
         XCTAssertTrue(programA.label.contains("Program A Workout 2"), "Returning to Program A preserves its advanced position")
+        scrollToElement(programB, in: app, towardTop: true)
         programB.tap()
         XCTAssertTrue(programB.label.contains("Program B Workout 2"), "Switching away and back does not reset Program B")
         attachScreenshot(of: app, named: "Training-Program-Rotations-After-Skip-Candidate")
@@ -839,6 +843,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["food-confirm-log"].isEnabled, "The quantity step requires confirmation before adding a food")
         app.buttons["food-confirm-log"].tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5), "Search stays open so another item can be logged")
+        dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         app.buttons["food-add-done"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Done returns to the selected Food day")
@@ -988,6 +993,9 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: app.textFields["recipe-name"], with: "QA breakfast bowl")
         dismissKeyboard(in: app)
         app.buttons["recipe-add-ingredient"].tap()
+        let ingredientSearch = app.searchFields.firstMatch
+        XCTAssertTrue(ingredientSearch.waitForExistence(timeout: 5))
+        ingredientSearch.tap(); ingredientSearch.typeText("QA breakfast")
         let ingredient = app.buttons["recipe-food-qa-breakfast"]
         XCTAssertTrue(ingredient.waitForExistence(timeout: 5))
         ingredient.tap()
@@ -1011,6 +1019,7 @@ final class DailyHomeUITests: XCTestCase {
         recipeFavorite.tap()
         app.switches["food-favorites-filter"].tap()
         XCTAssertTrue(recipeSearchResult.exists, "Saved recipes can be favorited independently of the Recent Foods list")
+        dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         app.buttons["food-add-done"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
@@ -1044,6 +1053,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-favorite-qa-breakfast"].tap()
         app.switches["food-favorites-filter"].tap()
         XCTAssertTrue(result.exists, "Favorites are a search filter, not a fifth Add Food option")
+        dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         app.buttons["food-add-done"].tap()
 
@@ -1107,11 +1117,13 @@ final class DailyHomeUITests: XCTestCase {
             XCTAssertTrue(app.buttons["food-confirm-log"].waitForExistence(timeout: 5))
             app.buttons["food-confirm-log"].tap()
             XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5), "Confirmed items leave the picker available for additional entries")
+            dismissKeyboard(in: app)
             if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
             app.buttons["food-add-done"].tap()
             XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Done closes Food search and returns to the selected log date")
         }
         logFixtureFoodIntoOpenMeal()
+        scrollToElement(foodDate, in: app, towardTop: true)
         XCTAssertNotEqual(foodDate.label, today, "Food added to the prior selected day must remain attached to that date")
 
         let nextFoodDay = app.buttons["food-day-next"]
@@ -1247,13 +1259,19 @@ final class DailyHomeUITests: XCTestCase {
 
     private func dismissKeyboard(in app: XCUIApplication) {
         let done = app.buttons["keyboard-done"]
-        if done.waitForExistence(timeout: 1) { done.tap() }
+        if done.waitForExistence(timeout: 1) && done.isHittable { done.tap() }
         else if app.keyboards.buttons["Done"].exists { app.keyboards.buttons["Done"].tap() }
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
+        let app = XCUIApplication()
+        if app.alerts.count == 0 {
+            dismissKeyboard(in: app)
+            scrollToElement(field, in: app)
+        }
         field.tap()
-        let current = field.value as? String ?? ""
+        let raw = field.value as? String ?? ""
+        let current = raw == field.placeholderValue ? "" : raw
         if !current.isEmpty {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
         }
@@ -1273,6 +1291,7 @@ final class DailyHomeUITests: XCTestCase {
         saveSleep.tap()
         XCTAssertTrue(app.staticTexts["Nap"].waitForExistence(timeout: 5), "A nap is saved as a separate check-in")
         let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sleep-edit-")).firstMatch
+        scrollToElement(sleepRow, in: app)
         XCTAssertTrue(sleepRow.waitForExistence(timeout: 5))
         let sleepID = String(sleepRow.identifier.dropFirst("sleep-edit-".count))
         app.buttons["sleep-delete-\(sleepID)"].tap()
@@ -1352,6 +1371,7 @@ final class DailyHomeUITests: XCTestCase {
         scrollToElement(saveNap, in: app)
         saveNap.tap()
         let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sleep-edit-")).firstMatch
+        scrollToElement(sleepRow, in: app)
         XCTAssertTrue(sleepRow.waitForExistence(timeout: 5))
         let sleepID = String(sleepRow.identifier.dropFirst("sleep-edit-".count))
 

@@ -6,6 +6,7 @@ struct TrainingScreen: View {
     @State private var showCreate = false
     @State private var creatingProgram = false
     @State private var workoutName = ""
+    @State private var editMode: EditMode = .inactive
     @State private var showActiveWorkout = false
     @State private var showDeleteTemplate: UUID?
     @State private var pendingProgramID: UUID?
@@ -20,7 +21,7 @@ struct TrainingScreen: View {
 
     var body: some View {
         List {
-            LogbookPageHero(title: activeProgram?.name ?? "Your training", subtitle: "\(activeTemplates.count) workouts · Your cycle, your pace", symbol: "dumbbell.fill", area: .training)
+            if !editMode.isEditing { LogbookPageHero(title: activeProgram?.name ?? "Your training", subtitle: "\(activeTemplates.count) workouts · Your cycle, your pace", symbol: "dumbbell.fill", area: .training) }
             if let active = store.state.training.activeSession {
                 Section("Workout in progress") {
                     Button { showActiveWorkout = true } label: {
@@ -40,6 +41,7 @@ struct TrainingScreen: View {
                 }
             }
 
+            if !editMode.isEditing {
             Section("Programs") {
                 ForEach(store.state.training.availablePrograms) { program in
                     Button { requestProgramSwitch(program.id) } label: {
@@ -80,6 +82,7 @@ struct TrainingScreen: View {
                 }
             }
 
+            }
             Section {
                 if activeTemplates.isEmpty {
                     ContentUnavailableView("Create your first workout", systemImage: "dumbbell", description: Text("Choose a name, add exercises from the built-in library, then start a session. Your history begins when you save a workout."))
@@ -88,12 +91,12 @@ struct TrainingScreen: View {
                 ForEach(activeTemplates) { template in
                     NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
                         HStack(spacing: 16) {
-                            MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: 50, height: 78)
+                            MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78)
                             VStack(alignment: .leading, spacing: 6) {
                                 if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
-                                Text(template.name).font(.title3.bold())
+                                Text(template.name).font(editMode.isEditing ? .headline : .title3.bold())
                                 Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").font(.subheadline).foregroundStyle(.secondary)
-                                if !template.exercises.isEmpty { Text(Array(Set(template.exercises.map(\.muscle))).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
+                                if !editMode.isEditing && !template.exercises.isEmpty { Text(Array(Set(template.exercises.map(\.muscle))).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
                             }
                         }.padding(.vertical, 6)
                     }
@@ -160,6 +163,7 @@ struct TrainingScreen: View {
             ToolbarItem(placement: .topBarLeading) { EditButton() }
             ToolbarItem(placement: .topBarTrailing) { Button { creatingProgram = false; editingProgramID = nil; showCreate = true } label: { Image(systemName: "plus") }.accessibilityLabel("New workout") }
         }
+        .environment(\.editMode, $editMode)
         .alert(creatingProgram ? "New program" : (editingProgramID == nil ? "New workout" : "Rename program"), isPresented: $showCreate) {
             TextField("Workout name", text: $workoutName)
             Button(editingProgramID == nil ? "Create" : "Save") {

@@ -11,7 +11,7 @@ import shutil
 import sys
 
 
-def package(root):
+def package(root, latest=False):
     destination = root / "review-bundles"
     if destination.exists():
         shutil.rmtree(destination)  # This script owns only its generated output.
@@ -26,7 +26,10 @@ def package(root):
             shutil.copy2(source, target)
         return str(target.relative_to(destination / group))
 
-    for run in sorted(root.glob("daily-home-*")):
+    runs = sorted(p for p in root.glob("daily-home-*") if p.is_dir())
+    if latest: runs = runs[-1:]
+    inventory["runs_packaged"] = [p.name for p in runs]
+    for run in runs:
         if not run.is_dir():
             continue
         summary_path = run / "summary.json"
@@ -78,4 +81,4 @@ def package(root):
 
 
 if __name__ == "__main__":
-    package(Path(sys.argv[1]))
+    package(Path(sys.argv[1]), latest="--latest" in sys.argv[2:])

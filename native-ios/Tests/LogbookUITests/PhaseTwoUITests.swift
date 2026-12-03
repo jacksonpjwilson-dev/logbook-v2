@@ -33,7 +33,7 @@ final class PhaseTwoUITests: XCTestCase {
         app.buttons["Add widgets"].tap()
         XCTAssertTrue(app.navigationBars["Widget Gallery"].waitForExistence(timeout: 5))
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 4)); search.tap(); search.typeText("Water")
+        XCTAssertTrue(search.waitForExistence(timeout: 4)); search.tap(); search.typeText("Water"); app.buttons["keyboard-done"].tap()
         app.buttons["gallery-water"].tap()
         app.buttons["gallery-add-widget"].tap()
         XCTAssertTrue(app.alerts["Not enough room"].waitForExistence(timeout: 4))
@@ -45,7 +45,7 @@ final class PhaseTwoUITests: XCTestCase {
         app.buttons["Remove Calories left widget"].tap()
         app.buttons["Add widgets"].tap()
         let nextSearch = app.searchFields.firstMatch
-        XCTAssertTrue(nextSearch.waitForExistence(timeout: 4)); nextSearch.tap(); nextSearch.typeText("Water")
+        XCTAssertTrue(nextSearch.waitForExistence(timeout: 4)); nextSearch.tap(); nextSearch.typeText("Water"); app.buttons["keyboard-done"].tap()
         app.buttons["gallery-water"].tap()
         app.buttons["gallery-add-widget"].tap()
         XCTAssertTrue(app.buttons["Finish editing Home Screen"].waitForExistence(timeout: 5))
@@ -59,7 +59,8 @@ final class PhaseTwoUITests: XCTestCase {
         let checkIn = app.otherElements["home-widget-vitals"]
         XCTAssertTrue(habits.exists && checkIn.exists)
         XCTAssertLessThan(habits.frame.midX, checkIn.frame.midX)
-        habits.press(forDuration: 0.8, thenDragTo: checkIn)
+        habits.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 1.0, thenDragTo: checkIn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.8)
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.midX > checkIn.frame.midX }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "Dragging onto an occupied cell must reflow without dropping a widget")
         habits.press(forDuration: 1.0)
@@ -73,6 +74,48 @@ final class PhaseTwoUITests: XCTestCase {
         capture(app, "Phase2-Direct-drag-resize")
     }
 
+    func testCompactWorkoutCalendarFitsAndRoutesExactDate() throws {
+        let app = launch()
+        app.buttons["Edit Home Screen"].tap()
+        app.buttons["Remove Calories left widget"].tap()
+        app.buttons["Add widgets"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Workout Calendar"); app.buttons["keyboard-done"].tap()
+        app.buttons["gallery-preset-Workout Calendar"].tap()
+        let previews = app.descendants(matching: .any)["gallery-size-previews"].firstMatch
+        XCTAssertTrue(previews.waitForExistence(timeout: 5))
+        previews.swipeRight()
+        XCTAssertTrue(app.staticTexts["Medium"].isHittable)
+        app.buttons["gallery-add-widget"].tap()
+        XCTAssertTrue(app.buttons["Finish editing Home Screen"].waitForExistence(timeout: 5))
+        app.buttons["Finish editing Home Screen"].tap()
+        let widget = app.descendants(matching: .any)["home-widget-workout-calendar"].firstMatch
+        XCTAssertTrue(widget.waitForExistence(timeout: 5))
+        let month = app.descendants(matching: .any)["training-calendar-month-label"].firstMatch
+        let original = month.label
+        app.buttons["training-calendar-previous"].tap()
+        XCTAssertNotEqual(month.label, original)
+        app.buttons["training-calendar-next"].tap()
+        XCTAssertEqual(month.label, original)
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
+        XCTAssertEqual(days.count, 7)
+        for day in days.allElementsBoundByIndex {
+            XCTAssertGreaterThanOrEqual(day.frame.minY, widget.frame.minY - 2)
+            XCTAssertLessThanOrEqual(day.frame.maxY, widget.frame.maxY + 2)
+        }
+        let selected = days.element(boundBy: 3)
+        let expected = String(selected.identifier.dropFirst("training-calendar-day-".count))
+        capture(app, "Phase2-Compact-workout-calendar")
+        selected.tap()
+        XCTAssertTrue(app.navigationBars["Workout Calendar"].waitForExistence(timeout: 5))
+        let date = app.staticTexts["workout-calendar-selected-date"]
+        if !date.isHittable { app.swipeUp() }
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        XCTAssertEqual(date.value as? String, expected, "The displayed workout-history date must match the tapped date")
+        capture(app, "Phase2-Compact-calendar-exact-date")
+    }
+
     func testEveryLibraryWidgetHasEmptyAndPopulatedSizeCaptures() throws {
         for empty in [false, true] {
             let app = XCUIApplication()
@@ -84,6 +127,16 @@ final class PhaseTwoUITests: XCTestCase {
             var count = 0
             repeat {
                 let before = title.label
+                if before.contains("Workout Calendar") && !before.hasSuffix("small") {
+                    let calendar = app.descendants(matching: .any)["home-widget-workout-calendar"].firstMatch
+                    let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
+                    XCTAssertTrue(calendar.exists)
+                    XCTAssertGreaterThan(days.count, 0)
+                    for day in days.allElementsBoundByIndex {
+                        XCTAssertGreaterThanOrEqual(day.frame.minY, calendar.frame.minY - 2)
+                        XCTAssertLessThanOrEqual(day.frame.maxY, calendar.frame.maxY + 2, "Calendar dates must remain inside their selected widget footprint")
+                    }
+                }
                 capture(app, "Library-\(empty ? "empty" : "populated")-\(before)")
                 count += 1
                 let next = app.buttons["qa-widget-next"]

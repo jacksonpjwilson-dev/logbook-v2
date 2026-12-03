@@ -1,8 +1,8 @@
 # Logbook QA report — Daily Tracking & Progress
 
-## Phase 2 — December 2 regression verification
+## Phase 2 — December 3 regression verification
 
-[Actions #198](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/46487604077), source `e3e983fc4cd7c2085475c1b232a6c24d5519ca6e`: iPhone 16 and SE (3rd generation), iOS 26.5, each units **77/0/1**, UI **13/9/0** (passed/failed/skipped). iPhone 18 Pro unavailable: **78 units and 22 UI unexecuted**. Library/theme captures and manual-cycle persistence passed both; this is not visual approval. The next candidate addresses observed navigation, form reachability, numeric editing and test-platform issues; verification remains pending. Local Xcode 27.2 compilation succeeded; local XCTest remains unavailable per the user's instruction to use CI and preserve other simulator sessions. Phase 2 is **not installed**; phone unavailable, last installed `3829e88`, launch unverified. Unrelated Xcode/QA working copies and older findings remain preserved. See [the detailed Phase 2 record](PHASE_2_2026-11-28.md).
+[Actions #199](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/47029349292), source `1780456a5c5b5a0c5d1aa6e67f7e01e46c15f928`, iPhone 16 and SE / iOS 26.5: each focused units **77/0/1**, UI **5/8/0**. Each full UI **15/8/0**, plus a unit-host startup hang: **78 units unexecuted** in the full phase. Full xcresult **15/9/0** includes the separate runner error. Exact iPhone 18 Pro unavailable. Setup, personalization, manual cycle, Workout History numeric editing/recovery and capture tests passed; visual approval remains separate. Remaining UI cases and evidence-based candidate fixes are detailed in [the Phase 2 record](PHASE_2_2026-11-28.md). Local compilation/signing passed on the prior checkpoint; current runtime remains unavailable per user instruction to use CI. Physical iPhone disconnected: Phase 2 **not installed**, launch unverified; last installed `3829e88`. Unrelated Xcode/older QA changes remain preserved.
 
 ## November 28 UI refinements — current scope
 

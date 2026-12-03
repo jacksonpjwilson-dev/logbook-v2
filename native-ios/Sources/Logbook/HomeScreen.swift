@@ -279,7 +279,14 @@ private struct HomePageGrid: View {
             }
         }
         .frame(width: width, height: height)
+        .contentShape(Rectangle())
         .modifier(HomeWidgetDrag(enabled: editing, payload: "\(widget.id.uuidString):\(page.id.uuidString)"))
+        .dropDestination(for: String.self) { items, _ in
+            guard editing, let raw = items.first else { return false }
+            let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
+            guard ids.count == 2 else { return false }
+            return store.moveHomeWidget(ids[0], fromPageID: ids[1], toPageID: page.id, row: widget.row, column: widget.column)
+        }
         .contextMenu {
             if editing {
                 ForEach(WidgetSize.allCases) { size in Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) } }
@@ -784,12 +791,12 @@ private struct DefaultProgressHomeWidget: View {
                     Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
                 }
                 if widget.size == .large {
-                    adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: min(200, max(90, geometry.size.height - 100))).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: min(200, max(80, geometry.size.height - 130))).frame(maxWidth: .infinity, maxHeight: .infinity)
                     Text(eligible.isEmpty ? "No recorded target days yet" : "\(onTarget) of \(eligible.count) logged days on target").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity)
                     Text("Last 30 days · calories in range + protein goal").font(.caption).foregroundStyle(palette.mutedColor).frame(maxWidth: .infinity)
                 } else {
                     HStack(spacing: 7) {
-                        adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: widget.size == .small ? 58 : 72)
+                        adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: min(widget.size == .small ? 58 : 72, max(30, geometry.size.height - 60)))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(eligible.isEmpty ? "No target days yet" : "\(onTarget) of \(eligible.count) logged days").font(.system(size: 11, weight: .semibold)).lineLimit(2)
                             Text("calories in range + protein goal").font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(2)
@@ -898,6 +905,7 @@ private struct HomeWidgetCard: View {
         case .monthSummary, .calendarHeatmap:
             let month = String(today.prefix(7))
             let sessions = state.training.visibleCompletedSessions.filter { $0.localDate.hasPrefix(month) }
+            if widget.variant == "Workout Calendar" { return ("\(sessions.count) workouts", "Completed this month · open the full calendar") }
             return ("\(sessions.count) workouts", "\(state.nutrition.logs.filter { $0.deletedAt == nil && $0.date.hasPrefix(month) }.count) food entries this month")
         case .graph, .compare:
             let records = state.checkins.weights.filter { $0.deletedAt == nil }.sorted { $0.date < $1.date }
@@ -1088,6 +1096,50 @@ private struct HomeWidgetCard: View {
                 macroPill("Carbs", value: totals.carbohydrates ?? 0, color: .cyan)
                 macroPill("Fat", value: totals.fat ?? 0, color: .orange)
             }
+        } else { additionalDetailVisual }
+    }
+
+    @ViewBuilder private var additionalDetailVisual: some View {
+        if widget.kind == .journal {
+            let notes = state.training.visibleCompletedSessions.filter { !$0.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.sorted { ($0.finishedAt ?? $0.startedAt) > ($1.finishedAt ?? $1.startedAt) }
+            if let latest = notes.first {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(latest.templateName, systemImage: "quote.bubble").fontWeight(.semibold)
+                    Text(latest.notes).lineLimit(widget.size == .large ? 6 : 2)
+                }.font(.system(size: widget.size == .large ? 18 : 11)).foregroundStyle(palette.textColor)
+            } else { openingIllustration(symbol: "text.bubble", action: "Open workout history") }
+        } else if widget.kind == .lastWorkout, let last = state.training.visibleCompletedSessions.max(by: { ($0.finishedAt ?? $0.startedAt) < ($1.finishedAt ?? $1.startedAt) }) {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(last.exercises.prefix(widget.size == .large ? 4 : 2)) { exercise in
+                    HStack { Text(exercise.name).lineLimit(1); Spacer(); Text("\(exercise.sets.filter(\.completed).count) sets").foregroundStyle(palette.mutedColor) }
+                }
+            }.font(.system(size: widget.size == .large ? 17 : 10)).foregroundStyle(palette.textColor)
+        } else if widget.kind == .allTimeTotals {
+            VStack(spacing: widget.size == .large ? 22 : 6) {
+                detailMetric("Completed sets", value: "\(state.training.visibleCompletedSessions.flatMap(\.exercises).flatMap(\.sets).filter(\.completed).count)")
+                detailMetric("Days with food logs", value: "\(Set(state.nutrition.logs.filter { $0.deletedAt == nil }.map(\.date)).count)")
+                detailMetric("Weight check-ins", value: "\(state.checkins.weights.filter { $0.deletedAt == nil }.count)")
+            }
+        } else if widget.kind == .monthSummary || widget.kind == .mealTiming || widget.kind == .quickLog {
+            VStack(spacing: widget.size == .large ? 18 : 6) {
+                ForEach(state.nutrition.meals.prefix(widget.size == .large ? 5 : 2)) { meal in
+                    let entries = state.nutrition.logs.filter { $0.deletedAt == nil && $0.mealID == meal.id && (widget.kind == .monthSummary ? $0.date.hasPrefix(String(LocalDay.string().prefix(7))) : $0.date == LocalDay.string()) }
+                    detailMetric(meal.name, value: "\(entries.count) entries")
+                }
+            }
+        } else if widget.kind == .today {
+            let metrics = DailyHomeMetrics(state: state)
+            VStack(alignment: .leading, spacing: widget.size == .large ? 22 : 6) {
+                Label("Sleep", systemImage: metrics.sleep == nil ? "circle" : "checkmark.circle.fill")
+                Label("Weight", systemImage: metrics.weight == nil ? "circle" : "checkmark.circle.fill")
+                Label(metrics.dueSupplements.isEmpty ? "No supplements due" : "Supplements · \(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", systemImage: "pills")
+            }.font(.system(size: widget.size == .large ? 20 : 11)).foregroundStyle(palette.textColor)
+        } else if widget.kind == .milestones, let record = state.training.personalRecordEvents.max(by: { $0.date < $1.date }) {
+            VStack(spacing: 12) {
+                Image(systemName: "trophy.fill").font(.system(size: widget.size == .large ? 64 : 26)).foregroundStyle(palette.accentColor)
+                Text(record.exerciseName).font(.system(size: widget.size == .large ? 22 : 12, weight: .semibold)).lineLimit(2)
+                Text(record.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(palette.mutedColor)
+            }
         } else if widget.kind == .workoutSplit || widget.kind == .calendarHeatmap {
             HStack(spacing: 6) {
                 ForEach(0..<7, id: \.self) { index in
@@ -1096,11 +1148,20 @@ private struct HomeWidgetCard: View {
                 }
             }
         } else {
-            HStack {
-                Image(systemName: "arrow.up.right.circle.fill").foregroundStyle(palette.accentColor)
-                Text("Tap to open").font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.mutedColor)
-            }
+            openingIllustration(symbol: widget.kind == .vitals ? "heart.slash" : widget.kind.icon, action: widget.kind.family == "Food" ? "Open Food" : widget.kind.family == "Body" ? "Open check-in" : widget.kind.family == "Training" ? "Open Training" : "Open history")
         }
+    }
+
+    private func detailMetric(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title).lineLimit(1); Spacer(minLength: 4); Text(value).fontWeight(.semibold).lineLimit(1)
+        }.font(.system(size: widget.size == .large ? 17 : 10)).foregroundStyle(palette.textColor)
+    }
+    private func openingIllustration(symbol: String, action: String) -> some View {
+        VStack(spacing: widget.size == .large ? 18 : 6) {
+            Image(systemName: symbol).font(.system(size: widget.size == .large ? 72 : 30, weight: .light)).foregroundStyle(palette.accentColor)
+            Label(action, systemImage: "arrow.up.right").font(.system(size: widget.size == .large ? 15 : 10, weight: .semibold)).foregroundStyle(palette.textColor)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func nutritionProgressRow(title: String, consumed: Double, goal: Double?, unit: String, color: Color) -> some View {
@@ -1762,9 +1823,11 @@ struct WidgetGalleryScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Make room for what matters").font(.largeTitle.bold())
-                    Text("Live widgets from your Logbook. Adding a widget never changes its underlying records.").foregroundStyle(.secondary)
-                    Picker("Category", selection: $family) { ForEach(["All", "Food", "Training", "Body", "History", "Home"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
+                    if search.isEmpty {
+                        Text("Make room for what matters").font(.largeTitle.bold())
+                        Text("Live widgets from your Logbook. Adding a widget never changes its underlying records.").foregroundStyle(.secondary)
+                        Picker("Category", selection: $family) { ForEach(["All", "Food", "Training", "Body", "History", "Home"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
+                    }
                     if family == "All" || family == "Home" {
                         Text("Dashboard favourites").font(.title2.bold())
                         ForEach(HomeState.defaultPages.flatMap(\.widgets).filter { $0.variant != nil && (search.isEmpty || ($0.variant ?? "").localizedCaseInsensitiveContains(search)) }) { preset in
@@ -1779,7 +1842,7 @@ struct WidgetGalleryScreen: View {
                                     }
                                     Spacer(); Image(systemName: "chevron.right")
                                 }.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette))
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityIdentifier("gallery-preset-\(preset.variant ?? preset.kind.rawValue)")
                         }
                     }
                     Text("All widgets").font(.title2.bold())
@@ -1796,10 +1859,11 @@ struct WidgetGalleryScreen: View {
                     }
                 }.padding(20)
             }
-            .searchable(text: $search, isPresented: $searchPresented, prompt: "Find a widget")
+            .searchable(text: $search, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a widget")
             .logbookPageStyle(.progress)
             .navigationTitle("Widget Gallery").navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { searchPresented = false }.accessibilityIdentifier("keyboard-done") }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
                 ToolbarItem(placement: .topBarLeading) { NavigationLink("Pages & Layout", destination: HomeEditorScreen()) }
             }
@@ -1820,12 +1884,16 @@ struct WidgetGalleryScreen: View {
                                             Text(previewSize.title).font(.headline)
                                         }.frame(maxWidth: .infinity, maxHeight: .infinity).tag(previewSize)
                                     }
-                                }.tabViewStyle(.page).frame(height: 405)
-                                Text("Add to \(store.state.home.pages.first(where: { $0.id == pageID })?.name ?? "selected page")").font(.subheadline)
-                                Button { add(kind) } label: { Label("Add Widget", systemImage: "plus").font(.headline).frame(maxWidth: .infinity).padding(16) }
-                                    .buttonStyle(.borderedProminent).disabled(pageID == nil).accessibilityIdentifier("gallery-add-widget")
+                                }.tabViewStyle(.page).frame(height: 405).accessibilityIdentifier("gallery-size-previews")
                             }.padding(20)
                         }
+                    }
+                    .safeAreaInset(edge: .bottom) {
+                        VStack(spacing: 10) {
+                            Text("Add to \(store.state.home.pages.first(where: { $0.id == pageID })?.name ?? "selected page")").font(.subheadline)
+                            Button { add(kind) } label: { Label("Add Widget", systemImage: "plus").font(.headline).frame(maxWidth: .infinity).padding(16) }
+                                .buttonStyle(.borderedProminent).disabled(pageID == nil).accessibilityIdentifier("gallery-add-widget")
+                        }.padding(16).background(.ultraThinMaterial)
                     }.logbookPageStyle(.progress)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back") { selection = nil } } }
                     .alert("Not enough room", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) { Button("OK", role: .cancel) { errorMessage = nil } } message: { Text(errorMessage ?? "") }

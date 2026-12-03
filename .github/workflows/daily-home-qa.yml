@@ -31,7 +31,7 @@ jobs:
           - { name: 'iPhone SE (3rd generation)', slug: 'iphone-se-3', runner: 'macos-26' }
           - { name: 'iPhone 18 Pro', slug: 'iphone-18-pro', runner: 'macos-26' }
     runs-on: ${{ matrix.simulator.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -63,6 +63,7 @@ jobs:
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
             -only-testing:LogbookTests \
             -only-testing:LogbookUITests/PhaseTwoUITests/testGalleryRejectsFullPageAndAddsWithoutReplacingWidgets \
+            -only-testing:LogbookUITests/PhaseTwoUITests/testCompactWorkoutCalendarFitsAndRoutesExactDate \
             -only-testing:LogbookUITests/PhaseTwoUITests/testManualCycleSelectionPersistsWithoutStartingSession \
             -only-testing:LogbookUITests/PhaseTwoUITests/testPersonalizedTitlesFitEveryPageForShortLongAndMissingNames \
             -only-testing:LogbookUITests/RefinementUITests/testFreshSetupResumesAndOpensDashboard \
@@ -76,13 +77,28 @@ jobs:
             -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutCompletionHistoryEditingAndRecentlyDeletedRecovery \
             -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutSplitEditorSupportsReorderingExerciseSearchAndCustomExercises
 
+      - name: Package focused evidence
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        run: python3 ci/package-qa-artifacts.py native-ios/QA/artifacts --latest
+
+      - name: Upload focused summary and failure evidence
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused
+          path: |
+            native-ios/QA/artifacts/review-bundles/summary/**
+            native-ios/QA/artifacts/review-bundles/flows/**
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Run complete unit and UI suites
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
         run: ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}'
 
       - name: Package portable review evidence
         if: always()
-        run: python3 ci/package-qa-artifacts.py native-ios/QA/artifacts
+        run: python3 ci/package-qa-artifacts.py native-ios/QA/artifacts --latest
 
       - name: Upload summary evidence
         if: always()

@@ -33,6 +33,11 @@ xcrun simctl boot "$SIMULATOR_ID" >/dev/null 2>&1 || true
 xcrun simctl bootstatus "$SIMULATOR_ID" -b
 xcrun simctl status_bar "$SIMULATOR_ID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 
+# A UI run can leave the QA app alive. Unit-host injection must start a fresh
+# process on the next invocation; no simulator data or other apps are changed.
+xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook >/dev/null 2>&1 || true
+xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook.uitests.xctrunner >/dev/null 2>&1 || true
+
 set +e
 xcodebuild \
   -project "$ROOT/native-ios/Logbook.xcodeproj" \

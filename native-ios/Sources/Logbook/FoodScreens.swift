@@ -580,22 +580,6 @@ private struct FoodSearchScreen: View {
             }
             if isSearching { ProgressView("Searching Canadian Nutrient File and Open Food Facts…") }
             if let searchError { Text(searchError).font(.footnote).foregroundStyle(.secondary) }
-            if !recentOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
-                Section {
-                    Button {
-                        Task { await runSearch(query) }
-                    } label: {
-                        Label("Search online providers", systemImage: "magnifyingglass")
-                    }
-                    .accessibilityIdentifier("food-search-online")
-                } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Search the Canadian Nutrient File and Open Food Facts. Requests run only when you submit, to respect provider limits.")
-                        Text("Open Food Facts data is licensed under ODbL; attribution and share-alike terms apply to reused datasets. Imported results include source details.")
-                            .font(.caption2)
-                    }
-                }
-            }
             Section(recentOnly ? "Recently logged" : (favoriteOnly ? "Favorites" : "Foods")) {
                 ForEach(visibleFoods) { food in
                     HStack(spacing: 10) {
@@ -627,12 +611,34 @@ private struct FoodSearchScreen: View {
                     ContentUnavailableView(recentOnly ? "No recent foods" : "No matching foods", systemImage: "fork.knife", description: Text(recentOnly ? "Logged foods are saved here for quick access." : "Search the local catalog and the Canadian Nutrient File / Open Food Facts, or use Manual Entry."))
                 }
             }
+            if !recentOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
+                Section {
+                    Button {
+                        Task { await runSearch(query) }
+                    } label: {
+                        Label("Search online providers", systemImage: "magnifyingglass")
+                    }
+                    .accessibilityIdentifier("food-search-online")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Search the Canadian Nutrient File and Open Food Facts. Requests run only when you submit, to respect provider limits.")
+                        Text("Open Food Facts data is licensed under ODbL; attribution and share-alike terms apply to reused datasets. Imported results include source details.")
+                            .font(.caption2)
+                    }
+                }
+            }
             if !recentOnly {
                 Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }
             }
         }
-        .searchable(text: $query, isPresented: $searchPresented, prompt: "Food or product name")
-        .onSubmit(of: .search) { Task { await runSearch(query) } }
+        .searchable(text: $query, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Food or product name")
+        .onSubmit(of: .search) { searchPresented = false; Task { await runSearch(query) } }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { searchPresented = false }.accessibilityIdentifier("keyboard-done")
+            }
+        }
     }
 
     @MainActor private func runSearch(_ value: String) async {
@@ -733,15 +739,15 @@ private struct ManualFoodEntryScreen: View {
     @State private var protein = ""
     @State private var carbs = ""
     @State private var fat = ""
-    @FocusState private var numericFieldFocused: Bool
+    @FocusState private var numericFieldFocused: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Food and serving") {
                     TextField("Name", text: $name).accessibilityIdentifier("manual-food-name")
-                    HStack { TextField("Nutrition basis amount", text: $basisAmount).keyboardType(.decimalPad).focused($numericFieldFocused); Picker("Unit", selection: $basisUnit) { ForEach(["g", "oz", "ml", "serving", "piece"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu) }
-                    HStack { Text("Amount to log"); Spacer(); TextField("Amount", text: $logAmount).keyboardType(.decimalPad).focused($numericFieldFocused).multilineTextAlignment(.trailing).frame(width: 100).accessibilityIdentifier("manual-food-quantity"); Text(basisUnit).foregroundStyle(.secondary) }
+                    HStack { TextField("Nutrition basis amount", text: $basisAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "basis"); Picker("Unit", selection: $basisUnit) { ForEach(["g", "oz", "ml", "serving", "piece"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu) }
+                    HStack { Text("Amount to log"); Spacer(); TextField("Amount", text: $logAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "quantity").multilineTextAlignment(.trailing).frame(width: 100).accessibilityIdentifier("manual-food-quantity"); Text(basisUnit).foregroundStyle(.secondary) }
                 }
                 Section("Nutrition for the basis amount") {
                     numeric("Calories", text: $calories, unit: "kcal")
@@ -763,7 +769,7 @@ private struct ManualFoodEntryScreen: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { numericFieldFocused = false }.accessibilityIdentifier("keyboard-done")
+                    Button("Done") { numericFieldFocused = nil; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }.accessibilityIdentifier("keyboard-done")
                 }
             }
         }
@@ -777,7 +783,7 @@ private struct ManualFoodEntryScreen: View {
     private func numeric(_ title: String, text: Binding<String>, unit: String) -> some View {
         HStack {
             TextField(title, text: text).keyboardType(.decimalPad)
-                .focused($numericFieldFocused)
+                .focused($numericFieldFocused, equals: title)
                 .accessibilityIdentifier("manual-food-\(title.lowercased().replacingOccurrences(of: " ", with: "-"))")
             Text(unit).foregroundStyle(.secondary)
         }
@@ -1060,6 +1066,7 @@ private struct RecipeEditorScreen: View {
     @State private var yieldUnit = "servings"
     @State private var ingredients: [FoodRecipeIngredient] = []
     @State private var selectedFood: FoodDefinition?
+    @State private var pendingIngredient: FoodDefinition?
     @State private var amount = "100"
     @State private var unit = "g"
     @State private var showAddIngredient = false
@@ -1083,6 +1090,7 @@ private struct RecipeEditorScreen: View {
             .navigationTitle("Recipe Builder")
         .logbookPageStyle(.food)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }.accessibilityIdentifier("keyboard-done") }
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save recipe") {
@@ -1093,8 +1101,11 @@ private struct RecipeEditorScreen: View {
                     .accessibilityIdentifier("recipe-save")
                 }
             }
-            .sheet(isPresented: $showAddIngredient) {
-                RecipeIngredientPicker { selectedFood = $0 }
+            .sheet(isPresented: $showAddIngredient, onDismiss: {
+                selectedFood = pendingIngredient
+                pendingIngredient = nil
+            }) {
+                RecipeIngredientPicker { pendingIngredient = $0 }
                     .presentationDetents([.large]).presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedFood) { food in
@@ -1124,7 +1135,7 @@ private struct RecipeIngredientPicker: View {
             List(store.state.nutrition.foods.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { food in
                 Button(food.name) { onSelect(food); dismiss() }.accessibilityIdentifier("recipe-food-\(food.id)")
             }
-            .searchable(text: $query, prompt: "Choose a saved food")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Choose a saved food")
             .navigationTitle("Choose ingredient")
         .logbookPageStyle(.food)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
