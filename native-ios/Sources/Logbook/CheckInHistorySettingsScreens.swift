@@ -48,7 +48,6 @@ struct CheckInScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                LogbookPageHero(title: "Rest & recover", subtitle: "Sleep, weight and daily wellbeing", symbol: "moon.stars.fill", area: .recovery)
                 Section {
                     DatePicker("Check-in date", selection: $selectedDate, displayedComponents: .date)
                         .accessibilityIdentifier("checkin-date-picker")
@@ -57,7 +56,6 @@ struct CheckInScreen: View {
                 }
 
                 Section("Sleep") {
-                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     Picker("Session type", selection: $sleepIsNap) {
                         Text("Overnight").tag(false)
                         Text("Nap").tag(true)
@@ -82,6 +80,7 @@ struct CheckInScreen: View {
                     .accessibilityIdentifier("sleep-save")
                     .disabled(!sleepInputIsValid)
 
+                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     if activeSleep.isEmpty {
                         Text("No sleep logged for this date. Naps add to sleep-hour totals but do not satisfy the overnight Sleep check-in.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -975,6 +974,10 @@ private struct WorkoutHistoryDetailScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden(onCalendarBack != nil)
                 .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }.accessibilityIdentifier("keyboard-done")
+                    }
                     if let onCalendarBack {
                         ToolbarItem(placement: .topBarLeading) {
                             Button("Back", action: onCalendarBack)
@@ -1019,17 +1022,17 @@ private struct HistoryWorkoutSetEditor: View {
             case .repsOnly:
                 repsField
             case .duration:
-                TextField("sec", value: Binding(
-                    get: { set.durationSeconds ?? 0 },
-                    set: { update(weight: nil, reps: set.reps, completed: set.completed, duration: $0 > 0 ? $0 : nil, distance: nil) }
-                ), format: .number)
+                LogbookNumericField("sec", value: Binding(
+                    get: { Double(set.durationSeconds ?? 0) },
+                    set: { update(weight: nil, reps: set.reps, completed: set.completed, duration: $0 > 0 ? Int($0) : nil, distance: nil) }
+                ), integer: true)
                     .keyboardType(.numberPad).textFieldStyle(.roundedBorder).accessibilityLabel("Duration in seconds")
             case .weightAndDistance:
                 weightField
-                TextField("m", value: Binding(
+                LogbookNumericField("m", value: Binding(
                     get: { set.distanceMeters ?? 0 },
                     set: { update(weight: set.weightKg, reps: set.reps, completed: set.completed, duration: nil, distance: $0 > 0 ? $0 : nil) }
-                ), format: .number.precision(.fractionLength(0...1)))
+                ), fractionDigits: 1)
                     .keyboardType(.decimalPad).textFieldStyle(.roundedBorder).accessibilityLabel("Distance in meters")
             }
             Button {
@@ -1041,19 +1044,19 @@ private struct HistoryWorkoutSetEditor: View {
     }
 
     private var weightField: some View {
-        TextField("kg", value: Binding(
+        LogbookNumericField("kg", value: Binding(
             get: { set.weightKg ?? 0 },
             set: { update(weight: $0 > 0 ? $0 : nil, reps: set.reps, completed: set.completed, duration: nil, distance: set.distanceMeters) }
-        ), format: .number.precision(.fractionLength(0...2)))
+        ))
             .keyboardType(.decimalPad).textFieldStyle(.roundedBorder).accessibilityLabel("Weight in kilograms")
                 .accessibilityIdentifier("history-set-weight")
     }
 
     private var repsField: some View {
-        TextField("Reps", value: Binding(
-            get: { set.reps },
-            set: { update(weight: set.weightKg, reps: $0, completed: set.completed, duration: nil, distance: set.distanceMeters) }
-        ), format: .number)
+        LogbookNumericField("Reps", value: Binding(
+            get: { Double(set.reps) },
+            set: { update(weight: set.weightKg, reps: Int($0), completed: set.completed, duration: nil, distance: set.distanceMeters) }
+        ), integer: true)
             .keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(width: 64).accessibilityLabel("Repetitions")
                 .accessibilityIdentifier("history-set-reps")
     }

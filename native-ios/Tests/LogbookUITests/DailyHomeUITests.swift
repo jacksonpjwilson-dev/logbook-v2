@@ -339,12 +339,12 @@ final class DailyHomeUITests: XCTestCase {
         // Drop at the destination row center and hold briefly so SwiftUI's List
         // reorder interaction can settle consistently across compact and large
         // simulator screens.
-        let dropPoint = destinationRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let dropPoint = destinationRow.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.85))
         sourceHandle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 1.2, thenDragTo: dropPoint, withVelocity: .slow, thenHoldForDuration: 0.8)
         let reordered = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "identifier == %@", secondID),
-            object: rows.element(boundBy: 0)
+            predicate: NSPredicate { _, _ in rows.element(boundBy: 0).identifier == secondID },
+            object: nil
         )
         XCTAssertEqual(
             XCTWaiter.wait(for: [reordered], timeout: 5),
@@ -421,7 +421,7 @@ final class DailyHomeUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(trackingMode.waitForExistence(timeout: 5))
         trackingMode.tap()
-        let repsOnly = app.buttons["Reps only"]
+        let repsOnly = app.buttons.matching(NSPredicate(format: "label == %@", "Reps only")).firstMatch
         XCTAssertTrue(repsOnly.waitForExistence(timeout: 5), "The exercise-specific tracking picker offers the configured reps-only mode")
         repsOnly.tap()
 
@@ -620,6 +620,8 @@ final class DailyHomeUITests: XCTestCase {
         let historyReps = inputField(app, labelled: "history-set-reps")
         XCTAssertTrue(historyReps.waitForExistence(timeout: 5))
         replaceText(in: historyReps, with: "8")
+        XCTAssertEqual(historyWeight.value as? String, "40", "Replacing a historical weight must not append to the old value")
+        XCTAssertEqual(historyReps.value as? String, "8", "Replacing historical reps must not append to the old value")
         let completionToggles = app.buttons.matching(identifier: "history-set-complete")
         completionToggles.firstMatch.tap()
         let historicalCompletionUpdated = XCTNSPredicateExpectation(
@@ -716,7 +718,9 @@ final class DailyHomeUITests: XCTestCase {
 
         app.buttons["skip-scheduled-workout"].tap()
         XCTAssertTrue(programA.label.contains("Program A Workout 2"), "Skipping advances the scheduled rotation")
-        XCTAssertTrue(app.staticTexts["Completed workouts will appear here."].exists, "Skipping must not create a completed workout")
+        let emptyHistory = app.staticTexts["Completed workouts will appear here."]
+        scrollToElement(emptyHistory, in: app)
+        XCTAssertTrue(emptyHistory.exists, "Skipping must not create a completed workout")
 
         let firstWorkout = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "training-template-", "Upper Body")).firstMatch
         XCTAssertTrue(firstWorkout.waitForExistence(timeout: 5))
@@ -821,7 +825,7 @@ final class DailyHomeUITests: XCTestCase {
         for option in ["food-option-search", "food-option-scan", "food-option-manual", "food-option-recent"] {
             XCTAssertTrue(app.buttons[option].waitForExistence(timeout: 3), "Add Food must retain the four approved entry options")
         }
-        app.buttons["food-option-search"].tap()
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5))
         let foodSearch = app.searchFields.firstMatch
         XCTAssertTrue(foodSearch.waitForExistence(timeout: 5))
@@ -841,8 +845,8 @@ final class DailyHomeUITests: XCTestCase {
 
         scrollToElement(addFood, in: app)
         addFood.tap()
-        XCTAssertTrue(app.buttons["food-option-manual"].waitForExistence(timeout: 3))
-        app.buttons["food-option-manual"].tap()
+        XCTAssertTrue(app.sheets["Add Food"].buttons.matching(identifier: "food-option-manual").firstMatch.waitForExistence(timeout: 3))
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-manual").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Manual Entry"].waitForExistence(timeout: 5))
         replaceText(in: app.textFields["manual-food-name"], with: "QA Manual Oats")
         let manualAmount = app.textFields["manual-food-quantity"]
@@ -910,7 +914,7 @@ final class DailyHomeUITests: XCTestCase {
         let addAgain = app.buttons["food-add-food"]
         scrollToElement(addAgain, in: app, towardTop: true)
         addAgain.tap()
-        app.buttons["food-option-scan"].tap()
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-scan").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Scan Barcode"].waitForExistence(timeout: 5))
         app.buttons["barcode-manual-fallback"].tap()
         XCTAssertTrue(app.navigationBars["Manual Entry"].waitForExistence(timeout: 5), "Barcode entry always offers a safe manual fallback")
@@ -996,7 +1000,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Saving a recipe returns to the Food log")
         scrollToElement(addFoodForRecipeSearch, in: app, towardTop: true)
         addFoodForRecipeSearch.tap()
-        app.buttons["food-option-search"].tap()
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5))
         let recipeSearch = app.searchFields.firstMatch
         recipeSearch.tap()
@@ -1030,7 +1034,7 @@ final class DailyHomeUITests: XCTestCase {
         let addFood = app.buttons["food-add-food"]
         scrollToElement(addFood, in: app)
         addFood.tap()
-        app.buttons["food-option-search"].tap()
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -1045,7 +1049,7 @@ final class DailyHomeUITests: XCTestCase {
 
         scrollToElement(addFood, in: app)
         addFood.tap()
-        app.buttons["food-option-recent"].tap()
+        app.sheets["Add Food"].buttons.matching(identifier: "food-option-recent").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Recent Foods"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "Food-Recipe-Hydration-Targets-Candidate")
@@ -1264,6 +1268,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(sessionType.waitForExistence(timeout: 5))
         sessionType.buttons["Nap"].tap()
         let saveSleep = app.buttons["sleep-save"]
+        scrollToElement(saveSleep, in: app)
         XCTAssertTrue(saveSleep.waitForExistence(timeout: 5))
         saveSleep.tap()
         XCTAssertTrue(app.staticTexts["Nap"].waitForExistence(timeout: 5), "A nap is saved as a separate check-in")
@@ -1314,7 +1319,14 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(currentWeight.waitForExistence(timeout: 5), "The selected weight is saved and displayed")
         XCTAssertTrue(currentWeight.label.contains("79.5"), "Historical weight editing stores the entered measurement")
 
-        app.buttons["supplement-add"].tap()
+        let weightSaved = app.alerts["Weight saved"]
+        if weightSaved.waitForExistence(timeout: 2) {
+            weightSaved.buttons["OK"].firstMatch.tap()
+        }
+        let addSupplement = app.buttons["supplement-add"]
+        scrollToElement(addSupplement, in: app)
+        XCTAssertTrue(addSupplement.isHittable, "Add supplement should be reachable after saving weight")
+        addSupplement.tap()
         let supplementName = app.textFields["supplement-name"]
         XCTAssertTrue(supplementName.waitForExistence(timeout: 5))
         supplementName.tap()
@@ -1336,7 +1348,9 @@ final class DailyHomeUITests: XCTestCase {
         let sessionType = app.segmentedControls["sleep-session-type"]
         XCTAssertTrue(sessionType.waitForExistence(timeout: 5))
         sessionType.buttons["Nap"].tap()
-        app.buttons["sleep-save"].tap()
+        let saveNap = app.buttons["sleep-save"]
+        scrollToElement(saveNap, in: app)
+        saveNap.tap()
         let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sleep-edit-")).firstMatch
         XCTAssertTrue(sleepRow.waitForExistence(timeout: 5))
         let sleepID = String(sleepRow.identifier.dropFirst("sleep-edit-".count))

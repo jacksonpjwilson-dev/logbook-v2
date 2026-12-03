@@ -3,6 +3,7 @@ set -u
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DEVICE_NAME="${1:-iPhone 16}"
+if [ "$#" -gt 0 ]; then shift; fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_DIR="$ROOT/native-ios/QA/artifacts/daily-home-$STAMP"
 RESULT="$RUN_DIR/Logbook.xcresult"
@@ -39,7 +40,7 @@ xcodebuild \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   -parallel-testing-enabled NO \
   -resultBundlePath "$RESULT" \
-  CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$LOG"
+  CODE_SIGNING_ALLOWED=NO "$@" test 2>&1 | tee "$LOG"
 TEST_EXIT=${PIPESTATUS[0]}
 set -e
 

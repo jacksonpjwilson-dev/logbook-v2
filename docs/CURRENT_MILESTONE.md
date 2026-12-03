@@ -1,8 +1,16 @@
 # Current Logbook milestone — Daily Tracking & Progress
 
-## Phase 2 in progress — November 28
+## Phase 2 verification — December 2
 
-Phase 1 checkpoint `aad00773e6ed64d61411b2de67c95f1fde918039` is published; app source `3829e88` is installed over the local network. Physical launch remains deferred by the user. Automatically implementing [Phase 2](PHASE_2_REQUEST_2026-11-28.md) next, without additional approval. Keep the accepted exterior grid and reuse shared rendering, durable setup and profile data. Current work: domain-safe manual next-workout selection and personalization, followed by widget content, onboarding/gallery, wallpapers and internal page styling. New changes are IN PROGRESS and have no verification claim yet.
+Phase 2 remains IN PROGRESS on `codex/default-theme-gate1`. [Actions #198](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/46487604077) tested `e3e983fc4cd7c2085475c1b232a6c24d5519ca6e` (app sources identical to `01eff53`). On each iPhone 16 and SE (3rd generation), iOS 26.5 (23F77), units passed 77 / failed 0 / skipped 1; UI passed 13 / failed 9 / skipped 0. iPhone 18 Pro was unavailable: 78 unit and 22 UI tests unexecuted. Manual next-workout persistence, all ten personalization/cycle unit tests, and library/theme capture tests passed both devices. Captures are not visual approval.
+
+The next candidate fixes active-search navigation retention, restores Sleep entry controls above the timeline, makes tracking mode's whole row tappable, and stabilizes numeric replacement editing with an explicit keyboard dismissal control. Tests retain exact date/data/order assertions, scope iOS 26 action-sheet queries, wait for exact setup input delivery, and exercise short/long/missing personalized titles. The reviewed older Weight-alert/Add Supplement helper is included only for this relevant path; other Xcode and QA working copies remain excluded. Shared compact widget layouts and the native Midnight Glass candidate have also been refined. See the detailed Phase 2 QA record for classifications and limits. These changes are IMPLEMENTED — UNVERIFIED until the next CI results.
+
+Local Xcode 27.2 compiles app and test targets. No local runtime tests were executed for this candidate: the user explicitly chose to keep other projects' simulators running and use CI after Logbook XCTest stalled. Do not report compilation as a test pass. The workflow runs focused regressions first, then the complete available suites, with portable screenshot/diagnostic bundles.
+
+The iPhone remains unavailable as checked December 2. Phase 2 is NOT installed; the last installed source remains `3829e887ab97c8433bf0f96cbdfc8d7cd3a8283e`. Launch verification remains unperformed and previously deferred. No Phase 2 installation transport was used. Preserve data, identities and all companion targets. HealthKit stays disabled; accounts/provider choice remain deferred. Higher-resolution photographic theme sources and final visual approval remain open.
+
+Next: verify this candidate in CI, resolve observed regressions, inspect final screenshots, complete signed build/deployment attempt, and record exact source/device evidence. Phase 1 remains the separate published checkpoint `aad00773e6ed64d61411b2de67c95f1fde918039`.
 
 ## November 28 UI refinements — current scope
 

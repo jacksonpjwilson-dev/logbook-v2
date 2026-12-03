@@ -291,13 +291,25 @@ struct WorkoutTemplateScreen: View {
                                 .accessibilityValue("\(expandedExerciseIDs.contains(exercise.id) ? "Expanded" : "Collapsed")\(exercise.supersetID == nil ? "" : " · Superset")")
 
                                 if expandedExerciseIDs.contains(exercise.id) {
-                                    Picker("Tracking mode", selection: Binding(
-                                        get: { exercise.trackingMode ?? .weightAndReps },
-                                        set: { store.configurePlannedExercise(templateID: templateID, exerciseID: exercise.id, setCount: exercise.sets.count, reps: exercise.sets.first?.reps ?? 8, restSeconds: exercise.restSeconds, trackingMode: $0) }
-                                    )) {
-                                        ForEach(ExerciseTrackingMode.allCases) { mode in Text(mode.title).tag(mode) }
+                                    Menu {
+                                        ForEach(ExerciseTrackingMode.allCases) { mode in
+                                            Button {
+                                                store.configurePlannedExercise(templateID: templateID, exerciseID: exercise.id, setCount: exercise.sets.count, reps: exercise.sets.first?.reps ?? 8, restSeconds: exercise.restSeconds, trackingMode: mode)
+                                            } label: {
+                                                if mode == (exercise.trackingMode ?? .weightAndReps) { Label(mode.title, systemImage: "checkmark") }
+                                                else { Text(mode.title) }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack {
+                                            Text("Tracking mode").foregroundStyle(store.state.home.theme.palette.textColor)
+                                            Spacer()
+                                            Text((exercise.trackingMode ?? .weightAndReps).title)
+                                            Image(systemName: "chevron.up.chevron.down").font(.caption)
+                                        }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                                     }
                                     .accessibilityIdentifier("planned-exercise-tracking-\(exercise.id.uuidString)")
+                                    .accessibilityValue((exercise.trackingMode ?? .weightAndReps).title)
                                     Stepper("Sets · \(exercise.sets.count)", value: Binding(
                                         get: { exercise.sets.count },
                                         set: { store.configurePlannedExercise(templateID: templateID, exerciseID: exercise.id, setCount: $0, reps: exercise.sets.first?.reps ?? 8, restSeconds: exercise.restSeconds) }
@@ -940,26 +952,26 @@ private struct WorkoutSetEditor: View {
         case .repsOnly:
             repsField
         case .duration:
-            TextField("sec", value: duration, format: .number)
+            LogbookNumericField("sec", value: Binding(get: { Double(duration.wrappedValue) }, set: { duration.wrappedValue = Int($0) }), integer: true)
                 .keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: .infinity)
                 .accessibilityLabel("Duration in seconds")
         case .weightAndDistance:
             weightField
-            TextField("m", value: distance, format: .number.precision(.fractionLength(0...1)))
+            LogbookNumericField("m", value: distance, fractionDigits: 1)
                 .keyboardType(.decimalPad).textFieldStyle(.roundedBorder).frame(maxWidth: .infinity)
                 .accessibilityLabel("Distance in meters")
         }
     }
 
     private var weightField: some View {
-        TextField("kg", value: weight, format: .number.precision(.fractionLength(0...2)))
+        LogbookNumericField("kg", value: weight)
             .keyboardType(.decimalPad).textFieldStyle(.roundedBorder).frame(maxWidth: .infinity)
             .accessibilityLabel("Weight in kilograms")
             .accessibilityIdentifier("workout-set-weight-\(set.id.uuidString)")
     }
 
     private var repsField: some View {
-        TextField("Reps", value: reps, format: .number)
+        LogbookNumericField("Reps", value: Binding(get: { Double(reps.wrappedValue) }, set: { reps.wrappedValue = Int($0) }), integer: true)
             .keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: .infinity)
             .accessibilityLabel("Repetitions")
             .accessibilityIdentifier("workout-set-reps-\(set.id.uuidString)")

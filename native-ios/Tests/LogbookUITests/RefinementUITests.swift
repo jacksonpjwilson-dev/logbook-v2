@@ -50,6 +50,8 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["About you"].waitForExistence(timeout: 4), "The deferred account screen must not add a redundant step")
         app.textFields["Preferred name"].tap()
         app.textFields["Preferred name"].typeText("Synthetic athlete")
+        let delivered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Synthetic athlete"), object: app.textFields["Preferred name"])
+        XCTAssertEqual(XCTWaiter.wait(for: [delivered], timeout: 5), .completed, "All input must reach the field before interruption")
         XCTAssertEqual(app.textFields["Preferred name"].value as? String, "Synthetic athlete", "All input must reach the field before interruption")
         app.terminate()
         app.launch()

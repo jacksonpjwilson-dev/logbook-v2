@@ -46,6 +46,9 @@ struct LogbookApp: App {
         }
         #if DEBUG
         store.installDefaultDailyQAFixture()
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-profile-name=") }) {
+            store.updateProfileName(String(argument.dropFirst("--qa-profile-name=".count)))
+        }
         #else
         _ = store.addTemplate(name: "Upper Body")
         #endif

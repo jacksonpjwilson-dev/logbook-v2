@@ -7,12 +7,14 @@ on:
       - 'native-ios/**'
       - '.github/workflows/daily-home-qa.yml'
       - 'ci/ensure-test-simulator.py'
+      - 'ci/package-qa-artifacts.py'
   pull_request:
     branches: [qa/daily-home-workflow]
     paths:
       - 'native-ios/**'
       - '.github/workflows/daily-home-qa.yml'
       - 'ci/ensure-test-simulator.py'
+      - 'ci/package-qa-artifacts.py'
   workflow_dispatch:
 
 concurrency:
@@ -55,21 +57,83 @@ jobs:
             echo "Simulator not available: $DEVICE"
           fi
 
-      - name: Run Daily Home QA
+      - name: Run focused Phase 2 regressions
         if: steps.simulator.outputs.available == 'true'
+        run: |
+          ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
+            -only-testing:LogbookTests \
+            -only-testing:LogbookUITests/PhaseTwoUITests/testGalleryRejectsFullPageAndAddsWithoutReplacingWidgets \
+            -only-testing:LogbookUITests/PhaseTwoUITests/testManualCycleSelectionPersistsWithoutStartingSession \
+            -only-testing:LogbookUITests/PhaseTwoUITests/testPersonalizedTitlesFitEveryPageForShortLongAndMissingNames \
+            -only-testing:LogbookUITests/RefinementUITests/testFreshSetupResumesAndOpensDashboard \
+            -only-testing:LogbookUITests/DailyHomeUITests/testDailyHomeLayoutAndCaptureAllHomePages \
+            -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
+            -only-testing:LogbookUITests/DailyHomeUITests/testCheckInSleepNapWeightAndSupplementWorkflow \
+            -only-testing:LogbookUITests/DailyHomeUITests/testFoodCopyAddAndReplaceUsesSelectedDateAndMatchingMeal \
+            -only-testing:LogbookUITests/DailyHomeUITests/testFoodManualEntryOptionsHistoryCorrectionAndRecovery \
+            -only-testing:LogbookUITests/DailyHomeUITests/testFoodTargetsHydrationFavoritesRecentsAndRecipeWorkflow \
+            -only-testing:LogbookUITests/DailyHomeUITests/testProgramSwitchingPreservesIndependentRotationAndSkipAdvancesOnlyScheduledProgram \
+            -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutCompletionHistoryEditingAndRecentlyDeletedRecovery \
+            -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutSplitEditorSupportsReorderingExerciseSearchAndCustomExercises
+
+      - name: Run complete unit and UI suites
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
         run: ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}'
 
-      - name: Upload simulator-specific screenshots and test report
+      - name: Package portable review evidence
+        if: always()
+        run: python3 ci/package-qa-artifacts.py native-ios/QA/artifacts
+
+      - name: Upload summary evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-home-qa-${{ matrix.simulator.slug }}
-          path: |
-            native-ios/QA/artifacts/daily-home-*/screenshots/**
-            native-ios/QA/artifacts/daily-home-*/summary.json
-            native-ios/QA/artifacts/daily-home-*/xcodebuild.log
-            native-ios/QA/artifacts/device-unavailable-*/README.md
-            native-ios/QA/artifacts/runner-device-*/device.json
-            native-ios/QA/REPORT.md
+          name: daily-home-qa-${{ matrix.simulator.slug }}-summary
+          path: native-ios/QA/artifacts/review-bundles/summary/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload library-empty evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-library-empty
+          path: native-ios/QA/artifacts/review-bundles/library-empty/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload library-populated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-library-populated
+          path: native-ios/QA/artifacts/review-bundles/library-populated/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload themes-empty evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-themes-empty
+          path: native-ios/QA/artifacts/review-bundles/themes-empty/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload themes-populated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-themes-populated
+          path: native-ios/QA/artifacts/review-bundles/themes-populated/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload flows evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows
+          path: native-ios/QA/artifacts/review-bundles/flows/**
           if-no-files-found: warn
           retention-days: 30

@@ -32,39 +32,51 @@ struct DefaultDailyWidgetView: View {
         let workout = nextWorkout
         return GeometryReader { geometry in
             let narrow = geometry.size.width < 245
+            let compressed = geometry.size.height < 175
+            let spacious = geometry.size.height > 210
+            let showingFuture = state.training.activeSession != nil && state.training.scheduledTemplate?.id != state.training.activeSession?.templateID
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: 3) {
                     Button(action: openTraining) {
                         HStack(alignment: .top, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Label(state.training.activeSession == nil ? "NEXT WORKOUT" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
-                                        .font(.system(size: narrow ? 9 : 10.5, weight: .semibold))
+                                    Label(state.training.activeSession == nil ? "NEXT WORKOUT" : narrow ? "IN PROGRESS" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
+                                        .font(.system(size: narrow ? 9 : 10.5, weight: .semibold)).lineLimit(1)
                                     Spacer(minLength: 2)
                                     if !workout.position.isEmpty { Text(workout.position).font(.system(size: 10, weight: .medium)) }
                                 }.foregroundStyle(palette.mutedColor)
-                                Text(workout.name).font(.system(size: narrow ? 19 : 23, weight: .bold, design: .rounded))
+                                Text(workout.name).font(.system(size: compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: .rounded))
                                     .lineLimit(narrow ? 2 : 1).minimumScaleFactor(0.82)
-                                Text(workout.muscles).font(.system(size: narrow ? 10 : 11.5)).lineLimit(1)
-                                    .foregroundStyle(palette.mutedColor)
+                                if !compressed && !showingFuture {
+                                    Text(workout.muscles).font(.system(size: narrow ? 10 : 11.5)).lineLimit(1).foregroundStyle(palette.mutedColor)
+                                }
                                 Text("\(workout.exerciseCount) exercises · \(workout.setCount) sets · \(workout.duration.map { "~\($0) min" } ?? "Duration —")")
                                     .font(.system(size: narrow ? 9 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                                     .foregroundStyle(palette.mutedColor)
-                                if geometry.size.height > 145 {
+                                if geometry.size.height > 145 && !narrow && state.training.activeSession == nil {
                                     Text(workout.lastCompletion == "No previous completion" ? "Not completed yet" : "Last · \(workout.lastCompletion)")
                                         .font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(1)
                                 }
-                                if geometry.size.height > 185, !workout.preview.isEmpty {
+                                if spacious {
+                                    ForEach(Array(workout.rows.prefix(geometry.size.height < 280 ? 3 : 4).enumerated()), id: \.offset) { _, row in
+                                        HStack {
+                                            Text(row.name).lineLimit(1)
+                                            Spacer(minLength: 4)
+                                            Text("\(row.sets) sets").foregroundStyle(palette.mutedColor)
+                                        }.font(.system(size: 12)).padding(.top, 3)
+                                    }
+                                } else if geometry.size.height > 185, !workout.preview.isEmpty {
                                     Text(workout.preview).font(.system(size: 13)).foregroundStyle(palette.mutedColor).lineLimit(2)
                                 }
-                                if let active = state.training.activeSession,
+                                if (!compressed || !narrow), let active = state.training.activeSession,
                                    let next = state.training.scheduledTemplate, next.id != active.templateID {
                                     Text("Up next · \(next.name)").font(.system(size: 11, weight: .semibold)).lineLimit(1)
                                 }
                             }
                             if !narrow && geometry.size.height > 135 {
                                 MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette))
-                                    .frame(width: 49, height: min(82, geometry.size.height * 0.5))
+                                    .frame(width: spacious ? 78 : 49, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
                                     .accessibilityHidden(true)
                             }
                         }
@@ -94,11 +106,11 @@ struct DefaultDailyWidgetView: View {
                         Button(action: openTraining) {
                             HStack(spacing: 4) { Text("View Workout"); Image(systemName: "chevron.right") }
                                 .font(.system(size: narrow ? 10 : 12, weight: .semibold))
-                                .frame(minHeight: 38).contentShape(Rectangle())
+                                .frame(minHeight: compressed && narrow ? 28 : 44).contentShape(Rectangle())
                         }.buttonStyle(.plain).foregroundStyle(palette.accentColor)
                             .accessibilityIdentifier("view-next-workout")
                     }
-                }.padding(12)
+                }.padding(compressed ? 8 : 12)
             }
             .accessibilityElement(children: .contain).accessibilityIdentifier("home-widget-next")
             .accessibilityLabel(workout.accessibilityLabel)
@@ -111,6 +123,7 @@ struct DefaultDailyWidgetView: View {
         let template = active?.templateID.flatMap { id in state.training.templates.first { $0.id == id } } ?? state.training.scheduledTemplate
         let name = active?.templateName ?? template?.name ?? "No workout planned"
         let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
+        let rows = active?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? template?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? []
         let groups = Array(Set((active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? []).filter { !$0.isEmpty })).sorted()
         let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
         let last = state.training.visibleCompletedSessions.filter {
@@ -120,9 +133,11 @@ struct DefaultDailyWidgetView: View {
         let position = template.flatMap { t in templates.firstIndex(of: t.id) }.map { "\($0 + 1) of \(templates.count)" } ?? ""
         return WorkoutSummary(template: template, name: name, muscleNames: groups, exerciseCount: names.count, setCount: sets,
             duration: names.isEmpty ? nil : max(1, sets * 2 + names.count * 2 + 5), lastCompletion: last, position: position,
-            preview: names.prefix(3).joined(separator: " · "))
+            preview: names.prefix(3).joined(separator: " · "), rows: rows)
     }
 }
+
+private struct WorkoutPreviewRow { let name: String; let sets: Int }
 
 private struct WorkoutSummary {
     let template: WorkoutTemplate?
@@ -134,6 +149,7 @@ private struct WorkoutSummary {
     let lastCompletion: String
     let position: String
     let preview: String
+    let rows: [WorkoutPreviewRow]
     var muscles: String { muscleNames.isEmpty ? "No exercises planned" : muscleNames.joined(separator: " · ") }
     var accessibilityLabel: String { "Next workout, \(name), \(exerciseCount) exercises, \(duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(lastCompletion). View Workout." }
 }
@@ -326,10 +342,10 @@ private struct CheckInContent: View {
                     Button { openCheckIn(.supplements) } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "pills.fill").foregroundStyle(palette.accentColor)
-                            Text("Supplements").font(.system(size: compact ? 10 : 11, weight: .medium))
+                            Text("Supplements").font(.system(size: compact ? 10 : 11, weight: .medium)).lineLimit(1).layoutPriority(1)
                             Spacer(minLength: 0)
                             Text(metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)")
-                                .font(.system(size: compact ? 11 : 14, weight: .semibold)).foregroundStyle(palette.mutedColor)
+                                .font(.system(size: metrics.dueSupplements.isEmpty ? 10 : compact ? 11 : 14, weight: .semibold)).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
                         }.frame(maxWidth: .infinity, minHeight: compact ? 24 : 32).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("checkin-supplements")
                         .accessibilityLabel("Supplements, \(metrics.dueSupplements.isEmpty ? "none due" : "\(metrics.takenSupplementCount) of \(metrics.dueSupplements.count) taken"). Open supplement check-in.")
@@ -355,7 +371,7 @@ private struct DailyPanel<Content: View>: View {
     let palette: ThemePalette
     @ViewBuilder let content: () -> Content
     var body: some View {
-        content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        content().foregroundStyle(palette.textColor).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(LogbookPanel(palette: palette))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .shadow(color: .black.opacity(palette.light ? 0.08 : 0.18), radius: 9, y: 5)

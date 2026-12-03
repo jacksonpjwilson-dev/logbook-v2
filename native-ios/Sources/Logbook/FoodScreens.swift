@@ -549,6 +549,7 @@ private struct FoodSearchScreen: View {
     @State private var favoriteOnly = false
     @State private var remoteFoods: [FoodDefinition] = []
     @State private var isSearching = false
+    @State private var searchPresented = false
     @State private var searchError: String?
 
     private var favorites: Set<String> { Set(store.state.nutrition.favoriteFoodIDs ?? []) }
@@ -598,7 +599,7 @@ private struct FoodSearchScreen: View {
             Section(recentOnly ? "Recently logged" : (favoriteOnly ? "Favorites" : "Foods")) {
                 ForEach(visibleFoods) { food in
                     HStack(spacing: 10) {
-                        Button { onSelect(food) } label: {
+                        Button { searchPresented = false; onSelect(food) } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(food.name).font(.headline)
                                 Text("\(Int(food.calories)) kcal · \(Int(food.protein)) g protein per \(food.basisAmount.formatted()) \(food.basisUnit)")
@@ -630,7 +631,7 @@ private struct FoodSearchScreen: View {
                 Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }
             }
         }
-        .searchable(text: $query, prompt: "Food or product name")
+        .searchable(text: $query, isPresented: $searchPresented, prompt: "Food or product name")
         .onSubmit(of: .search) { Task { await runSearch(query) } }
     }
 

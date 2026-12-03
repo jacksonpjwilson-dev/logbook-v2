@@ -98,6 +98,24 @@ final class PhaseTwoUITests: XCTestCase {
         }
     }
 
+    func testPersonalizedTitlesFitEveryPageForShortLongAndMissingNames() throws {
+        for (name, expected) in [("Ada", "Ada's Logbook"), ("Alexandrianna-Verylongname", "Alexandrianna-Verylongname's Logbook"), ("", "Logbook")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-profile-name=\(name)"]
+            app.launch()
+            XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+            for page in ["Daily", "Training", "Food", "Progress & History"] {
+                app.buttons["\(page) page"].tap()
+                let title = app.descendants(matching: .any)["home-personalized-title"]
+                XCTAssertEqual(title.label, expected)
+                XCTAssertLessThanOrEqual(title.frame.maxX, app.buttons["Edit Home Screen"].frame.minX, "The title must not cover Edit")
+                XCTAssertLessThanOrEqual(title.frame.height, 40, "The personalized header remains one line")
+                capture(app, "Profile-\(name.isEmpty ? "missing" : name)-\(page)")
+            }
+            app.terminate()
+        }
+    }
+
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-training-split-eight", "--qa-storage-id=\(UUID().uuidString)"]

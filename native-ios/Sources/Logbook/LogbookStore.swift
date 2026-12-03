@@ -75,7 +75,9 @@ final class LogbookStore: ObservableObject {
 
     func saveSetupProgress(_ progress: SetupProgress) {
         guard state.setup != progress else { return }
-        transact { $0.setup = progress }
+        // Draft fields are durable immediately, but do not change workout,
+        // reminder or widget data until setup is completed.
+        transact(updateIntegrations: false) { $0.setup = progress }
     }
 
     func updateProfileName(_ name: String) {
@@ -1574,7 +1576,7 @@ final class LogbookStore: ObservableObject {
         reminderRefreshTask = Task { await ReminderService.refreshDailyReminders(for: snapshot) }
     }
 
-    private func transact(_ mutation: (inout LogbookState) -> Void) {
+    private func transact(updateIntegrations: Bool = true, _ mutation: (inout LogbookState) -> Void) {
         guard canEdit else { return }
         var candidate = state
         mutation(&candidate)
@@ -1589,12 +1591,14 @@ final class LogbookStore: ObservableObject {
             }
             try repository.save(candidate)
             state = candidate
-            refreshLocalReminders(for: candidate)
             persistenceError = nil
             lastSavedAt = .now
-            WidgetCenter.shared.reloadAllTimelines()
-            WatchBridge.shared.send(state: candidate)
-            if let active = candidate.training.activeSession { WorkoutActivityController.shared.update(session: active) }
+            if updateIntegrations {
+                refreshLocalReminders(for: candidate)
+                WidgetCenter.shared.reloadAllTimelines()
+                WatchBridge.shared.send(state: candidate)
+                if let active = candidate.training.activeSession { WorkoutActivityController.shared.update(session: active) }
+            }
         } catch {
             persistenceError = "Could not save this change. Your earlier saved data is still on this device. \(error.localizedDescription)"
         }

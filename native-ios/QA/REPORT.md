@@ -1,5 +1,9 @@
 # Logbook QA report — Daily Tracking & Progress
 
+## Phase 2 — December 2 regression verification
+
+[Actions #198](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/46487604077), source `e3e983fc4cd7c2085475c1b232a6c24d5519ca6e`: iPhone 16 and SE (3rd generation), iOS 26.5, each units **77/0/1**, UI **13/9/0** (passed/failed/skipped). iPhone 18 Pro unavailable: **78 units and 22 UI unexecuted**. Library/theme captures and manual-cycle persistence passed both; this is not visual approval. The next candidate addresses observed navigation, form reachability, numeric editing and test-platform issues; verification remains pending. Local Xcode 27.2 compilation succeeded; local XCTest remains unavailable per the user's instruction to use CI and preserve other simulator sessions. Phase 2 is **not installed**; phone unavailable, last installed `3829e88`, launch unverified. Unrelated Xcode/QA working copies and older findings remain preserved. See [the detailed Phase 2 record](PHASE_2_2026-11-28.md).
+
 ## November 28 UI refinements — current scope
 
 App source: `3829e887ab97c8433bf0f96cbdfc8d7cd3a8283e` on `codex/default-theme-gate1`. The branch is unmerged. The compact 14-point-inset Home uses the user's approved rectangular 2×4 grid, with four pages and the fixed dock. Functional widgets are shared across all 17 existing themes; preview selection/hit regions and persistent selection are corrected. The supplied MP4 fills safe areas with bounded playback. Nine-stage local setup supports manual goals, draft resumption and Settings revisit; field edits save synchronously, and current-step validation permits returning to invalid later input while full completion remains validated. Accounts/provider choice are explicitly deferred; HealthKit stays disabled.

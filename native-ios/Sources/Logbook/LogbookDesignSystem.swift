@@ -116,11 +116,15 @@ private struct LogbookPageStyle: ViewModifier {
         let palette = store.state.home.theme.palette
         content
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .background(ThemeBackdrop(theme: store.state.home.theme))
             .foregroundStyle(palette.textColor)
             .tint(area.accent(palette))
+            .toolbar(.visible, for: .navigationBar)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .environment(\.defaultMinListRowHeight, 52)
+            .navigationBarTitleDisplayMode(.inline)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, 44)
     }
 }
 
@@ -193,4 +197,40 @@ struct SleepTimelineCard: View {
         }.logbookCardRow(palette)
     }
     private func duration(_ minutes: Int) -> String { "\(minutes / 60)h \(minutes % 60)m" }
+}
+
+/// Keeps the editable string separate from a saved number. Clearing a formatted
+/// field must not reinsert its old value while the next digit is being typed.
+struct LogbookNumericField: View {
+    let title: String
+    @Binding var value: Double
+    var integer = false
+    var fractionDigits = 2
+    @State private var draft: String
+    @FocusState private var focused: Bool
+
+    init(_ title: String, value: Binding<Double>, integer: Bool = false, fractionDigits: Int = 2) {
+        self.title = title; self._value = value; self.integer = integer; self.fractionDigits = fractionDigits
+        _draft = State(initialValue: Self.format(value.wrappedValue, digits: integer ? 0 : fractionDigits))
+    }
+    var body: some View {
+        TextField(title, text: $draft)
+            .keyboardType(integer ? .numberPad : .decimalPad)
+            .focused($focused)
+            .onChange(of: draft) { _, text in
+                let normalized = text.replacingOccurrences(of: Locale.current.decimalSeparator ?? ".", with: ".")
+                guard let number = text.isEmpty ? 0 : Double(normalized), number.isFinite, number >= 0,
+                      !integer || (number.rounded(.down) == number && number < Double(Int.max)) else { return }
+                if number != value { value = number }
+            }
+            .onChange(of: value) { _, number in
+                if !focused { draft = Self.format(number, digits: integer ? 0 : fractionDigits) }
+            }
+            .onChange(of: focused) { _, isFocused in
+                if !isFocused { draft = Self.format(value, digits: integer ? 0 : fractionDigits) }
+            }
+    }
+    private static func format(_ number: Double, digits: Int) -> String {
+        number == 0 ? "" : number.formatted(.number.grouping(.never).precision(.fractionLength(0...digits)))
+    }
 }

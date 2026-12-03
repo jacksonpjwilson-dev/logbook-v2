@@ -368,6 +368,7 @@ struct SharedHomeWidgetView: View {
                 widget: widget,
                 palette: store.state.home.theme.palette,
                 state: store.state,
+                availableHeight: height,
                 openHistory: { open(.history) },
                 openHistoryDate: { open(.historyDate($0)) }
             )
@@ -376,7 +377,17 @@ struct SharedHomeWidgetView: View {
         } else {
             Button {
                 guard !editing else { return }
-                open(route(for: widget.kind))
+                switch widget.kind {
+                case .water: openFoodFocus(.water)
+                case .quickLog: openFoodFocus(.addFood)
+                case .lastNight, .sleepChart, .sleepConsistency, .bedtimeTarget: openCheckIn(.sleep)
+                case .weight, .weightTrend, .measurements: openCheckIn(.weight)
+                case .supplements: openCheckIn(.supplements)
+                case .restTimer:
+                    if store.state.training.activeSession != nil { store.requestActiveWorkoutPresentation() }
+                    open(.training)
+                default: open(route(for: widget.kind))
+                }
             } label: {
                 HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state)
                     .frame(width: width, height: height)
@@ -452,6 +463,7 @@ private struct DefaultProgressHomeWidget: View {
     let widget: HomeWidget
     let palette: ThemePalette
     let state: LogbookState
+    var availableHeight: CGFloat = 320
     let openHistory: () -> Void
     let openHistoryDate: (String) -> Void
     @State private var selectedMetric: ProgressMetric = .weight
@@ -561,6 +573,10 @@ private struct DefaultProgressHomeWidget: View {
         }
     }
 
+    private var emptyMetricSymbol: String {
+        switch selectedMetric { case .weight: "scalemass"; case .strength: "dumbbell"; case .sleep: "moon.stars"; case .calories: "flame"; case .protein: "fork.knife" }
+    }
+
     private var chartWidget: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
@@ -587,8 +603,11 @@ private struct DefaultProgressHomeWidget: View {
                 .accessibilityIdentifier("progress-strength-exercise")
             }
             if series.isEmpty {
-                ContentUnavailableView("No \(selectedMetric.title.lowercased()) data", systemImage: "chart.xyaxis.line", description: Text(emptyMetricMessage))
-                    .frame(maxHeight: .infinity)
+                VStack(spacing: availableHeight < 280 ? 6 : 10) {
+                    Image(systemName: emptyMetricSymbol).font(.system(size: availableHeight < 280 ? 26 : 38)).foregroundStyle(palette.mutedColor)
+                    Text("No \(selectedMetric.title.lowercased()) data").font(.system(size: availableHeight < 280 ? 17 : 22, weight: .semibold))
+                    Text(emptyMetricMessage).font(.system(size: availableHeight < 280 ? 11 : 14)).multilineTextAlignment(.center).foregroundStyle(palette.mutedColor)
+                }.padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityIdentifier("progress-empty-state")
             } else {
                 Chart(series) { point in
                     LineMark(x: .value("Date", point.date), y: .value(unit, point.value))
@@ -727,25 +746,28 @@ private struct DefaultProgressHomeWidget: View {
     }
 
     private var recordsWidget: some View {
-        let monthRecords = state.training.personalRecordEvents.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .month) }.sorted { $0.date > $1.date }
-        return VStack(alignment: .leading, spacing: 4) {
+        let records = state.training.personalRecordEvents.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .month) }.sorted { $0.date > $1.date }
+        return VStack(alignment: .leading, spacing: widget.size == .large ? 12 : 4) {
             HStack {
                 Label("PRs THIS MONTH", systemImage: "trophy.fill").font(.system(size: 11, weight: .bold, design: .rounded))
-                Spacer()
-                Text("\(monthRecords.count)").font(.system(size: 30, weight: .bold, design: .rounded))
+                Spacer(minLength: 2)
+                Text("\(records.count)").font(.system(size: widget.size == .large ? 44 : 30, weight: .bold, design: .rounded))
             }
-            if let featured = monthRecords.first {
-                Text(featured.exerciseName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                Text("e1RM \(featured.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg").font(.system(size: 10))
+            if widget.size == .large { Text(Date.now.formatted(.dateTime.month(.wide).year())).font(.subheadline).foregroundStyle(palette.mutedColor) }
+            if records.isEmpty {
+                Text("Your first completed workout establishes an exercise baseline.").font(.system(size: widget.size == .large ? 17 : 10)).lineLimit(3)
             } else {
-                Text("Your first completed workout establishes an exercise baseline.")
-                    .font(.system(size: 9)).lineLimit(3)
+                ForEach(records.prefix(widget.size == .large ? 3 : 1)) { record in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(record.exerciseName).font(.system(size: widget.size == .large ? 17 : 13, weight: .semibold)).lineLimit(1)
+                        Text("e1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg").font(.system(size: widget.size == .large ? 14 : 10)).foregroundStyle(palette.mutedColor)
+                    }
+                }
             }
-            Button("View PR history", action: openHistory).font(.system(size: 11, weight: .semibold))
             Spacer(minLength: 0)
-        }
-        .foregroundStyle(palette.textColor)
-        .padding(10)
+            Button("View PR history", action: openHistory).font(.system(size: widget.size == .large ? 14 : 11, weight: .semibold))
+                .frame(minHeight: widget.size == .large ? 44 : 20)
+        }.foregroundStyle(palette.textColor).padding(10)
     }
 
     private var adherenceWidget: some View {
@@ -754,28 +776,36 @@ private struct DefaultProgressHomeWidget: View {
         let eligible = states.filter { $0 != .unlogged && $0 != .noTargets }
         let onTarget = eligible.filter { $0 == .onTarget }.count
         let percentage = eligible.isEmpty ? 0 : Double(onTarget) / Double(eligible.count)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Label(widget.size == .small ? "ADHERENCE" : "NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
-                Spacer(minLength: 0)
-                Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
-            }
-            HStack(spacing: 7) {
-                ZStack {
-                    Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: 5)
-                    Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text("\(Int(percentage * 100))%").font(.system(size: 12, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
-                }.frame(width: widget.size == .small ? 60 : 88, height: widget.size == .small ? 60 : 88)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(eligible.isEmpty ? "No target days yet" : "\(onTarget) of \(eligible.count) logged days")
-                        .font(.system(size: 11, weight: .semibold)).lineLimit(2)
-                    Text("calories in range + protein goal").font(.system(size: 10, weight: .medium)).lineLimit(2)
+        return GeometryReader { geometry in
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Label(widget.size == .small ? "ADHERENCE" : "NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
                 }
-            }
-            Button("View adherence", action: openHistory).font(.system(size: 11, weight: .semibold))
+                if widget.size == .large {
+                    adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: min(200, max(90, geometry.size.height - 100))).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Text(eligible.isEmpty ? "No recorded target days yet" : "\(onTarget) of \(eligible.count) logged days on target").font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity)
+                    Text("Last 30 days · calories in range + protein goal").font(.caption).foregroundStyle(palette.mutedColor).frame(maxWidth: .infinity)
+                } else {
+                    HStack(spacing: 7) {
+                        adherenceRing(percentage, hasData: !eligible.isEmpty, diameter: widget.size == .small ? 58 : 72)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(eligible.isEmpty ? "No target days yet" : "\(onTarget) of \(eligible.count) logged days").font(.system(size: 11, weight: .semibold)).lineLimit(2)
+                            Text("calories in range + protein goal").font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(2)
+                        }
+                    }.frame(maxHeight: .infinity)
+                }
+                Button("View adherence", action: openHistory).font(.system(size: widget.size == .large ? 14 : 11, weight: .semibold)).frame(minHeight: widget.size == .large ? 30 : 20)
+            }.foregroundStyle(palette.textColor).padding(8)
         }
-        .foregroundStyle(palette.textColor)
-        .padding(8)
+    }
+    private func adherenceRing(_ percentage: Double, hasData: Bool, diameter: CGFloat) -> some View {
+        ZStack {
+            Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: diameter > 90 ? 10 : 5)
+            Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 90 ? 10 : 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Text(hasData ? "\(Int(percentage * 100))%" : "—").font(.system(size: diameter * 0.23, weight: .bold, design: .rounded))
+        }.frame(width: diameter, height: diameter)
     }
 }
 
@@ -811,7 +841,7 @@ private struct HomeWidgetCard: View {
             return ("\(Int(totals.protein ?? 0)) g protein", "\(Int(totals.carbohydrates ?? 0)) g carbs · \(Int(totals.fat ?? 0)) g fat")
         case .water:
             let amount = state.nutrition.water.filter { $0.date == today && $0.deletedAt == nil }.reduce(0) { $0 + $1.milliliters }
-            return ("\(amount) mL", "water logged today")
+            return ("\(amount) mL", state.nutrition.waterGoalMilliliters.map { "\(max(0, $0 - amount)) mL remaining · \($0) mL goal" } ?? "Water logged today · no goal set")
         case .meals:
             let count = state.nutrition.logs.filter { $0.date == today && $0.deletedAt == nil }.count
             return ("\(count) food entries", "across \(state.nutrition.meals.count) meals")
@@ -850,15 +880,19 @@ private struct HomeWidgetCard: View {
                 return ("\(records.count) PR\(records.count == 1 ? "" : "s") this month", "\(featured.exerciseName) · e1RM \(Int(featured.estimatedOneRepMaxKg)) kg")
             }
             return ("No PRs this month", "First completed workout sets your baseline")
-        case .lastNight, .sleepChart, .sleepConsistency:
-            guard let sleep = state.checkins.sleep.filter { $0.deletedAt == nil }.max(by: { $0.wakeDate < $1.wakeDate }) else { return ("No sleep logged", "Add a check-in when you wake") }
+        case .lastNight, .sleepChart:
+            guard let sleep = state.checkins.sleep.filter { $0.deletedAt == nil && (widget.kind != .lastNight || !$0.isNap) }.max(by: { $0.wakeDate < $1.wakeDate }) else { return ("No sleep logged", "Add a check-in when you wake") }
             return (String(format: "%.1f hours", Double(sleep.durationMinutes) / 60), "last recorded sleep")
+        case .sleepConsistency:
+            let cutoff = LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now)
+            let nights = state.checkins.sleep.filter { $0.deletedAt == nil && !$0.isNap && $0.wakeDate >= cutoff }
+            return ("\(nights.filter { $0.durationMinutes >= state.checkins.sleepGoalMinutes }.count) / \(nights.count) nights", "Recorded overnight sleep reaching your goal this week")
         case .weight, .weightTrend, .measurements:
             guard let weight = state.checkins.weights.filter { $0.deletedAt == nil }.max(by: { $0.date < $1.date }) else { return ("No weight logged", "Add an optional check-in") }
             return (String(format: "%.1f %@", weightValue(weight.kilograms), state.home.preferredWeightUnit), "last recorded · \(weight.date)")
         case .supplements:
-            let dayDoses = state.checkins.doses.filter { $0.date == today && $0.explicitlyMarked }
-            return ("\(dayDoses.filter(\.taken).count) taken", "of \(state.checkins.supplements.count) supplements")
+            let metrics = DailyHomeMetrics(state: state)
+            return ("\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count) taken", metrics.dueSupplements.isEmpty ? "No supplements scheduled today" : "Explicitly recorded doses · due today")
         case .allTimeTotals:
             return ("\(state.training.visibleCompletedSessions.count) workouts", "\(state.nutrition.logs.filter { $0.deletedAt == nil }.count) food entries · \(state.checkins.sleep.filter { $0.deletedAt == nil }.count) sleep records")
         case .monthSummary, .calendarHeatmap:
@@ -902,7 +936,12 @@ private struct HomeWidgetCard: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if widget.kind == .restTimer {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in card }
+        } else { card }
+    }
+    private var card: some View {
         VStack(alignment: .leading, spacing: widget.size == .small ? 6 : 8) {
             HStack(spacing: 6) {
                 Image(systemName: widget.kind.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
@@ -912,17 +951,19 @@ private struct HomeWidgetCard: View {
                 if widget.kind == .graph { Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)) }
             }
             .foregroundStyle(palette.mutedColor)
-            Text(summary.0)
-                .font(.system(size: widget.size == .small ? 19 : widget.size == .large ? 32 : 26, weight: .bold, design: .rounded))
-                .lineLimit(2).minimumScaleFactor(0.72)
-                .foregroundStyle(palette.textColor)
-            Text(summary.1)
-                .font(.system(size: widget.size == .small ? 10 : 12, weight: .medium, design: .rounded))
-                .lineLimit(widget.size == .large ? 3 : 2)
-                .foregroundStyle(palette.mutedColor.opacity(0.95))
-            if widget.size != .small { detailVisual.frame(maxHeight: .infinity) }
+            if widget.size == .medium {
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) { summaryValue; summaryDetail }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    detailVisual.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }.frame(maxHeight: .infinity)
+            } else {
+                summaryValue
+                summaryDetail
+                if widget.size == .large { detailVisual.frame(maxHeight: .infinity) }
+            }
         }
-        .padding(widget.size == .small ? 10 : 15)
+        .padding(widget.size == .large ? 15 : widget.size == .small ? 10 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // A tinted glass surface keeps the theme visible while protecting text contrast.
         .background(themeTokens.surfaceTint.opacity(themeTokens.cardOpacity), in: RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
@@ -933,10 +974,21 @@ private struct HomeWidgetCard: View {
         .accessibilityLabel("\(widget.variant ?? widget.kind.title), \(summary.0), \(summary.1). Open details.")
     }
 
+    private var summaryValue: some View {
+        Text(summary.0)
+            .font(.system(size: widget.size == .small ? 19 : widget.size == .large ? 32 : 22, weight: .bold, design: .rounded))
+            .lineLimit(2).minimumScaleFactor(0.78).foregroundStyle(palette.textColor)
+    }
+    private var summaryDetail: some View {
+        Text(summary.1).font(.system(size: widget.size == .small ? 10 : widget.size == .large ? 14 : 11, weight: .medium, design: .rounded))
+            .lineLimit(widget.size == .large ? 3 : 2).foregroundStyle(palette.mutedColor)
+    }
+
     private var themeTokens: ThemeTokens { state.home.theme.tokens }
     private var cardCornerStyle: RoundedCornerStyle { state.home.theme == .defaultTheme ? .continuous : .circular }
 
     private var visibleHeaderTitle: String {
+        if widget.variant == "Nutrition Today" { return "7-DAY CALORIES" }
         guard state.home.theme == .defaultTheme, widget.size == .small else {
             return widget.variant ?? widget.kind.title.uppercased()
         }
@@ -946,12 +998,18 @@ private struct HomeWidgetCard: View {
     }
 
     private var recordedSeries: [DailyHistoryPoint] {
-        let cutoff = LocalDay.string(Calendar.current.date(byAdding: .day, value: -29, to: .now) ?? .now)
+        let cutoff = LocalDay.string(Calendar.current.date(byAdding: .day, value: [.sleepChart, .sleepConsistency].contains(widget.kind) ? -6 : -29, to: .now) ?? .now)
         switch widget.kind {
         case .sleepChart, .sleepConsistency, .lastNight:
-            return Dictionary(grouping: state.checkins.sleep.filter { $0.deletedAt == nil && $0.wakeDate >= cutoff }, by: \.wakeDate).map { DailyHistoryPoint(date: $0.key, value: Double($0.value.reduce(0) { $0 + $1.durationMinutes }) / 60) }.sorted { $0.date < $1.date }
+            return Dictionary(grouping: state.checkins.sleep.filter { $0.deletedAt == nil && $0.wakeDate >= cutoff && (widget.kind == .sleepChart || !$0.isNap) }, by: \.wakeDate).map { DailyHistoryPoint(date: $0.key, value: Double($0.value.reduce(0) { $0 + $1.durationMinutes }) / 60) }.sorted { $0.date < $1.date }
         case .weight, .weightTrend, .graph, .compare:
             return state.checkins.weights.filter { $0.deletedAt == nil && $0.date >= cutoff }.map { DailyHistoryPoint(date: $0.date, value: weightValue($0.kilograms)) }.sorted { $0.date < $1.date }
+        case .volumeTrend:
+            return state.training.visibleCompletedSessions.filter { $0.localDate >= cutoff }.reduce(into: [String: Double]()) { totals, session in
+                totals[session.localDate, default: 0] += session.exercises.filter { ($0.trackingMode ?? .weightAndReps) == .weightAndReps }.flatMap(\.sets).filter(\.completed).reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) }
+            }.map { DailyHistoryPoint(date: $0.key, value: $0.value) }.sorted { $0.date < $1.date }
+        case .thisWeek, .trainingStreak:
+            return Dictionary(grouping: state.training.visibleCompletedSessions.filter { $0.localDate >= weekStart() }, by: \.localDate).map { DailyHistoryPoint(date: $0.key, value: Double($0.value.count)) }.sorted { $0.date < $1.date }
         case .weeklyCalories: return NutritionHistorySeries.calories(from: state.nutrition.logs, since: weekStart())
         case .calories where widget.variant == "Nutrition Today": return NutritionHistorySeries.calories(from: state.nutrition.logs, since: LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now))
         default: return []
@@ -959,7 +1017,56 @@ private struct HomeWidgetCard: View {
     }
 
     @ViewBuilder private var detailVisual: some View {
-        if !recordedSeries.isEmpty {
+        if widget.kind == .lastNight, let record = state.checkins.sleep.filter({ $0.deletedAt == nil && !$0.isNap }).max(by: { $0.wakeDate < $1.wakeDate }) {
+            VStack(spacing: 18) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 7) { Label("Bedtime", systemImage: "moon"); Text(record.bedtime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 7) { Label("Wake", systemImage: "sun.max"); Text(record.wakeTime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
+                }
+                if let quality = record.qualityRating { Text("Quality · \(quality) / 5").foregroundStyle(palette.mutedColor) }
+            }.font(.system(size: widget.size == .large ? 20 : 10)).frame(maxHeight: .infinity)
+        } else if widget.kind == .water {
+            let amount = state.nutrition.water.filter { $0.deletedAt == nil && $0.date == LocalDay.string() }.reduce(0) { $0 + $1.milliliters }
+            let goal = state.nutrition.waterGoalMilliliters
+            HStack(spacing: 20) {
+                ZStack {
+                    Circle().stroke(LogbookArea.hydration.accent(palette).opacity(0.2), lineWidth: 9)
+                    Circle().trim(from: 0, to: goal.map { $0 > 0 ? min(1, Double(amount) / Double($0)) : 0 } ?? 0).stroke(LogbookArea.hydration.accent(palette), style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Image(systemName: "drop.fill").font(.system(size: widget.size == .large ? 44 : 24)).foregroundStyle(LogbookArea.hydration.accent(palette))
+                }.frame(width: widget.size == .large ? 130 : 54, height: widget.size == .large ? 130 : 54)
+                Text(goal.map { "Daily goal\n\($0.formatted()) mL" } ?? "Set a hydration goal in Food").font(.system(size: widget.size == .large ? 18 : 11, weight: .semibold))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if widget.kind == .macros || widget.kind == .protein {
+            let totals = state.nutritionTotals(on: LocalDay.string())
+            let goals = state.nutritionTargets(on: LocalDay.string())
+            VStack(spacing: widget.size == .large ? 20 : 6) {
+                nutritionProgressRow(title: "Protein", consumed: totals.protein ?? 0, goal: goals.protein, unit: "g", color: LogbookArea.food.accent(palette))
+                if widget.kind == .macros {
+                    nutritionProgressRow(title: "Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, unit: "g", color: LogbookArea.hydration.accent(palette))
+                    nutritionProgressRow(title: "Fat", consumed: totals.fat ?? 0, goal: goals.fat, unit: "g", color: LogbookArea.progress.accent(palette))
+                }
+            }.frame(maxHeight: .infinity)
+        } else if widget.kind == .upcomingPlan || widget.kind == .workoutSplit {
+            let ids = state.training.activeProgram?.templateIDs ?? []
+            let cursor = state.training.activeProgram?.rotationIndex ?? 0
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array((0..<min(widget.size == .large ? 4 : 2, ids.count)).enumerated()), id: \.offset) { _, offset in
+                    let id = ids[(cursor + offset) % ids.count]
+                    if let workout = state.training.templates.first(where: { $0.id == id }) {
+                        HStack { Text("\(((cursor + offset) % ids.count) + 1)").fontWeight(.bold).foregroundStyle(palette.accentColor); Text(workout.name).lineLimit(1); Spacer(); Text("\(workout.exercises.count) exercises").font(.caption).foregroundStyle(palette.mutedColor) }.font(.system(size: widget.size == .large ? 15 : 10))
+                    }
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else if widget.kind == .supplements {
+            let metrics = DailyHomeMetrics(state: state)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(metrics.dueSupplements.prefix(widget.size == .large ? 4 : 2)) { supplement in
+                    let taken = state.checkins.doses.contains { $0.deletedAt == nil && $0.date == LocalDay.string() && $0.supplementID == supplement.id && $0.taken && $0.explicitlyMarked }
+                    Label(supplement.name, systemImage: taken ? "checkmark.circle.fill" : "circle").foregroundStyle(taken ? LogbookArea.food.accent(palette) : palette.mutedColor).lineLimit(1)
+                }
+            }.font(.system(size: widget.size == .large ? 17 : 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else if !recordedSeries.isEmpty {
             Chart(recordedSeries) { point in
                 LineMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
                 PointMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
@@ -999,15 +1106,15 @@ private struct HomeWidgetCard: View {
     private func nutritionProgressRow(title: String, consumed: Double, goal: Double?, unit: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(.system(size: 10, weight: .semibold, design: .rounded))
+                Text(title).font(.system(size: widget.size == .large ? 17 : 11, weight: .semibold, design: .rounded))
                 Spacer(minLength: 4)
                 if let goal {
                     Text("\(Int(consumed)) / \(Int(goal)) \(unit) · \(Int(max(0, goal - consumed))) left")
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 } else {
-                    Text("Set target").font(.system(size: 9, weight: .medium, design: .rounded))
+                    Text("Set target").font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: .rounded))
                 }
             }
             .foregroundStyle(palette.textColor)
@@ -1162,21 +1269,7 @@ private struct DefaultFoodHomeWidgetView: View {
             .controlSize(.regular)
             .font(.system(size: 11, weight: .medium))
             .accessibilityIdentifier("food-home-trend-picker")
-            Chart(trendDays) { day in
-                if let value = trend.value(day.value) {
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value(trend.title, value))
-                        .foregroundStyle(palette.accentColor.gradient)
-                }
-                if let goal = trend.value(day.targets) {
-                    RuleMark(y: .value("Goal", goal)).foregroundStyle(palette.mutedColor.opacity(0.35)).lineStyle(StrokeStyle(dash: [2, 2]))
-                }
-            }
-            .chartXAxis { AxisMarks(values: .stride(by: .day, count: 2)) { value in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-            .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
-            .chartYAxisLabel(trend == .calories ? "kcal" : "g")
-            .frame(maxHeight: .infinity)
-            .overlay { if trendDays.isEmpty { VStack(spacing: 6) { Image(systemName: "chart.bar").font(.title2); Text("No \(trend.title.lowercased()) recorded").font(.headline); Text("Log food to start your seven-day trend.").font(.caption) }.foregroundStyle(palette.mutedColor) } }
-            .accessibilityIdentifier("food-home-seven-day-chart")
+            trendChart.frame(maxHeight: .infinity).accessibilityIdentifier("food-home-seven-day-chart")
             HStack(spacing: 5) {
                 Text("Avg \(average(trendDays.compactMap { trend.value($0.value) }).map { String(Int($0)) } ?? "—") \(trend == .calories ? "kcal" : "g")")
                 Spacer(minLength: 1)
@@ -1208,6 +1301,36 @@ private struct DefaultFoodHomeWidgetView: View {
         .padding(12)
     }
 
+    @ViewBuilder private var trendChart: some View {
+        if trendDays.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "chart.bar").font(.system(size: availableHeight < 280 ? 26 : 36))
+                Text("No \(trend.title.lowercased()) recorded").font(.headline)
+                Text("Log food to start your seven-day trend.").font(.caption)
+                if let goal = trend.value(todayTargets) { Text("Daily target · \(Int(goal)) \(trend == .calories ? "kcal" : "g")").font(.caption.weight(.medium)) }
+            }.foregroundStyle(palette.mutedColor).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            let start = Calendar.current.startOfDay(for: days.first?.date ?? .now)
+            let end = Calendar.current.date(byAdding: .day, value: 7, to: start) ?? .now
+            Chart(days) { day in
+                if let value = trend.value(day.value) {
+                    BarMark(x: .value("Day", day.date, unit: .day), y: .value(trend.title, value)).foregroundStyle(LogbookArea.food.accent(palette).gradient)
+                }
+                if let goal = trend.value(day.targets) {
+                    let dayStart = Calendar.current.startOfDay(for: day.date)
+                    let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? day.date
+                    RuleMark(xStart: .value("Day start", dayStart), xEnd: .value("Day end", dayEnd), y: .value("Daily target", goal))
+                        .foregroundStyle(palette.mutedColor.opacity(0.6)).lineStyle(StrokeStyle(dash: [3, 3]))
+                }
+            }
+            .chartXScale(domain: start...end)
+            .chartXAxis { AxisMarks(values: .stride(by: .day, count: 1)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
+            .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
+            .chartYAxisLabel(trend == .calories ? "kcal" : "g")
+            .accessibilityLabel("\(trend.title), last seven days. Dashed segments show each date’s saved target.")
+        }
+    }
+
     private var mealsCard: some View {
         VStack(alignment: .leading, spacing: availableHeight < 135 ? 3 : 6) {
             HStack {
@@ -1219,7 +1342,7 @@ private struct DefaultFoodHomeWidgetView: View {
                 Button { openFood(.addFood) } label: { Image(systemName: "plus.circle.fill").font(.system(size: 15)) }
                     .buttonStyle(.plain).accessibilityLabel("Add Food").accessibilityIdentifier("food-home-add")
             }
-            ForEach(Array(state.nutrition.meals.prefix(widget.size == .small ? 2 : 3).enumerated()), id: \.element.id) { index, meal in
+            ForEach(Array(state.nutrition.meals.prefix(widget.size == .large ? 5 : widget.size == .small ? 2 : 3).enumerated()), id: \.element.id) { index, meal in
                 let entries = todayLogs.filter { $0.mealID == meal.id || $0.mealName == meal.name }
                 Button { openFood(.meal(meal.id)) } label: {
                     HStack(spacing: 4) {
@@ -1229,7 +1352,7 @@ private struct DefaultFoodHomeWidgetView: View {
                             .lineLimit(1).minimumScaleFactor(0.75)
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                     }
-                    .font(.system(size: availableHeight < 135 ? 10 : 12, weight: .medium))
+                    .font(.system(size: widget.size == .large ? 16 : availableHeight < 135 ? 10 : 12, weight: .medium))
                     .frame(maxHeight: .infinity)
                     .foregroundStyle(palette.textColor)
                     .padding(.vertical, availableHeight < 135 ? 1 : 4)
@@ -1248,11 +1371,11 @@ private struct DefaultFoodHomeWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 header("NUTRITION STREAK", icon: "flame.fill")
                 Text("\(nutritionStreak) day\(nutritionStreak == 1 ? "" : "s")")
-                    .font(.system(size: 28, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: widget.size == .large ? 44 : 28, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
                 HStack(spacing: 5) {
                     ForEach(days) { day in
                         VStack(spacing: 2) {
-                            Circle().fill(adherenceColor(state.nutritionAdherence(on: day.key))).frame(maxWidth: .infinity).frame(height: 14)
+                            Circle().fill(adherenceColor(state.nutritionAdherence(on: day.key))).frame(maxWidth: .infinity).frame(height: widget.size == .large ? 28 : 14)
                                 .overlay(Circle().stroke(palette.mutedColor.opacity(0.2), lineWidth: 0.5))
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
                                 .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor)
@@ -1260,6 +1383,10 @@ private struct DefaultFoodHomeWidgetView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide))), \(adherenceText(state.nutritionAdherence(on: day.key)))")
                     }
+                }
+                if widget.size == .large {
+                    Text("The last seven days").font(.headline).foregroundStyle(palette.textColor)
+                    Text("Unlogged days and days without targets are neutral. Recorded days reflect your saved calorie and protein goals.").font(.subheadline).foregroundStyle(palette.mutedColor)
                 }
                 Text("View adherence history")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
@@ -1276,10 +1403,11 @@ private struct DefaultFoodHomeWidgetView: View {
     private var easyNextCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             header("EASY NEXT", icon: "sparkles")
+            if widget.size == .large { Image(systemName: easyNext.focus == .water ? "drop.fill" : easyNext.focus == nil ? "checkmark.circle" : "fork.knife").font(.system(size: 46)).foregroundStyle(LogbookArea.food.accent(palette)).padding(.vertical, 8) }
             Text(easyNext.title)
-                .font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(2).minimumScaleFactor(0.75)
+                .font(.system(size: widget.size == .large ? 26 : widget.size == .medium ? 20 : 15, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(2).minimumScaleFactor(0.75)
             Text(easyNext.reason)
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(2).minimumScaleFactor(0.75)
+                .font(.system(size: widget.size == .large ? 16 : 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(2).minimumScaleFactor(0.75)
             Spacer(minLength: 0)
             if let destination = easyNext.focus {
                 Button {
@@ -1291,6 +1419,7 @@ private struct DefaultFoodHomeWidgetView: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .buttonStyle(.plain)
+                .frame(minHeight: widget.size == .large ? 44 : 24)
                 .accessibilityIdentifier("food-home-easy-next-action")
             }
         }
@@ -1620,6 +1749,7 @@ struct WidgetGalleryScreen: View {
     @Environment(\.dismiss) private var dismiss
     let pageID: UUID?
     @State private var search = ""
+    @State private var searchPresented = false
     @State private var family = "All"
     @State private var selection: WidgetKind?
     @State private var selectedVariant: String?
@@ -1639,7 +1769,7 @@ struct WidgetGalleryScreen: View {
                         Text("Dashboard favourites").font(.title2.bold())
                         ForEach(HomeState.defaultPages.flatMap(\.widgets).filter { $0.variant != nil && (search.isEmpty || ($0.variant ?? "").localizedCaseInsensitiveContains(search)) }) { preset in
                             Button {
-                                selectedVariant = preset.variant; size = preset.size; selection = preset.kind
+                                searchPresented = false; selectedVariant = preset.variant; size = preset.size; selection = preset.kind
                             } label: {
                                 HStack(spacing: 14) {
                                     Image(systemName: preset.kind.icon).font(.title2)
@@ -1655,7 +1785,7 @@ struct WidgetGalleryScreen: View {
                     Text("All widgets").font(.title2.bold())
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
                         ForEach(matches) { kind in
-                            Button { selectedVariant = nil; selection = kind } label: {
+                            Button { searchPresented = false; selectedVariant = nil; selection = kind } label: {
                                 VStack(alignment: .leading, spacing: 10) {
                                     Image(systemName: kind.icon).font(.system(size: 32)).foregroundStyle(store.state.home.theme.palette.accentColor).frame(height: 46)
                                     Text(kind.title).font(.headline).multilineTextAlignment(.leading)
@@ -1666,7 +1796,7 @@ struct WidgetGalleryScreen: View {
                     }
                 }.padding(20)
             }
-            .searchable(text: $search, prompt: "Find a widget")
+            .searchable(text: $search, isPresented: $searchPresented, prompt: "Find a widget")
             .logbookPageStyle(.progress)
             .navigationTitle("Widget Gallery").navigationBarTitleDisplayMode(.inline)
             .toolbar {

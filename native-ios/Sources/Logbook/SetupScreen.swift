@@ -90,10 +90,8 @@ struct SetupScreen: View {
             }
         case 2:
             Section("Personal profile") {
-                TextField("First name", text: persisted(\.name)).textContentType(.givenName).accessibilityIdentifier("Preferred name")
-                Picker("Fitness objective", selection: persisted(\.objective)) {
-                    ForEach(["General fitness", "Build strength", "Build muscle", "Improve endurance", "Manage weight"], id: \.self) { Text($0) }
-                }
+                TextField("First name", text: persisted(\.name)).textContentType(.givenName).autocorrectionDisabled().textInputAutocapitalization(.words).accessibilityIdentifier("Preferred name")
+                choices("Fitness objective", options: [("General fitness", "figure.mind.and.body"), ("Build strength", "dumbbell.fill"), ("Build muscle", "figure.strengthtraining.traditional"), ("Improve endurance", "figure.run"), ("Manage weight", "scalemass.fill")], selection: persisted(\.objective))
             }
         case 3:
             Section("Your daily targets") {
@@ -116,9 +114,7 @@ struct SetupScreen: View {
             }
         case 4:
             Section("Training preferences") {
-                Picker("Approach", selection: persisted(\.trainingPreference)) {
-                    ForEach(["Flexible", "Strength", "Hypertrophy", "Endurance"], id: \.self) { Text($0) }
-                }
+                choices("Approach", options: [("Flexible", "arrow.triangle.branch"), ("Strength", "dumbbell.fill"), ("Hypertrophy", "figure.strengthtraining.traditional"), ("Endurance", "figure.run")], selection: persisted(\.trainingPreference))
                 TextField("Optional first workout name", text: persisted(\.workoutName))
                 Text("Your workout will be added to your active program.")
                 NavigationLink("Configure workout split", destination: TrainingScreen())
@@ -169,6 +165,24 @@ struct SetupScreen: View {
                 LabeledContent("Training", value: draft.trainingPreference)
                 LabeledContent("Theme", value: store.state.home.theme.title)
                 Text("Your targets and preferences will appear across Logbook. Revisit setup from Settings at any time.")
+            }
+        }
+    }
+
+    private func choices(_ title: String, options: [(String, String)], selection: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline)
+            ForEach(options, id: \.0) { option in
+                Button { selection.wrappedValue = option.0 } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: option.1).frame(width: 24).foregroundStyle(palette.accentColor)
+                        Text(option.0).frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: selection.wrappedValue == option.0 ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(palette.accentColor)
+                    }.padding(14).frame(minHeight: 48)
+                        .background(palette.accentColor.opacity(selection.wrappedValue == option.0 ? 0.18 : 0.05), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.accentColor.opacity(selection.wrappedValue == option.0 ? 0.7 : 0.15)))
+                }.buttonStyle(.plain).accessibilityAddTraits(selection.wrappedValue == option.0 ? .isSelected : [])
             }
         }
     }
