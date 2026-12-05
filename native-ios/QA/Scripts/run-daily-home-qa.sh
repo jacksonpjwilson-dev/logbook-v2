@@ -48,9 +48,8 @@ xcrun simctl status_bar "$SIMULATOR_ID" override --time "9:41" --dataNetwork wif
 xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook >/dev/null 2>&1 || true
 xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook.uitests.xctrunner >/dev/null 2>&1 || true
 
-DERIVED_ARGUMENTS=()
 if [ -n "${LOGBOOK_TEST_DERIVED_DATA_PATH:-}" ]; then
-  DERIVED_ARGUMENTS=(-derivedDataPath "$LOGBOOK_TEST_DERIVED_DATA_PATH")
+  set -- -derivedDataPath "$LOGBOOK_TEST_DERIVED_DATA_PATH" "$@"
 fi
 set +e
 xcodebuild \
@@ -59,7 +58,7 @@ xcodebuild \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   -parallel-testing-enabled NO \
   -resultBundlePath "$RESULT" \
-  CODE_SIGNING_ALLOWED=NO "${DERIVED_ARGUMENTS[@]}" "$@" test 2>&1 | tee "$LOG"
+  CODE_SIGNING_ALLOWED=NO "$@" test 2>&1 | tee "$LOG"
 TEST_EXIT=${PIPESTATUS[0]}
 set -e
 
