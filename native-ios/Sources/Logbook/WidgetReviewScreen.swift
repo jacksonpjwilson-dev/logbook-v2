@@ -7,6 +7,12 @@ struct WidgetReviewScreen: View {
     @State private var index = 0
     private static let samples = WidgetKind.allCases.map { HomeWidget(kind: $0, size: .small, row: 0, column: 0) }
         + HomeState.defaultPages.flatMap(\.widgets).filter { $0.variant != nil }
+    init() {
+        let calendar = Self.samples.firstIndex { $0.kind == .calendarHeatmap && $0.variant == "Workout Calendar" }
+        let medium = WidgetSize.allCases.firstIndex(of: .medium)
+        let requested = ProcessInfo.processInfo.arguments.contains("--qa-calendar-review")
+        _index = State(initialValue: requested ? (calendar ?? 0) * WidgetSize.allCases.count + (medium ?? 0) : 0)
+    }
     private var total: Int { Self.samples.count * WidgetSize.allCases.count }
     private var size: WidgetSize { WidgetSize.allCases[index % WidgetSize.allCases.count] }
     private var sample: HomeWidget {
@@ -23,7 +29,7 @@ struct WidgetReviewScreen: View {
                 Text(label).font(.caption).lineLimit(2).accessibilityIdentifier("qa-widget-label")
                 Text("\(index + 1) / \(total)").font(.caption.monospacedDigit()).accessibilityIdentifier("qa-widget-position")
                 SharedHomeWidgetView(widget: sample, width: width, height: height, editing: true)
-                    .frame(width: width, height: height).allowsHitTesting(false)
+                    .frame(width: width, height: height)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("qa-widget-renderer")
                 Spacer(minLength: 0)
                 HStack {

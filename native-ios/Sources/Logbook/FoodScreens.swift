@@ -181,13 +181,17 @@ struct FoodScreen: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(remaining(targets.calories, totals.calories)) kcal left").font(.headline)
+                    Text((targets.calories ?? 0) > 0 ? "\(remaining(targets.calories, totals.calories)) kcal left" : "No calorie target").font(.headline)
                     Text(dateKey).font(.caption).foregroundStyle(.secondary)
                         .id("food-date-key-\(dateKey)")
                         .accessibilityIdentifier("food-date-key")
                 }
             }
-            ProgressView(value: ratio(totals.calories, targets.calories)).tint(store.state.home.theme.palette.accentColor)
+            if let goal = targets.calories, goal > 0 {
+                ProgressView(value: ratio(totals.calories, goal)).tint(store.state.home.theme.palette.accentColor)
+            } else {
+                Capsule().fill(store.state.home.theme.palette.accentColor.opacity(0.15)).frame(height: 4).accessibilityLabel("Calorie target not set")
+            }
             HStack(spacing: 6) {
                 MacroTile(name: "Protein", value: totals.protein ?? 0, goal: targets.protein, color: .teal)
                 MacroTile(name: "Carbs", value: totals.carbohydrates ?? 0, goal: targets.carbohydrates, color: .blue)
@@ -449,7 +453,11 @@ private struct MacroTile: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
             Text("\(Int(value)) / \(goal.map { "\(Int($0)) g" } ?? "—")").font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
-            ProgressView(value: min(1, value / max(1, goal ?? 1))).tint(color)
+            if let goal, goal > 0 {
+                ProgressView(value: min(1, value / goal)).tint(color)
+            } else {
+                Capsule().fill(color.opacity(0.15)).frame(height: 4).accessibilityLabel("\(name) target not set")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(7)
         .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
@@ -549,7 +557,6 @@ private struct FoodSearchScreen: View {
     @State private var favoriteOnly = false
     @State private var remoteFoods: [FoodDefinition] = []
     @State private var isSearching = false
-    @State private var searchPresented = false
     @State private var searchError: String?
 
     private var favorites: Set<String> { Set(store.state.nutrition.favoriteFoodIDs ?? []) }
@@ -563,7 +570,7 @@ private struct FoodSearchScreen: View {
     private var visibleFoods: [FoodDefinition] {
         let savedRecipes = (store.state.nutrition.recipes ?? []).filter { $0.deletedAt == nil }.map { store.foodDefinition(for: $0) }
         let searchableFoods = store.state.nutrition.foods + savedRecipes
-        let local = recentOnly ? recentFoods : searchableFoods.filter {
+        let local = (recentOnly ? recentFoods : searchableFoods).filter {
             query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || ($0.barcode?.contains(query) ?? false)
         }
         let combined = local + (recentOnly ? [] : remoteFoods)
@@ -575,6 +582,8 @@ private struct FoodSearchScreen: View {
 
     var body: some View {
         List {
+            LogbookSearchControl(text: $query, placeholder: "Food or product name", onSubmit: { Task { await runSearch(query) } })
+                .listRowBackground(Color.clear)
             if !recentOnly {
                 Toggle("Favorites only", isOn: $favoriteOnly).accessibilityIdentifier("food-favorites-filter")
             }
@@ -583,7 +592,7 @@ private struct FoodSearchScreen: View {
             Section(recentOnly ? "Recently logged" : (favoriteOnly ? "Favorites" : "Foods")) {
                 ForEach(visibleFoods) { food in
                     HStack(spacing: 10) {
-                        Button { searchPresented = false; onSelect(food) } label: {
+                        Button { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil); onSelect(food) } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(food.name).font(.headline)
                                 Text("\(Int(food.calories)) kcal · \(Int(food.protein)) g protein per \(food.basisAmount.formatted()) \(food.basisUnit)")
@@ -608,7 +617,7 @@ private struct FoodSearchScreen: View {
                     }
                 }
                 if visibleFoods.isEmpty && !isSearching {
-                    ContentUnavailableView(recentOnly ? "No recent foods" : "No matching foods", systemImage: "fork.knife", description: Text(recentOnly ? "Logged foods are saved here for quick access." : "Search the local catalog and the Canadian Nutrient File / Open Food Facts, or use Manual Entry."))
+                    ContentUnavailableView(recentOnly ? (query.isEmpty ? "No recent foods" : "No matching recent foods") : "No matching foods", systemImage: "fork.knife", description: Text(recentOnly ? (query.isEmpty ? "Logged foods are saved here for quick access." : "Try another name from your logged foods.") : "Search the local catalog and the Canadian Nutrient File / Open Food Facts, or use Manual Entry."))
                 }
             }
             if !recentOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
@@ -629,14 +638,6 @@ private struct FoodSearchScreen: View {
             }
             if !recentOnly {
                 Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }
-            }
-        }
-        .searchable(text: $query, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Food or product name")
-        .onSubmit(of: .search) { searchPresented = false; Task { await runSearch(query) } }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { searchPresented = false }.accessibilityIdentifier("keyboard-done")
             }
         }
     }
@@ -1132,10 +1133,12 @@ private struct RecipeIngredientPicker: View {
     @State private var query = ""
     var body: some View {
         NavigationStack {
-            List(store.state.nutrition.foods.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { food in
-                Button(food.name) { onSelect(food); dismiss() }.accessibilityIdentifier("recipe-food-\(food.id)")
+            List {
+                LogbookSearchControl(text: $query, placeholder: "Choose a saved food").listRowBackground(Color.clear)
+                ForEach(store.state.nutrition.foods.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { food in
+                    Button(food.name) { onSelect(food); dismiss() }.accessibilityIdentifier("recipe-food-\(food.id)")
+                }
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Choose a saved food")
             .navigationTitle("Choose ingredient")
         .logbookPageStyle(.food)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }

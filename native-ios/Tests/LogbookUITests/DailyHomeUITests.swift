@@ -871,6 +871,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Saving manual food returns to the selected Food day")
 
         let foodTotal = app.staticTexts["food-calories-total"]
+        scrollToElement(foodTotal, in: app, towardTop: true)
         XCTAssertTrue(foodTotal.waitForExistence(timeout: 5))
         XCTAssertEqual(foodTotal.label.replacingOccurrences(of: ",", with: ""), "1090", "A confirmed 450 kcal search result plus 190 kcal from a 50 g manual entry should add to the 450 kcal fixture")
         attachScreenshot(of: app, named: "Food-Nutrition-Home-Candidate")
@@ -1062,6 +1063,13 @@ final class DailyHomeUITests: XCTestCase {
         app.sheets["Add Food"].buttons.matching(identifier: "food-option-recent").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Recent Foods"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5))
+        let recentSearch = app.searchFields.firstMatch
+        XCTAssertTrue(recentSearch.waitForExistence(timeout: 5))
+        recentSearch.tap(); recentSearch.typeText("no-such-saved-food")
+        XCTAssertFalse(app.buttons["food-search-result-qa-breakfast"].exists, "Recent Foods applies the local search query")
+        replaceText(in: recentSearch, with: "QA breakfast")
+        dismissKeyboard(in: app)
+        XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5), "Matching logged foods return when the query changes")
         attachScreenshot(of: app, named: "Food-Recipe-Hydration-Targets-Candidate")
         app.navigationBars["Recent Foods"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
@@ -1094,15 +1102,17 @@ final class DailyHomeUITests: XCTestCase {
             format: "identifier == %@ AND label != %@", "food-date-key", today
         )).firstMatch
         XCTAssertTrue(updatedFoodDate.waitForExistence(timeout: 5), "Previous-day control selects the prior date before logging")
+        XCTAssertTrue(app.staticTexts["No calorie target"].waitForExistence(timeout: 5), "The historical day has no recorded calorie target")
 
         let addMeal = app.buttons["Add meal"]
         scrollToElement(addMeal, in: app)
         addMeal.tap()
-        let copyMeal = app.staticTexts["Meal 4"]
+        let copyMeal = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Meal 4")).firstMatch
         scrollToElement(copyMeal, in: app)
-        copyMeal.tap()
+        copyMeal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let addToMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "add-to-meal-")).firstMatch
         XCTAssertTrue(addToMeal.waitForExistence(timeout: 5))
+        let mealAddIdentifier = addToMeal.identifier
         addToMeal.tap()
 
         func logFixtureFoodIntoOpenMeal() {
@@ -1134,9 +1144,9 @@ final class DailyHomeUITests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(returnedToToday.waitForExistence(timeout: 5), "The date controls remain usable after returning from the food-entry sheet")
         XCTAssertEqual(app.staticTexts["food-calories-total"].label, "450", "The source day's entry is saved separately from today's food log")
-        let addToDestinationMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "add-to-meal-")).firstMatch
-        if !addToDestinationMeal.exists { copyMeal.tap() }
-        XCTAssertTrue(addToDestinationMeal.waitForExistence(timeout: 5))
+        let addToDestinationMeal = app.buttons[mealAddIdentifier]
+        scrollToElement(addToDestinationMeal, in: app)
+        XCTAssertTrue(addToDestinationMeal.waitForExistence(timeout: 5), "The same expanded meal remains available after changing the log date")
         addToDestinationMeal.tap()
         logFixtureFoodIntoOpenMeal()
         XCTAssertEqual(app.staticTexts["food-calories-total"].label, "900", "The destination has an unrelated Meal 1 entry and a matching Meal 4 entry")
@@ -1289,10 +1299,9 @@ final class DailyHomeUITests: XCTestCase {
         scrollToElement(saveSleep, in: app)
         XCTAssertTrue(saveSleep.waitForExistence(timeout: 5))
         saveSleep.tap()
-        XCTAssertTrue(app.staticTexts["Nap"].waitForExistence(timeout: 5), "A nap is saved as a separate check-in")
-        let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sleep-edit-")).firstMatch
+        let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "sleep-edit-", "Nap")).firstMatch
         scrollToElement(sleepRow, in: app)
-        XCTAssertTrue(sleepRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(sleepRow.waitForExistence(timeout: 5), "A nap is saved as a separate check-in record")
         let sleepID = String(sleepRow.identifier.dropFirst("sleep-edit-".count))
         app.buttons["sleep-delete-\(sleepID)"].tap()
         let restoreSleep = app.buttons["restore-sleep-\(sleepID)"]

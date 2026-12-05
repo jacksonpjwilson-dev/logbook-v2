@@ -113,7 +113,32 @@ final class PhaseTwoUITests: XCTestCase {
         if !date.isHittable { app.swipeUp() }
         XCTAssertTrue(date.waitForExistence(timeout: 5))
         XCTAssertEqual(date.value as? String, expected, "The displayed workout-history date must match the tapped date")
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = .current
+        parser.dateFormat = "yyyy-MM-dd"
+        let expectedDate = try XCTUnwrap(parser.date(from: expected))
+        XCTAssertEqual(date.label, expectedDate.formatted(date: .complete, time: .omitted), "The visible date label must also match the selected calendar day")
         capture(app, "Phase2-Compact-calendar-exact-date")
+    }
+
+    func testReadOnlyCalendarReviewKeepsDateGeometryAccessible() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--qa-widget-review", "--qa-calendar-review", "--qa-storage-id=\(UUID().uuidString)"]
+        app.launch()
+        let label = app.staticTexts["qa-widget-label"]
+        XCTAssertTrue(label.waitForExistence(timeout: 15))
+        XCTAssertEqual(label.label, "calheat-Workout Calendar-medium")
+        let calendar = app.descendants(matching: .any)["home-widget-workout-calendar"].firstMatch
+        XCTAssertTrue(calendar.exists)
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
+        XCTAssertEqual(days.count, 7, "A read-only preview must still expose each rendered date for geometry verification")
+        XCTAssertFalse(days.firstMatch.isEnabled, "Reviewing geometry must not enable data-changing actions")
+        for day in days.allElementsBoundByIndex {
+            XCTAssertGreaterThanOrEqual(day.frame.minY, calendar.frame.minY - 2)
+            XCTAssertLessThanOrEqual(day.frame.maxY, calendar.frame.maxY + 2)
+        }
+        capture(app, "Phase2-Read-only-calendar-geometry")
     }
 
     func testEveryLibraryWidgetHasEmptyAndPopulatedSizeCaptures() throws {

@@ -245,6 +245,7 @@ struct DefaultTrainingWidgetView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius).stroke(palette.accentColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home-widget-workout-calendar")
     }
 

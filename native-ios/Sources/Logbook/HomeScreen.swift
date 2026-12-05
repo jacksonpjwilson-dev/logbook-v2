@@ -617,10 +617,19 @@ private struct DefaultProgressHomeWidget: View {
                 }.padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityIdentifier("progress-empty-state")
             } else {
                 Chart(series) { point in
-                    LineMark(x: .value("Date", point.date), y: .value(unit, point.value))
-                        .interpolationMethod(.catmullRom).foregroundStyle(palette.accentColor)
-                    PointMark(x: .value("Date", point.date), y: .value(unit, point.value))
-                        .foregroundStyle(palette.accentColor)
+                    if let date = LocalDay.formatter.date(from: point.date) {
+                        LineMark(x: .value("Date", date), y: .value(unit, point.value))
+                            .interpolationMethod(.catmullRom).foregroundStyle(palette.accentColor)
+                        PointMark(x: .value("Date", date), y: .value(unit, point.value))
+                            .foregroundStyle(palette.accentColor)
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    }
                 }
                 .chartYAxisLabel(unit)
                 .frame(maxHeight: .infinity)
@@ -762,7 +771,7 @@ private struct DefaultProgressHomeWidget: View {
             }
             if widget.size == .large { Text(Date.now.formatted(.dateTime.month(.wide).year())).font(.subheadline).foregroundStyle(palette.mutedColor) }
             if records.isEmpty {
-                Text("Your first completed workout establishes an exercise baseline.").font(.system(size: widget.size == .large ? 17 : 10)).lineLimit(3)
+                Text("Complete a workout to set your exercise baselines.").font(.system(size: widget.size == .large ? 17 : 10)).lineLimit(3)
             } else {
                 ForEach(records.prefix(widget.size == .large ? 3 : 1)) { record in
                     VStack(alignment: .leading, spacing: 4) {
@@ -905,7 +914,7 @@ private struct HomeWidgetCard: View {
         case .monthSummary, .calendarHeatmap:
             let month = String(today.prefix(7))
             let sessions = state.training.visibleCompletedSessions.filter { $0.localDate.hasPrefix(month) }
-            if widget.variant == "Workout Calendar" { return ("\(sessions.count) workouts", "Completed this month · open the full calendar") }
+            if widget.variant == "Workout Calendar" { return ("\(sessions.count) workouts", "Completed this month · view history") }
             return ("\(sessions.count) workouts", "\(state.nutrition.logs.filter { $0.deletedAt == nil && $0.date.hasPrefix(month) }.count) food entries this month")
         case .graph, .compare:
             let records = state.checkins.weights.filter { $0.deletedAt == nil }.sorted { $0.date < $1.date }
@@ -1810,7 +1819,6 @@ struct WidgetGalleryScreen: View {
     @Environment(\.dismiss) private var dismiss
     let pageID: UUID?
     @State private var search = ""
-    @State private var searchPresented = false
     @State private var family = "All"
     @State private var selection: WidgetKind?
     @State private var selectedVariant: String?
@@ -1823,6 +1831,7 @@ struct WidgetGalleryScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    LogbookSearchControl(text: $search, placeholder: "Find a widget")
                     if search.isEmpty {
                         Text("Make room for what matters").font(.largeTitle.bold())
                         Text("Live widgets from your Logbook. Adding a widget never changes its underlying records.").foregroundStyle(.secondary)
@@ -1832,7 +1841,7 @@ struct WidgetGalleryScreen: View {
                         Text("Dashboard favourites").font(.title2.bold())
                         ForEach(HomeState.defaultPages.flatMap(\.widgets).filter { $0.variant != nil && (search.isEmpty || ($0.variant ?? "").localizedCaseInsensitiveContains(search)) }) { preset in
                             Button {
-                                searchPresented = false; selectedVariant = preset.variant; size = preset.size; selection = preset.kind
+                                selectedVariant = preset.variant; size = preset.size; selection = preset.kind
                             } label: {
                                 HStack(spacing: 14) {
                                     Image(systemName: preset.kind.icon).font(.title2)
@@ -1848,7 +1857,7 @@ struct WidgetGalleryScreen: View {
                     Text("All widgets").font(.title2.bold())
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
                         ForEach(matches) { kind in
-                            Button { searchPresented = false; selectedVariant = nil; selection = kind } label: {
+                            Button { selectedVariant = nil; selection = kind } label: {
                                 VStack(alignment: .leading, spacing: 10) {
                                     Image(systemName: kind.icon).font(.system(size: 32)).foregroundStyle(store.state.home.theme.palette.accentColor).frame(height: 46)
                                     Text(kind.title).font(.headline).multilineTextAlignment(.leading)
@@ -1859,11 +1868,9 @@ struct WidgetGalleryScreen: View {
                     }
                 }.padding(20)
             }
-            .searchable(text: $search, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a widget")
             .logbookPageStyle(.progress)
             .navigationTitle("Widget Gallery").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { searchPresented = false }.accessibilityIdentifier("keyboard-done") }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
                 ToolbarItem(placement: .topBarLeading) { NavigationLink("Pages & Layout", destination: HomeEditorScreen()) }
             }

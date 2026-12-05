@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Semantic accents supplement each theme's palette; primary text stays theme-controlled.
 enum LogbookArea {
@@ -232,5 +233,56 @@ struct LogbookNumericField: View {
     }
     private static func format(_ number: Double, digits: Int) -> String {
         number == 0 ? "" : number.formatted(.number.grouping(.never).precision(.fractionLength(0...digits)))
+    }
+}
+
+/// An inline native search field keeps the screen's navigation actions visible
+/// while editing, including on systems that relocate managed search to a dock.
+struct LogbookSearchControl: View {
+    @Binding var text: String
+    let placeholder: String
+    var onSubmit: () -> Void = {}
+
+    var body: some View {
+        HStack(spacing: 4) {
+            NativeLogbookSearchBar(text: $text, placeholder: placeholder, submit: onSubmit)
+                .frame(height: 48)
+            Button {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            } label: {
+                Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44)
+            }.buttonStyle(.plain).accessibilityLabel("Hide keyboard").accessibilityIdentifier("keyboard-done")
+        }
+    }
+}
+
+private struct NativeLogbookSearchBar: UIViewRepresentable {
+    @Binding var text: String
+    let placeholder: String
+    let submit: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> UISearchBar {
+        let view = UISearchBar()
+        view.searchBarStyle = .minimal
+        view.autocapitalizationType = .none
+        view.autocorrectionType = .no
+        view.placeholder = placeholder
+        view.delegate = context.coordinator
+        return view
+    }
+    func updateUIView(_ view: UISearchBar, context: Context) {
+        context.coordinator.parent = self
+        if view.text != text { view.text = text }
+        view.placeholder = placeholder
+    }
+    final class Coordinator: NSObject, UISearchBarDelegate {
+        var parent: NativeLogbookSearchBar
+        init(_ parent: NativeLogbookSearchBar) { self.parent = parent }
+        func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) { parent.text = searchText }
+        func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+            searchBar.resignFirstResponder()
+            parent.submit()
+        }
     }
 }
