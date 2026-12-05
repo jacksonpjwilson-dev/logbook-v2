@@ -63,7 +63,7 @@ final class PhaseTwoUITests: XCTestCase {
             .press(forDuration: 1.0, thenDragTo: checkIn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.8)
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.midX > checkIn.frame.midX }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "Dragging onto an occupied cell must reflow without dropping a widget")
-        habits.press(forDuration: 1.0)
+        app.buttons["resize-home-widget-streak"].tap()
         XCTAssertTrue(app.buttons["Medium"].waitForExistence(timeout: 4))
         app.buttons["Medium"].tap()
         let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.width > checkIn.frame.width * 1.8 }, object: nil)
@@ -129,7 +129,7 @@ final class PhaseTwoUITests: XCTestCase {
         let label = app.staticTexts["qa-widget-label"]
         XCTAssertTrue(label.waitForExistence(timeout: 15))
         XCTAssertEqual(label.label, "calheat-Workout Calendar-medium")
-        let calendar = app.descendants(matching: .any)["home-widget-workout-calendar"].firstMatch
+        let calendar = app.descendants(matching: .any)["qa-widget-renderer"].firstMatch
         XCTAssertTrue(calendar.exists)
         let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
         XCTAssertEqual(days.count, 7, "A read-only preview must still expose each rendered date for geometry verification")
@@ -153,7 +153,7 @@ final class PhaseTwoUITests: XCTestCase {
             repeat {
                 let before = title.label
                 if before.contains("Workout Calendar") && !before.hasSuffix("small") {
-                    let calendar = app.descendants(matching: .any)["home-widget-workout-calendar"].firstMatch
+                    let calendar = app.descendants(matching: .any)["qa-widget-renderer"].firstMatch
                     let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
                     XCTAssertTrue(calendar.exists)
                     XCTAssertGreaterThan(days.count, 0)

@@ -82,13 +82,75 @@ jobs:
           name: daily-home-qa-${{ matrix.simulator.slug }}-focused
           path: |
             native-ios/QA/artifacts/review-bundles/summary/**
-            native-ios/QA/artifacts/review-bundles/flows/**
           if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload focused flow evidence 1
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-1
+          path: native-ios/QA/artifacts/review-bundles/flows-1/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload focused flow evidence 2
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-2
+          path: native-ios/QA/artifacts/review-bundles/flows-2/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload focused flow evidence 3
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-3
+          path: native-ios/QA/artifacts/review-bundles/flows-3/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload focused flow evidence 4
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-4
+          path: native-ios/QA/artifacts/review-bundles/flows-4/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload focused flow evidence 5
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-5
+          path: native-ios/QA/artifacts/review-bundles/flows-5/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload focused flow evidence 6
+        if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-focused-flows-6
+          path: native-ios/QA/artifacts/review-bundles/flows-6/**
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Run complete unit suite
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
-        run: ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
+        run: |
+          # A fresh CI-only simulator isolates unit-host injection from earlier UI sessions.
+          UNIT_ID="$(python3 - '${{ matrix.simulator.name }}' <<'PYDEVICE'
+          import json, subprocess, sys
+          devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
+          runtime, device = next((runtime, d) for runtime, entries in devices.items() for d in entries if d['name'] == sys.argv[1] and d.get('isAvailable'))
+          print(subprocess.check_output(['xcrun', 'simctl', 'create', 'Logbook QA Units', device['deviceTypeIdentifier'], runtime], text=True).strip())
+          PYDEVICE
+          )"
+          LOGBOOK_TEST_SIMULATOR_ID="$UNIT_ID" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
 
       - name: Package complete unit evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
@@ -156,11 +218,56 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload flows evidence
+      - name: Upload flow evidence 1
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-home-qa-${{ matrix.simulator.slug }}-flows
-          path: native-ios/QA/artifacts/review-bundles/flows/**
-          if-no-files-found: warn
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-1
+          path: native-ios/QA/artifacts/review-bundles/flows-1/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload flow evidence 2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-2
+          path: native-ios/QA/artifacts/review-bundles/flows-2/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload flow evidence 3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-3
+          path: native-ios/QA/artifacts/review-bundles/flows-3/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload flow evidence 4
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-4
+          path: native-ios/QA/artifacts/review-bundles/flows-4/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload flow evidence 5
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-5
+          path: native-ios/QA/artifacts/review-bundles/flows-5/**
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload flow evidence 6
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-home-qa-${{ matrix.simulator.slug }}-flows-6
+          path: native-ios/QA/artifacts/review-bundles/flows-6/**
+          if-no-files-found: ignore
           retention-days: 30

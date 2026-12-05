@@ -266,6 +266,8 @@ private struct HomePageGrid: View {
         return ZStack(alignment: .topTrailing) {
             widgetContent(for: widget, width: width, height: height)
             if editing {
+                Rectangle().fill(.clear).contentShape(Rectangle())
+                    .draggable("\(widget.id.uuidString):\(page.id.uuidString)")
                 Button { remove(widget.id) } label: {
                     Image(systemName: "minus")
                         .font(.system(size: 11, weight: .bold))
@@ -279,8 +281,24 @@ private struct HomePageGrid: View {
             }
         }
         .frame(width: width, height: height)
+        .overlay(alignment: .bottomTrailing) {
+            if editing {
+                Menu {
+                    ForEach(WidgetSize.allCases) { size in
+                        Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .frame(width: 32, height: 32)
+                        .background(.regularMaterial, in: Circle())
+                }
+                .accessibilityLabel("Resize \(widget.variant ?? widget.kind.title) widget")
+                .accessibilityIdentifier("resize-home-widget-\(widget.kind.rawValue)")
+                .padding(7)
+            }
+        }
         .contentShape(Rectangle())
-        .modifier(HomeWidgetDrag(enabled: editing, payload: "\(widget.id.uuidString):\(page.id.uuidString)"))
         .dropDestination(for: String.self) { items, _ in
             guard editing, let raw = items.first else { return false }
             let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
@@ -306,14 +324,6 @@ private struct HomePageGrid: View {
 
     private func widgetContent(for widget: HomeWidget, width: CGFloat, height: CGFloat) -> some View {
         SharedHomeWidgetView(widget: widget, width: width, height: height, editing: editing, open: open, openCheckIn: openCheckIn, openFoodFocus: openFoodFocus, startWorkout: startWorkout)
-    }
-}
-
-private struct HomeWidgetDrag: ViewModifier {
-    let enabled: Bool
-    let payload: String
-    @ViewBuilder func body(content: Content) -> some View {
-        if enabled { content.draggable(payload) } else { content }
     }
 }
 

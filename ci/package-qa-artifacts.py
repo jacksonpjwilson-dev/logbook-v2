@@ -4,6 +4,7 @@
 Keep every screenshot, manifest, diagnostic and failed-test recording. Omit only
 passed-test recordings, whose individual screenshots remain in the inventory.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import shutil
 import sys
 
 
-def package(root, latest=False):
+def package(root, latest=False, bundle_limit=400 * 1024 * 1024):
     destination = root / "review-bundles"
     if destination.exists():
         shutil.rmtree(destination)  # This script owns only its generated output.
@@ -66,6 +67,43 @@ def package(root, latest=False):
                         group = "themes-empty" if "-empty-" in title else "themes-populated"
                 relative = retain(source, group, Path(run.name) / name)
                 inventory["retained"].append({"test": identifier, "name": title, "group": group, "file": relative, "bytes": source.stat().st_size})
+    # Keep all failure evidence, splitting raw bytes losslessly when a recording
+    # or a whole flow bundle exceeds the connector's download budget.
+    limit = bundle_limit
+    bucket, used = 1, 0
+    for item in inventory["retained"]:
+        if item["group"] != "flows":
+            continue
+        source = destination / "flows" / item["file"]
+        size = source.stat().st_size
+        pieces = []
+        digest = hashlib.sha256()
+        with source.open("rb") as stream:
+            part = 0
+            while True:
+                data = stream.read(limit)
+                if not data:
+                    break
+                digest.update(data)
+                if used + len(data) > limit:
+                    bucket, used = bucket + 1, 0
+                if bucket > 6:
+                    raise ValueError("Flow evidence needs more than six lossless upload bundles")
+                group = f"flows-{bucket}"
+                relative = item["file"] + (f".part-{part:03d}" if size > limit else "")
+                target = destination / group / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                pieces.append({"group": group, "file": relative, "bytes": len(data)})
+                used += len(data)
+                part += 1
+        item["chunks"] = pieces
+        item["sha256"] = digest.hexdigest()
+        # Only remove this script's generated hard link, never the raw attachment.
+        source.unlink()
+    if (destination / "flows").exists():
+        shutil.rmtree(destination / "flows")
+    inventory["flow_reassembly"] = "Concatenate each retained item's chunks in listed order; verify bytes and sha256. Original exported filenames and manifests remain unchanged."
     for source in sorted(root.glob("runner-device-*/device.json")) + sorted(root.glob("device-unavailable-*/README.md")):
         retain(source, "summary", Path(source.parent.name) / source.name)
     report = root.parent / "REPORT.md"

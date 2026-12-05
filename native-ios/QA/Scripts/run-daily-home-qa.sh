@@ -24,7 +24,7 @@ fi
 cd "$ROOT"
 ./native-ios/generate-project.sh
 
-SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; name=sys.argv[1]; d=json.load(sys.stdin); matches=[x["udid"] for group in d["devices"].values() for x in group if x.get("name")==name and x.get("isAvailable")]; print(matches[0] if matches else "")' "$DEVICE_NAME")"
+SIMULATOR_ID="${LOGBOOK_TEST_SIMULATOR_ID:-$(xcrun simctl list devices available -j | python3 -c 'import json,sys; name=sys.argv[1]; d=json.load(sys.stdin); matches=[x["udid"] for group in d["devices"].values() for x in group if x.get("name")==name and x.get("isAvailable")]; print(matches[0] if matches else "")' "$DEVICE_NAME")}"
 if [ -z "$SIMULATOR_ID" ]; then
   echo "No available simulator named '$DEVICE_NAME'. Choose one from Xcode's Devices and Simulators window." >&2
   exit 2

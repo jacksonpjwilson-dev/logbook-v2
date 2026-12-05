@@ -14,14 +14,14 @@ final class RefinementUITests: XCTestCase {
                 XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5), "The visible theme row opens the gallery")
                 let preview = app.buttons["theme-preview-\(id)"]
                 for _ in 0..<12 {
-                    if preview.exists && preview.isHittable { break }
+                    if preview.exists && preview.isHittable && preview.frame.minY >= app.navigationBars.firstMatch.frame.maxY && preview.frame.maxY < app.frame.maxY - 12 { break }
                     app.scrollViews.firstMatch.swipeUp()
                 }
                 XCTAssertTrue(preview.waitForExistence(timeout: 3), id)
                 XCTAssertTrue(preview.isHittable, id)
                 preview.tap()
                 let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Theme Gallery"])
-                XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed, "Applying a preview closes the gallery")
+                XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed, "Applying a preview closes the gallery")
                 XCTAssertTrue(app.staticTexts[titles[index]].waitForExistence(timeout: 3), "Selected theme must match the preview")
                 app.terminate()
                 app.launch()

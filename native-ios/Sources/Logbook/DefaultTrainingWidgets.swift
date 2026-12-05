@@ -219,7 +219,11 @@ struct DefaultTrainingWidgetView: View {
         let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
         return VStack(spacing: 5) {
             HStack {
-                Label(month.formatted(.dateTime.month(.wide).year()), systemImage: "calendar").font(.system(size: 12, weight: .semibold)).accessibilityIdentifier("training-calendar-month-label")
+                Label(month.formatted(.dateTime.month(.wide).year()), systemImage: "calendar")
+                    .font(.system(size: 12, weight: .semibold))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(month.formatted(.dateTime.month(.wide).year()))
+                    .accessibilityIdentifier("training-calendar-month-label")
                 Spacer(minLength: 0)
                 Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left").frame(width: 32, height: 24) }.accessibilityLabel("Previous workout month").accessibilityIdentifier("training-calendar-previous")
                 Button { monthOffset += 1 } label: { Image(systemName: "chevron.right").frame(width: 32, height: 24) }.accessibilityLabel("Next workout month").accessibilityIdentifier("training-calendar-next")

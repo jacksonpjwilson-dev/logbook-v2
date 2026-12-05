@@ -469,6 +469,7 @@ final class DailyHomeUITests: XCTestCase {
         let app = launchApp()
         app.buttons["Training tab"].tap()
         let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
         XCTAssertTrue(app.buttons["workout-template-start"].waitForExistence(timeout: 5))
@@ -531,6 +532,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(waitForHittability(of: trainingTab))
         trainingTab.tap()
         let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
         XCTAssertTrue(app.buttons["workout-template-start"].waitForExistence(timeout: 5))
@@ -756,6 +758,7 @@ final class DailyHomeUITests: XCTestCase {
         let app = launchApp(progressionHistory: true)
         app.buttons["Training tab"].tap()
         let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
         app.buttons["workout-template-start"].tap()
@@ -1067,7 +1070,12 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(recentSearch.waitForExistence(timeout: 5))
         recentSearch.tap(); recentSearch.typeText("no-such-saved-food")
         XCTAssertFalse(app.buttons["food-search-result-qa-breakfast"].exists, "Recent Foods applies the local search query")
-        replaceText(in: recentSearch, with: "QA breakfast")
+        recentSearch.tap()
+        let clearRecentSearch = recentSearch.buttons["Clear text"]
+        XCTAssertTrue(clearRecentSearch.waitForExistence(timeout: 3))
+        clearRecentSearch.tap()
+        recentSearch.typeText("QA breakfast")
+        XCTAssertEqual(recentSearch.value as? String, "QA breakfast", "Replace the full query rather than inserting at a restored cursor position")
         dismissKeyboard(in: app)
         XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5), "Matching logged foods return when the query changes")
         attachScreenshot(of: app, named: "Food-Recipe-Hydration-Targets-Candidate")
@@ -1109,8 +1117,9 @@ final class DailyHomeUITests: XCTestCase {
         addMeal.tap()
         let copyMeal = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Meal 4")).firstMatch
         scrollToElement(copyMeal, in: app)
-        copyMeal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        copyMeal.tap()
         let addToMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "add-to-meal-")).firstMatch
+        scrollToElement(addToMeal, in: app)
         XCTAssertTrue(addToMeal.waitForExistence(timeout: 5))
         let mealAddIdentifier = addToMeal.identifier
         addToMeal.tap()
@@ -1149,6 +1158,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(addToDestinationMeal.waitForExistence(timeout: 5), "The same expanded meal remains available after changing the log date")
         addToDestinationMeal.tap()
         logFixtureFoodIntoOpenMeal()
+        scrollToElement(app.staticTexts["food-calories-total"], in: app, towardTop: true)
         XCTAssertEqual(app.staticTexts["food-calories-total"].label, "900", "The destination has an unrelated Meal 1 entry and a matching Meal 4 entry")
         let copy = app.buttons["food-copy-meals"]
         scrollToElement(copy, in: app)
@@ -1243,10 +1253,12 @@ final class DailyHomeUITests: XCTestCase {
         // List virtualization can replace its accessibility element while a
         // workflow is running.
         let pinnedFooter = app.buttons["finish-workout"]
-        for _ in 0..<maxSwipes {
+        for attempt in 0..<maxSwipes {
             if element.exists {
                 let aboveFooter = !pinnedFooter.exists || element.frame.maxY < pinnedFooter.frame.minY - 8
-                if element.isHittable && aboveFooter { return }
+                let visibleTop = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
+                let insideViewport = element.frame.minY >= visibleTop && element.frame.maxY <= app.frame.maxY - 12
+                if element.isHittable && aboveFooter && insideViewport { return }
             }
             let lists = app.collectionViews
             let list = lists.element(boundBy: max(0, lists.count - 1))
@@ -1255,7 +1267,11 @@ final class DailyHomeUITests: XCTestCase {
             if lists.count > 0 && list.exists {
                 // Normal search advances down the list by moving its content up.
                 // The explicit towardTop mode reverses direction to scan earlier rows.
-                if towardTop { list.swipeDown() } else { list.swipeUp() }
+                let searchUp = attempt < maxSwipes / 2 ? towardTop : !towardTop
+                let scrollDown = element.exists ? element.frame.midY < list.frame.midY : searchUp
+                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollDown ? 0.35 : 0.70))
+                let finish = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollDown ? 0.70 : 0.35))
+                start.press(forDuration: 0.05, thenDragTo: finish)
             } else {
                 if towardTop { app.swipeDown() } else { app.swipeUp() }
             }
