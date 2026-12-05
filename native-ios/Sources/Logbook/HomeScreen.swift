@@ -265,6 +265,7 @@ private struct HomePageGrid: View {
 
         return ZStack(alignment: .topTrailing) {
             widgetContent(for: widget, width: width, height: height)
+                .rotationEffect(.degrees(rotation))
             if editing {
                 Rectangle().fill(.clear).contentShape(Rectangle())
                     .draggable("\(widget.id.uuidString):\(page.id.uuidString)")
@@ -287,6 +288,11 @@ private struct HomePageGrid: View {
                     ForEach(WidgetSize.allCases) { size in
                         Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) }
                     }
+                    ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
+                        Button("Move to \(destination.name)") {
+                            _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: destination.id, row: 0, column: 0)
+                        }
+                    }
                 } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 11, weight: .bold))
@@ -305,18 +311,7 @@ private struct HomePageGrid: View {
             guard ids.count == 2 else { return false }
             return store.moveHomeWidget(ids[0], fromPageID: ids[1], toPageID: page.id, row: widget.row, column: widget.column)
         }
-        .contextMenu {
-            if editing {
-                ForEach(WidgetSize.allCases) { size in Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) } }
-                ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
-                    Button("Move to \(destination.name)") {
-                        _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: destination.id, row: 0, column: 0)
-                    }
-                }
-            }
-        }
         .position(x: originX + width / 2, y: originY + height / 2)
-        .rotationEffect(.degrees(rotation))
         .transaction { transaction in
             if !editing { transaction.animation = nil }
         }

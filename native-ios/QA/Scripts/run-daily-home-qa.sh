@@ -30,7 +30,17 @@ if [ -z "$SIMULATOR_ID" ]; then
   exit 2
 fi
 xcrun simctl boot "$SIMULATOR_ID" >/dev/null 2>&1 || true
-xcrun simctl bootstatus "$SIMULATOR_ID" -b
+if ! python3 - "$SIMULATOR_ID" <<'PYBOOT'
+import subprocess, sys
+try:
+    subprocess.run(['xcrun', 'simctl', 'bootstatus', sys.argv[1], '-b'], timeout=240, check=True)
+except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+    sys.exit(2)
+PYBOOT
+then
+  echo "Simulator startup blocked before XCTest; no tests executed." | tee "$LOG"
+  exit 2
+fi
 xcrun simctl status_bar "$SIMULATOR_ID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 
 # A UI run can leave the QA app alive. Unit-host injection must start a fresh
@@ -38,6 +48,10 @@ xcrun simctl status_bar "$SIMULATOR_ID" override --time "9:41" --dataNetwork wif
 xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook >/dev/null 2>&1 || true
 xcrun simctl terminate "$SIMULATOR_ID" com.example.logbook.uitests.xctrunner >/dev/null 2>&1 || true
 
+DERIVED_ARGUMENTS=()
+if [ -n "${LOGBOOK_TEST_DERIVED_DATA_PATH:-}" ]; then
+  DERIVED_ARGUMENTS=(-derivedDataPath "$LOGBOOK_TEST_DERIVED_DATA_PATH")
+fi
 set +e
 xcodebuild \
   -project "$ROOT/native-ios/Logbook.xcodeproj" \
@@ -45,7 +59,7 @@ xcodebuild \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
   -parallel-testing-enabled NO \
   -resultBundlePath "$RESULT" \
-  CODE_SIGNING_ALLOWED=NO "$@" test 2>&1 | tee "$LOG"
+  CODE_SIGNING_ALLOWED=NO "${DERIVED_ARGUMENTS[@]}" "$@" test 2>&1 | tee "$LOG"
 TEST_EXIT=${PIPESTATUS[0]}
 set -e
 

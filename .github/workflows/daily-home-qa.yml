@@ -150,7 +150,8 @@ jobs:
           print(subprocess.check_output(['xcrun', 'simctl', 'create', 'Logbook QA Units', device['deviceTypeIdentifier'], runtime], text=True).strip())
           PYDEVICE
           )"
-          LOGBOOK_TEST_SIMULATOR_ID="$UNIT_ID" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
+          trap 'xcrun simctl shutdown "$UNIT_ID" >/dev/null 2>&1 || true' EXIT
+          LOGBOOK_TEST_SIMULATOR_ID="$UNIT_ID" LOGBOOK_TEST_DERIVED_DATA_PATH="$RUNNER_TEMP/LogbookUnitDerivedData" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
 
       - name: Package complete unit evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}

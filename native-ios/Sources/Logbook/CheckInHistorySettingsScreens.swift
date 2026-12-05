@@ -266,6 +266,7 @@ struct CheckInScreen: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 loadWeightForSelectedDate()
                 if let initialSleepID, let record = store.state.checkins.sleep.first(where: { $0.id == initialSleepID && $0.deletedAt == nil }) {
@@ -396,6 +397,7 @@ struct CheckInScreen: View {
 
     private func saveWeight() {
         guard let value = Double(weight), value.isFinite, value > 0 else { return }
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         if weightForDate != nil { showWeightReplace = true }
         else if store.addWeight(value, unit: unit, date: selectedDate) { weight = ""; showWeightSaved = true }
     }

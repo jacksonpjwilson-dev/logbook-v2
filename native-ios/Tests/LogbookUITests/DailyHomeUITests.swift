@@ -120,6 +120,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "The Home hydration action persists to today's water log")
         tapBack(in: app)
         app.buttons["Food page"].tap()
@@ -962,11 +963,13 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "Food Home quick logging routes into the persisted hydration history")
 
         let waterQuickAdd = app.buttons["water-quick-500"]
         XCTAssertTrue(waterQuickAdd.waitForExistence(timeout: 5))
         waterQuickAdd.tap()
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("750 mL"))
         let customWater = app.buttons["water-custom-entry"]
         XCTAssertTrue(customWater.waitForExistence(timeout: 5))
@@ -976,6 +979,7 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: customAmount, with: "375")
         dismissKeyboard(in: app)
         app.navigationBars["Add water"].buttons["Save"].tap()
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("1125 mL"), "Custom hydration is added to the persisted daily total")
         let waterGoalEdit = app.buttons["water-goal-edit"]
         scrollToElement(waterGoalEdit, in: app)
@@ -987,6 +991,7 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: waterGoalAmount, with: "2300")
         dismissKeyboard(in: app)
         app.navigationBars["Water goal"].buttons["Save"].tap()
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("of 2300 mL"))
 
         let createRecipe = app.buttons["food-create-recipe"]
@@ -1164,12 +1169,14 @@ final class DailyHomeUITests: XCTestCase {
         scrollToElement(copy, in: app)
         copy.tap()
         XCTAssertTrue(app.navigationBars["Copy meals"].waitForExistence(timeout: 5))
+        scrollToElement(app.buttons["copy-food-add"], in: app)
         app.buttons["copy-food-add"].tap()
         app.swipeUp()
         let copyStatus = app.staticTexts["copy-food-status"]
         XCTAssertTrue(copyStatus.waitForExistence(timeout: 5))
         XCTAssertTrue(copyStatus.label.contains("Copied 1 food entries"))
         XCTAssertEqual(copyStatus.label, "Copied 1 food entries to \(today).")
+        scrollToElement(app.buttons["copy-food-replace"], in: app)
         app.buttons["copy-food-replace"].tap()
         XCTAssertEqual(app.staticTexts["copy-food-status"].label, "Copied 1 food entries to \(today).")
         attachScreenshot(of: app, named: "Food-Copy-Add-Replace-Candidate")
@@ -1192,10 +1199,12 @@ final class DailyHomeUITests: XCTestCase {
         dismissKeyboard(in: app)
         app.navigationBars["Add water"].buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Custom hydration amount is persisted to the selected log date")
         let quickAdd = app.buttons["water-quick-500"]
         scrollToElement(quickAdd, in: app)
         quickAdd.tap()
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("875 mL"))
         let waterEntry = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "water-history-")).firstMatch
         scrollToElement(waterEntry, in: app)
@@ -1204,6 +1213,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit water"].waitForExistence(timeout: 5))
         app.buttons["Delete water entry"].tap()
         XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Deleting a history entry removes only the selected amount")
 
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
