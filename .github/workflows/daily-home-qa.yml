@@ -69,7 +69,9 @@ jobs:
             -only-testing:LogbookUITests/DailyHomeUITests/testFoodCopyAddAndReplaceUsesSelectedDateAndMatchingMeal \
             -only-testing:LogbookUITests/DailyHomeUITests/testFoodManualEntryOptionsHistoryCorrectionAndRecovery \
             -only-testing:LogbookUITests/DailyHomeUITests/testFoodTargetsHydrationFavoritesRecentsAndRecipeWorkflow \
-            -only-testing:LogbookUITests/DailyHomeUITests/testProgressHomeMetricsAndNumberedActivityDayNavigation
+            -only-testing:LogbookUITests/DailyHomeUITests/testProgressHomeMetricsAndNumberedActivityDayNavigation \
+            -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
+            -only-testing:LogbookUITests/RefinementUITests/testThemeGalleryCanSelectOffscreenAndEarlierThemes
 
       - name: Package focused evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
@@ -151,7 +153,17 @@ jobs:
           PYDEVICE
           )"
           trap 'xcrun simctl shutdown "$UNIT_ID" >/dev/null 2>&1 || true' EXIT
+          set +e
           LOGBOOK_TEST_SIMULATOR_ID="$UNIT_ID" LOGBOOK_TEST_DERIVED_DATA_PATH="$RUNNER_TEMP/LogbookUnitDerivedData" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
+          UNIT_STATUS=$?
+          set -e
+          if [ "$UNIT_STATUS" = 2 ]; then
+            echo "Fresh unit simulator was blocked before XCTest. Retrying all unit cases on the existing CI device with fresh build products."
+            xcrun simctl shutdown "$UNIT_ID" >/dev/null 2>&1 || true
+            LOGBOOK_TEST_DERIVED_DATA_PATH="$RUNNER_TEMP/LogbookUnitDerivedData" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
+          else
+            exit "$UNIT_STATUS"
+          fi
 
       - name: Package complete unit evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}

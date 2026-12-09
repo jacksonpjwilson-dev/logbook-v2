@@ -1554,8 +1554,10 @@ final class DailyHomeUITests: XCTestCase {
         if strengthHistory { app.launchArguments.append("--qa-strength-history") }
         app.launchArguments.append("--qa-storage-id=\(UUID().uuidString)")
         app.launchArguments.append("--qa-theme=\(themeID ?? "default")")
+        if app.state != .notRunning { app.terminate() }
         app.launch()
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 20))
+        XCTAssertTrue(waitForHittability(of: app.buttons["home-widget-kcal"]), "An isolated QA launch must show the dashboard in front of any setup sheet")
         return app
     }
 

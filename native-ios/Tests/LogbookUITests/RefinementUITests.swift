@@ -12,16 +12,7 @@ final class RefinementUITests: XCTestCase {
                 app.buttons["Settings tab"].tap()
                 app.buttons["settings-theme"].tap()
                 XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5), "The visible theme row opens the gallery")
-                let preview = app.buttons["theme-preview-\(id)"]
-                for _ in 0..<12 {
-                    if preview.exists && preview.isHittable && preview.frame.minY >= app.navigationBars.firstMatch.frame.maxY && preview.frame.maxY < app.frame.maxY - 12 { break }
-                    app.scrollViews.firstMatch.swipeUp()
-                }
-                XCTAssertTrue(preview.waitForExistence(timeout: 3), id)
-                XCTAssertTrue(preview.isHittable, id)
-                preview.tap()
-                let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Theme Gallery"])
-                XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed, "Applying a preview closes the gallery")
+                applyTheme(id, in: app)
                 XCTAssertTrue(app.staticTexts[titles[index]].waitForExistence(timeout: 3), "Selected theme must match the preview")
                 app.terminate()
                 app.launch()
@@ -77,11 +68,47 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 12), "Playback completion or its timeout must reveal Home")
     }
 
+    func testThemeGalleryCanSelectOffscreenAndEarlierThemes() throws {
+        let app = launch(empty: false)
+        XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+        for (id, title) in [("premium-glass", "Premium Glass"), ("teal-coral", "Teal & Coral"), ("ocean-breeze", "Ocean Breeze")] {
+            app.buttons["Settings tab"].tap()
+            app.buttons["settings-theme"].tap()
+            XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5))
+            applyTheme(id, in: app)
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+            app.navigationBars["Settings"].buttons.firstMatch.tap()
+        }
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+        app.buttons["Settings tab"].tap()
+        XCTAssertTrue(app.staticTexts["Ocean Breeze"].waitForExistence(timeout: 5), "The selected offscreen theme survives relaunch")
+    }
+
+    private func applyTheme(_ id: String, in app: XCUIApplication) {
+        let preview = app.buttons["theme-preview-\(id)"]
+        for _ in 0..<20 {
+            if preview.exists && preview.isHittable && preview.frame.minY >= app.navigationBars.firstMatch.frame.maxY && preview.frame.maxY < app.frame.maxY - 12 { break }
+            let aboveHeader = preview.exists && preview.frame.height > 0
+                && preview.frame.minY < app.navigationBars.firstMatch.frame.maxY
+            if aboveHeader { app.scrollViews.firstMatch.swipeDown() }
+            else { app.scrollViews.firstMatch.swipeUp() }
+        }
+        XCTAssertTrue(preview.waitForExistence(timeout: 3), id)
+        XCTAssertTrue(preview.isHittable, id)
+        XCTAssertGreaterThanOrEqual(preview.frame.minY, app.navigationBars.firstMatch.frame.maxY, id)
+        XCTAssertLessThan(preview.frame.maxY, app.frame.maxY - 12, id)
+        preview.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Theme Gallery"])
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed, "Applying a preview closes the gallery")
+    }
+
     private func launch(empty: Bool, setup: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)"]
         if empty { app.launchArguments.append("--qa-empty-home") }
         if setup { app.launchArguments.append("--qa-show-setup") }
+        if app.state != .notRunning { app.terminate() }
         app.launch()
         return app
     }

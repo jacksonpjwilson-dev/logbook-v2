@@ -65,7 +65,15 @@ final class PhaseTwoUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed, "Dragging onto an occupied cell must reflow without dropping a widget")
         app.buttons["resize-home-widget-streak"].tap()
         XCTAssertTrue(app.buttons["Medium"].waitForExistence(timeout: 4))
-        app.buttons["Medium"].tap()
+        let medium = app.buttons["Medium"].firstMatch
+        let visibleMenuItem = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard medium.exists else { return false }
+            let frame = medium.frame
+            return frame.width > 0 && frame.height > 0 && frame.midX.isFinite && frame.midY.isFinite
+                && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [visibleMenuItem], timeout: 10), .completed, "The native resize option must have a real visible frame")
+        medium.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in habits.frame.width > checkIn.frame.width * 1.8 }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed, "Resize uses the available cells and preserves the neighbouring widget")
         XCTAssertTrue(app.buttons["home-widget-water"].exists)
@@ -197,6 +205,7 @@ final class PhaseTwoUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-training-split-eight", "--qa-storage-id=\(UUID().uuidString)"]
+        if app.state != .notRunning { app.terminate() }
         app.launch()
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
         return app
