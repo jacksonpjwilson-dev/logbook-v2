@@ -71,6 +71,7 @@ jobs:
             -only-testing:LogbookUITests/DailyHomeUITests/testFoodTargetsHydrationFavoritesRecentsAndRecipeWorkflow \
             -only-testing:LogbookUITests/DailyHomeUITests/testProgressHomeMetricsAndNumberedActivityDayNavigation \
             -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
+            -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \
             -only-testing:LogbookUITests/RefinementUITests/testThemeGalleryCanSelectOffscreenAndEarlierThemes
 
       - name: Package focused evidence

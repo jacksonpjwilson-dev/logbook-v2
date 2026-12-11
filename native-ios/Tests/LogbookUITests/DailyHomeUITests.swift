@@ -1242,20 +1242,23 @@ final class DailyHomeUITests: XCTestCase {
     }
 
     private func tapBack(in app: XCUIApplication, expectingTitle: String? = nil) {
-        let backButton = app.navigationBars.buttons.element(boundBy: 0)
+        let currentBar = app.navigationBars.firstMatch
+        let currentTitle = currentBar.identifier
+        let backButton = currentBar.buttons.element(boundBy: 0)
         XCTAssertTrue(backButton.waitForExistence(timeout: 5), "The current screen has a back button")
-        backButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: backButton)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, "Back is ready after the preceding list or navigation update")
+        backButton.tap()
 
-        guard let expectingTitle else { return }
-        let expectedNavigationBar = app.navigationBars[expectingTitle]
-        if expectedNavigationBar.waitForExistence(timeout: 2) { return }
-
-        // A list swipe can leave the accessibility back control visible while
-        // its tap is ignored. Use the native edge-pop gesture as a fallback.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.4))
-        let finish = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4))
-        start.press(forDuration: 0.05, thenDragTo: finish)
-        XCTAssertTrue(expectedNavigationBar.waitForExistence(timeout: 5), "Back navigation returns to \(expectingTitle)")
+        // Underlying Home controls can exist before the pop transition ends.
+        // Confirm departure even when the caller does not supply a title.
+        let departed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !app.navigationBars[currentTitle].exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [departed], timeout: 10), .completed, "Back leaves \(currentTitle) before the next interaction")
+        if let expectingTitle {
+            XCTAssertTrue(app.navigationBars[expectingTitle].waitForExistence(timeout: 5), "Back navigation returns to \(expectingTitle)")
+        }
     }
 
     private func scrollToElement(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, maxSwipes: Int = 20) {
