@@ -194,6 +194,7 @@ private struct HomePageGrid: View {
     let startWorkout: (WorkoutTemplate) -> Void
     let remove: (UUID) -> Void
     @State private var wigglePhase = false
+    @State private var resizingWidgetID: UUID?
 
     private let gap: CGFloat = 9
 
@@ -201,8 +202,8 @@ private struct HomePageGrid: View {
         GeometryReader { proxy in
             gridBody(size: proxy.size)
         }
-        .task(id: editing) {
-            guard editing else {
+        .task(id: editing && resizingWidgetID == nil) {
+            guard editing, resizingWidgetID == nil else {
                 wigglePhase = false
                 return
             }
@@ -284,16 +285,7 @@ private struct HomePageGrid: View {
         .frame(width: width, height: height)
         .overlay(alignment: .bottomTrailing) {
             if editing {
-                Menu {
-                    ForEach(WidgetSize.allCases) { size in
-                        Button(size.title) { store.resizeHomeWidget(widget.id, pageID: page.id, size: size) }
-                    }
-                    ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
-                        Button("Move to \(destination.name)") {
-                            _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: destination.id, row: 0, column: 0)
-                        }
-                    }
-                } label: {
+                Button { resizingWidgetID = widget.id } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 11, weight: .bold))
                         .frame(width: 32, height: 32)
@@ -301,6 +293,32 @@ private struct HomePageGrid: View {
                 }
                 .accessibilityLabel("Resize \(widget.variant ?? widget.kind.title) widget")
                 .accessibilityIdentifier("resize-home-widget-\(widget.kind.rawValue)")
+                .popover(isPresented: Binding(
+                    get: { resizingWidgetID == widget.id },
+                    set: { if !$0 { resizingWidgetID = nil } }
+                )) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(WidgetSize.allCases) { size in
+                            Button(size.title) {
+                                resizingWidgetID = nil
+                                store.resizeHomeWidget(widget.id, pageID: page.id, size: size)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        Divider()
+                        ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
+                            Button("Move to \(destination.name)") {
+                                resizingWidgetID = nil
+                                _ = store.moveHomeWidget(widget.id, fromPageID: page.id, toPageID: destination.id, row: 0, column: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(16)
+                    .frame(width: 250)
+                    .presentationCompactAdaptation(.popover)
+                }
                 .padding(7)
             }
         }

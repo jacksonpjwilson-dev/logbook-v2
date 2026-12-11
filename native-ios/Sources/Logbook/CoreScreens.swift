@@ -98,7 +98,10 @@ struct TrainingScreen: View {
                                 Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").font(.subheadline).foregroundStyle(.secondary)
                                 if !editMode.isEditing && !template.exercises.isEmpty { Text(Array(Set(template.exercises.map(\.muscle))).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
                             }
-                        }.padding(.vertical, 6)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("training-template-\(template.id.uuidString)")
                     .logbookCardRow(store.state.home.theme.palette)

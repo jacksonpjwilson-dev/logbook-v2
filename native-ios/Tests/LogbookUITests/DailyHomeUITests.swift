@@ -1556,6 +1556,15 @@ final class DailyHomeUITests: XCTestCase {
         app.launchArguments.append("--qa-theme=\(themeID ?? "default")")
         if app.state != .notRunning { app.terminate() }
         app.launch()
+        let qaDate = app.staticTexts["WEDNESDAY, NOVEMBER 4"]
+        // A simulator can retain the unit-injected host at the UI-suite
+        // boundary. Restart only before the scenario if launch arguments were
+        // not applied; never retry an assertion or an in-progress workflow.
+        if !qaDate.waitForExistence(timeout: 10) {
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(qaDate.waitForExistence(timeout: 10), "The UI host must use its isolated QA launch arguments")
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 20))
         XCTAssertTrue(waitForHittability(of: app.buttons["home-widget-kcal"]), "An isolated QA launch must show the dashboard in front of any setup sheet")
         return app

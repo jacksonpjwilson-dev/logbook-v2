@@ -91,8 +91,12 @@ final class RefinementUITests: XCTestCase {
             if preview.exists && preview.isHittable && preview.frame.minY >= app.navigationBars.firstMatch.frame.maxY && preview.frame.maxY < app.frame.maxY - 12 { break }
             let aboveHeader = preview.exists && preview.frame.height > 0
                 && preview.frame.minY < app.navigationBars.firstMatch.frame.maxY
-            if aboveHeader { app.scrollViews.firstMatch.swipeDown() }
-            else { app.scrollViews.firstMatch.swipeUp() }
+            let scroll = app.scrollViews.firstMatch
+            // Short drags avoid bouncing a partly visible card past the opposite
+            // edge on compact screens. Keep the whole-card visibility assertion.
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: aboveHeader ? 0.35 : 0.65))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: aboveHeader ? 0.65 : 0.35))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
         XCTAssertTrue(preview.waitForExistence(timeout: 3), id)
         XCTAssertTrue(preview.isHittable, id)

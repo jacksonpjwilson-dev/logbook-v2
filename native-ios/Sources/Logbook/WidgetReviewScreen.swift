@@ -33,9 +33,13 @@ struct WidgetReviewScreen: View {
                     .accessibilityElement(children: .contain).accessibilityIdentifier("qa-widget-renderer")
                 Spacer(minLength: 0)
                 HStack {
-                    Button("Previous") { index = max(0, index - 1) }.disabled(index == 0)
+                    Button { index = max(0, index - 1) } label: {
+                        Text("Previous").frame(minHeight: 44).contentShape(Rectangle())
+                    }.disabled(index == 0)
                     Spacer()
-                    Button("Next preview") { index = min(total - 1, index + 1) }
+                    Button { index = min(total - 1, index + 1) } label: {
+                        Text("Next preview").frame(minHeight: 44).contentShape(Rectangle())
+                    }
                         .disabled(index == total - 1).accessibilityIdentifier("qa-widget-next")
                 }.buttonStyle(.bordered).padding(.bottom, 8)
             }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity)
