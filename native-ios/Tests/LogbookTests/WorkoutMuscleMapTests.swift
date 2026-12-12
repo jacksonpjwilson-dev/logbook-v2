@@ -63,5 +63,6 @@ final class WorkoutMuscleMapTests: XCTestCase {
         XCTAssertEqual(path.boundingRect, CGRect(x: 11, y: 22, width: 3, height: 4))
         XCTAssertFalse(AnatomyPath.decode("M0 0C0 1 1 1 1 0s1 -1 1 0z").isEmpty)
         XCTAssertTrue(AnatomyPath.decode("M0").isEmpty)
+        XCTAssertTrue(AnatomyPath.decode("M0 0Q1 2 3 4").isEmpty, "Unsupported vector commands fail closed")
     }
 }

@@ -63,6 +63,7 @@ final class PhaseThreeUITests: XCTestCase {
         for _ in 0..<4 { if newPage.isHittable { break }; app.swipeDown() }
         XCTAssertTrue(newPage.isHittable)
         newPage.tap(); newPage.typeText("QA Temporary Page")
+        XCTAssertEqual(newPage.value as? String, "QA Temporary Page")
         app.buttons["Add"].tap()
         let remove = app.buttons["Remove QA Temporary Page page"]
         for _ in 0..<4 { if remove.isHittable { break }; app.swipeUp() }
@@ -83,17 +84,25 @@ final class PhaseThreeUITests: XCTestCase {
                 XCTAssertTrue(date.waitForExistence(timeout: 8))
                 XCTAssertGreaterThanOrEqual(date.frame.minY, app.navigationBars["Sleep & Check-ins"].frame.maxY, "The date must remain below the safe navigation header")
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Sleep")
-                app.navigationBars["Sleep & Check-ins"].buttons.firstMatch.tap()
+                back(from: "Sleep & Check-ins", in: app)
                 XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 8)); app.buttons["Food tab"].tap()
                 XCTAssertTrue(app.staticTexts["food-calories-total"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Food")
-                app.navigationBars["Food"].buttons.firstMatch.tap()
+                back(from: "Food", in: app)
                 XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 8)); app.buttons["History tab"].tap()
                 XCTAssertTrue(app.buttons["history-category-sleep"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-History")
                 app.terminate()
             }
         }
+    }
+
+    private func back(from title: String, in app: XCUIApplication) {
+        let navigation = app.navigationBars[title]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
+        navigation.buttons.firstMatch.tap()
+        let departed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: navigation)
+        XCTAssertEqual(XCTWaiter.wait(for: [departed], timeout: 5), .completed, "Back must finish before selecting another dock destination")
     }
 
     private func launch(extra: [String] = []) -> XCUIApplication {

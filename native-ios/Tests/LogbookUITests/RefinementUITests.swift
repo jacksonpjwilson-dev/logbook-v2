@@ -101,15 +101,23 @@ final class RefinementUITests: XCTestCase {
 
     private func selectHomePage(_ page: String, in app: XCUIApplication) {
         app.buttons["\(page) page"].tap()
-        let identifiers = ["Daily": "home-widget-kcal", "Training": "home-widget-workout-split",
-                           "Food": "home-widget-food-kcal", "Progress & History": "progress-metric-picker"]
-        let widget = app.descendants(matching: .any)[identifiers[page]!].firstMatch
+        // Use the actual element roles, as the functional tests do. The broad
+        // Any-descendant query timed out resolving a visibly correct Daily page
+        // in #211, exhausting the readiness window inside one snapshot lookup.
+        let widget: XCUIElement
+        switch page {
+        case "Daily": widget = app.buttons["home-widget-kcal"]
+        case "Training": widget = app.otherElements["home-widget-workout-split"]
+        case "Food": widget = app.otherElements["home-widget-food-kcal"]
+        default: widget = app.segmentedControls["progress-metric-picker"]
+        }
         let heading = app.staticTexts["home-current-page"]
+        let viewport = app.frame
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard heading.exists, heading.label == page, widget.exists else { return false }
             let frame = widget.frame
-            return frame.width >= app.frame.width * 0.75 && frame.minX >= app.frame.minX + 12
-                && frame.maxX <= app.frame.maxX - 12
+            return frame.width >= viewport.width * 0.75 && frame.minX >= viewport.minX + 12
+                && frame.maxX <= viewport.maxX - 12
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
                        "Capture must show the selected \(page) page inside its approved side insets")

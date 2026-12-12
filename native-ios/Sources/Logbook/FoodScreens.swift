@@ -175,8 +175,8 @@ struct FoodScreen: View {
                                 Text("\(Int(totals.calories ?? 0))").font(.system(size: 26, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
                                     .accessibilityIdentifier("food-calories-total")
                                 Text(targets.calories.map { "/ \(Int($0)) kcal" } ?? "kcal logged").font(.caption2)
-                            }.padding(10)
-                        }.frame(width: 106, height: 106)
+                            }.padding(10).accessibilityElement(children: .contain)
+                        }.accessibilityElement(children: .contain).frame(width: 106, height: 106)
                         Text(targets.calories.map { "\(remaining($0, totals.calories)) kcal left" } ?? "No calorie target")
                             .font(.caption2).foregroundStyle(palette.mutedColor)
                     }
@@ -185,13 +185,14 @@ struct FoodScreen: View {
                         MacroTile(name: "Carbs", value: totals.carbohydrates ?? 0, goal: targets.carbohydrates, color: LogbookArea.hydration.accent(palette))
                         MacroTile(name: "Fat", value: totals.fat ?? 0, goal: targets.fat, color: LogbookArea.recovery.accent(palette))
                     }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("food-macro-swipe-area")
                 }
                 .contentShape(Rectangle())
                 .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
                     guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else { return }
                     shiftDay(value.translation.width < 0 ? 1 : -1)
                 })
-                .accessibilityIdentifier("food-macro-swipe-area")
                 Text(dateKey).font(.caption).foregroundStyle(palette.mutedColor)
                     .id("food-date-key-\(dateKey)").accessibilityIdentifier("food-date-key")
             }.logbookCardRow(palette)
@@ -205,7 +206,7 @@ struct FoodScreen: View {
                 Spacer()
                 Button("Targets") { presentedSheet = .targets(date: dateKey) }.accessibilityIdentifier("food-targets")
             }
-        }.id("food-nutrition-summary-\(dateKey)")
+        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94)).id("food-nutrition-summary-\(dateKey)")
     }
 
     @ViewBuilder private var quickFoodActions: some View {
@@ -237,7 +238,7 @@ struct FoodScreen: View {
                 addFoodMenu = true
             } label: { Label("Add Food", systemImage: "plus.circle.fill") }
                 .accessibilityIdentifier("food-add-food")
-        } header: { Text("Meals") }
+        } header: { Text("Meals") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             .id("food-meals")
     }
 
@@ -358,7 +359,7 @@ struct FoodScreen: View {
                 }
                 .font(.caption)
             }
-        } header: { Text("Nutrition trends · 7 days") }
+        } header: { Text("Nutrition trends · 7 days") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             .id("food-trends")
     }
 
@@ -417,7 +418,10 @@ struct FoodScreen: View {
             selectedDate = calendar.startOfDay(for: date)
         }
     }
-    private func ratio(_ value: Double?, _ goal: Double?) -> Double { min(1, max(0, (value ?? 0) / max(1, goal ?? 1))) }
+    private func ratio(_ value: Double?, _ goal: Double?) -> Double {
+        guard let goal, goal.isFinite, goal > 0 else { return 0 }
+        return min(1, max(0, (value ?? 0) / goal))
+    }
     private func remaining(_ goal: Double?, _ value: Double?) -> Int { max(0, Int((goal ?? 0) - (value ?? 0))) }
     private func format(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
     private func average(_ values: [Double]) -> Double? {
@@ -456,19 +460,26 @@ private struct MacroTile: View {
     let value: Double
     let goal: Double?
     let color: Color
+    @EnvironmentObject private var store: LogbookStore
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            Text("\(Int(value)) / \(goal.map { "\(Int($0)) g" } ?? "—")").font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
-            if let goal, goal > 0 {
-                ProgressView(value: min(1, value / goal)).tint(color)
-            } else {
-                Capsule().fill(color.opacity(0.15)).frame(height: 4).accessibilityLabel("\(name) target not set")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(name).font(.caption.weight(.semibold)).foregroundStyle(color)
+                Spacer(minLength: 2)
+                Text("\(Int(value)) / \(goal.map { "\(Int($0)) g" } ?? "—")")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(7)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+            GeometryReader { geometry in
+                Capsule().fill(store.state.home.theme.palette.trackColor)
+                if let goal, goal > 0 {
+                    Capsule().fill(color).frame(width: geometry.size.width * min(1, max(0, value / goal)))
+                }
+            }.frame(height: 5)
+        }.padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
+
 }
 
 private struct FoodAddFlowScreen: View {
@@ -509,7 +520,7 @@ private struct FoodAddFlowScreen: View {
                         TextField("Enter barcode", text: $barcode).keyboardType(.numberPad)
                             .textFieldStyle(.roundedBorder).accessibilityIdentifier("barcode-entry")
                         Button(lookingUpBarcode ? "Looking up…" : "Look up barcode") { Task { await lookupBarcode(barcode) } }
-                            .buttonStyle(.borderedProminent).disabled(lookingUpBarcode || barcode.isEmpty)
+                            .buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.food.onAccent(store.state.home.theme.palette)).disabled(lookingUpBarcode || barcode.isEmpty)
                             .accessibilityIdentifier("barcode-lookup")
                         Button("Enter food manually") { showManual = true }.accessibilityIdentifier("barcode-manual-fallback")
                         if let errorMessage { Text(errorMessage).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
@@ -628,7 +639,7 @@ private struct FoodSearchScreen: View {
                 if visibleFoods.isEmpty && !isSearching {
                     ContentUnavailableView(recentOnly ? (query.isEmpty ? "No recent foods" : "No matching recent foods") : "No matching foods", systemImage: "fork.knife", description: Text(recentOnly ? (query.isEmpty ? "Logged foods are saved here for quick access." : "Try another name from your logged foods.") : "Search the local catalog and the Canadian Nutrient File / Open Food Facts, or use Manual Entry."))
                 }
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             if !recentOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
                 Section {
                     Button {
@@ -643,10 +654,10 @@ private struct FoodSearchScreen: View {
                         Text("Open Food Facts data is licensed under ODbL; attribution and share-alike terms apply to reused datasets. Imported results include source details.")
                             .font(.caption2)
                     }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             if !recentOnly && !personalOnly {
-                Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }
+                Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
         }
     }
@@ -712,13 +723,13 @@ private struct FoodQuantityConfirmationScreen: View {
                         .pickerStyle(.menu).accessibilityIdentifier("food-quantity-unit")
                     }
                     Text("\(date) · \(food.source)").font(.caption).foregroundStyle(.secondary)
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("Nutrition preview") {
                     LabeledContent("Calories", value: "\(Int(food.calories * multiplier)) kcal")
                     LabeledContent("Protein", value: "\(Int(food.protein * multiplier)) g")
                     LabeledContent("Carbohydrates", value: "\(Int(food.carbohydrates * multiplier)) g")
                     LabeledContent("Fat", value: "\(Int(food.fat * multiplier)) g")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Review food")
         .logbookPageStyle(.food)
@@ -758,13 +769,13 @@ private struct ManualFoodEntryScreen: View {
                     TextField("Name", text: $name).accessibilityIdentifier("manual-food-name")
                     HStack { TextField("Nutrition basis amount", text: $basisAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "basis"); Picker("Unit", selection: $basisUnit) { ForEach(["g", "oz", "ml", "serving", "piece"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu) }
                     HStack { Text("Amount to log"); Spacer(); TextField("Amount", text: $logAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "quantity").multilineTextAlignment(.trailing).frame(width: 100).accessibilityIdentifier("manual-food-quantity"); Text(basisUnit).foregroundStyle(.secondary) }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("Nutrition for the basis amount") {
                     numeric("Calories", text: $calories, unit: "kcal")
                     numeric("Protein", text: $protein, unit: "g")
                     numeric("Carbohydrates", text: $carbs, unit: "g")
                     numeric("Fat", text: $fat, unit: "g")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Text("Enter values from the label or a trusted source. Manual entries are saved only to your personal food library. Unknown barcodes are never linked automatically.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -830,13 +841,13 @@ private struct FoodLogEditorScreen: View {
                 HStack { TextField("Quantity", text: $quantity).keyboardType(.decimalPad); TextField("Unit", text: $unit).frame(width: 90) }
                 DatePicker("Date", selection: $date, displayedComponents: .date)
                 Picker("Meal", selection: $selectedMealID) { ForEach(store.state.nutrition.meals) { Text($0.name).tag(Optional($0.id)) } }
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             Section("Correct these logged values") {
                 field("Calories", text: $calories, unit: "kcal")
                 field("Protein", text: $protein, unit: "g")
                 field("Carbohydrates", text: $carbs, unit: "g")
                 field("Fat", text: $fat, unit: "g")
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             Text("Changes apply to this historical entry only; they do not modify a shared catalogue item.").font(.footnote).foregroundStyle(.secondary)
         }
         .navigationTitle("Edit food entry")
@@ -908,7 +919,7 @@ private struct RecentlyDeletedFoodScreen: View {
                                 .accessibilityIdentifier("permanently-delete-food-\(log.id.uuidString)")
                         }
                     }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             if !water.isEmpty {
                 Section("Water logs") {
@@ -921,7 +932,7 @@ private struct RecentlyDeletedFoodScreen: View {
                                 .accessibilityIdentifier("permanently-delete-water-\(log.id.uuidString)")
                         }
                     }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             if !recipes.isEmpty {
                 Section("Recipes") {
@@ -934,7 +945,7 @@ private struct RecentlyDeletedFoodScreen: View {
                                 .accessibilityIdentifier("permanently-delete-recipe-\(recipe.id)")
                         }
                     }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
         }
         .navigationTitle("Recently Deleted")
@@ -953,13 +964,13 @@ private struct CopyMealsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Copy from") { DatePicker("Source day", selection: $sourceDate, displayedComponents: .date) }
-                Section("Copy to") { DatePicker("Destination day", selection: $destination, displayedComponents: .date); TextField("Optional meal name", text: $mealName) }
+                Section("Copy from") { DatePicker("Source day", selection: $sourceDate, displayedComponents: .date) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                Section("Copy to") { DatePicker("Destination day", selection: $destination, displayedComponents: .date); TextField("Optional meal name", text: $mealName) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("If matching meals already exist") {
                     Button("Add copied entries") { copy(replace: false) }.accessibilityIdentifier("copy-food-add")
                     Button("Replace matching meals", role: .destructive) { copy(replace: true) }.accessibilityIdentifier("copy-food-replace")
                     Text("Replace removes only entries in meal names present in the source. Other destination meals are preserved.").font(.footnote).foregroundStyle(.secondary)
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 if let status { Text(status).accessibilityIdentifier("copy-food-status") }
             }
             .navigationTitle("Copy meals")
@@ -1006,7 +1017,7 @@ private struct WaterGoalScreen: View {
                 Section("Daily hydration goal") {
                     TextField("Milliliters", text: $amount).keyboardType(.numberPad).accessibilityIdentifier("water-goal-amount")
                     Text("Enter a value from 1 to 10,000 mL, or leave blank to remove the goal.").font(.footnote).foregroundStyle(.secondary)
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Water goal")
         .logbookPageStyle(.food)
@@ -1039,8 +1050,8 @@ private struct WaterEntryScreen: View {
                         .accessibilityIdentifier("water-entry-amount")
                     Text("Enter a custom amount from 1 to 5,000 mL.")
                         .font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Log date") { Text(date) }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                Section("Log date") { Text(date) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Add water")
         .logbookPageStyle(.food)
@@ -1084,18 +1095,18 @@ private struct RecipeEditorScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Recipe") { TextField("Recipe name", text: $name).accessibilityIdentifier("recipe-name"); HStack { TextField("Yield", text: $yieldAmount).keyboardType(.decimalPad); Picker("Yield unit", selection: $yieldUnit) { Text("servings").tag("servings"); Text("g").tag("g") }.pickerStyle(.menu) } }
+                Section("Recipe") { TextField("Recipe name", text: $name).accessibilityIdentifier("recipe-name"); HStack { TextField("Yield", text: $yieldAmount).keyboardType(.decimalPad); Picker("Yield unit", selection: $yieldUnit) { Text("servings").tag("servings"); Text("g").tag("g") }.pickerStyle(.menu) } }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("Ingredients") {
                     ForEach(ingredients) { item in
                         HStack { Text(item.foodName); Spacer(); Text("\(item.amount.formatted()) \(item.unit) · \(Int(item.calories)) kcal") }
                     }
                     .onDelete { ingredients.remove(atOffsets: $0) }
                     Button("Add ingredient") { showAddIngredient = true }.accessibilityIdentifier("recipe-add-ingredient")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("Calculated per yield") {
                     LabeledContent("Calories", value: "\(Int(totalCalories / max(1, Double(yieldAmount) ?? 1))) kcal")
                     LabeledContent("Protein", value: "\(Int(ingredients.reduce(0) { $0 + $1.protein } / max(1, Double(yieldAmount) ?? 1))) g")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Recipe Builder")
         .logbookPageStyle(.food)
@@ -1156,6 +1167,7 @@ private struct RecipeIngredientPicker: View {
 }
 
 private struct RecipeIngredientAmountScreen: View {
+    @EnvironmentObject private var store: LogbookStore
     let food: FoodDefinition
     let onAdd: (FoodRecipeIngredient) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -1164,8 +1176,8 @@ private struct RecipeIngredientAmountScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(food.name) { TextField("Amount", text: $quantity).keyboardType(.decimalPad).accessibilityIdentifier("recipe-ingredient-quantity"); TextField("Unit", text: $unit) }
-                Section("Added nutrition") { Text("\(Int(food.calories * (food.multiplier(for: Double(quantity) ?? 0, unit: unit) ?? 0))) kcal") }
+                Section(food.name) { TextField("Amount", text: $quantity).keyboardType(.decimalPad).accessibilityIdentifier("recipe-ingredient-quantity"); TextField("Unit", text: $unit) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                Section("Added nutrition") { Text("\(Int(food.calories * (food.multiplier(for: Double(quantity) ?? 0, unit: unit) ?? 0))) kcal") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Ingredient amount")
         .logbookPageStyle(.food)
@@ -1208,8 +1220,8 @@ struct NutritionTargetsScreen: View {
                     targetField("Protein", text: $protein, unit: "g")
                     targetField("Carbohydrates", text: $carbohydrates, unit: "g")
                     targetField("Fat", text: $fat, unit: "g")
-                }
-                Section { Text("This snapshot applies to this date and later dates until another target change. Existing historical targets remain unchanged.").font(.footnote).foregroundStyle(.secondary) }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                Section { Text("This snapshot applies to this date and later dates until another target change. Existing historical targets remain unchanged.").font(.footnote).foregroundStyle(.secondary) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Nutrition targets")
         .logbookPageStyle(.food)

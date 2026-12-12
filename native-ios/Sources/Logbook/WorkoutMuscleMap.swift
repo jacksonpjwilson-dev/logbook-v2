@@ -81,7 +81,7 @@ struct AnatomyMask: Decodable, Identifiable {
 /// Coordinates and offsets share the original SVG's millimetre view box.
 enum AnatomyPath {
     static func decode(_ data: String, offset: CGPoint = .zero) -> Path {
-        let pattern = "[MmLlHhVvCcSsZz]|[-+]?(?:[0-9]*\\.[0-9]+|[0-9]+\\.?[0-9]*)(?:[eE][-+]?[0-9]+)?"
+        let pattern = "[A-Za-z]|[-+]?(?:[0-9]*\\.[0-9]+|[0-9]+\\.?[0-9]*)(?:[eE][-+]?[0-9]+)?"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return Path() }
         let ns = data as NSString
         let tokens = regex.matches(in: data, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }

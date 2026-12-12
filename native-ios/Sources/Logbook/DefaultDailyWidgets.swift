@@ -76,7 +76,7 @@ struct DefaultDailyWidgetView: View {
                             }
                             if widget.size != .small && geometry.size.height > 100 {
                                 MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette), secondaryMuscles: workout.secondaryMuscleNames)
-                                    .frame(width: spacious ? 106 : compressed ? 58 : 76, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
+                                    .frame(width: spacious ? 106 : 92, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
                                     .accessibilityHidden(true)
                             }
                         }
@@ -152,7 +152,7 @@ private struct WorkoutSummary {
     let preview: String
     let rows: [WorkoutPreviewRow]
     var muscles: String { muscleNames.isEmpty ? "No exercises planned" : muscleNames.compactMap(MuscleRegion.init(rawValue:)).map(\.title).joined(separator: " · ") }
-    var accessibilityLabel: String { "Next workout, \(name), \(exerciseCount) exercises, \(duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(lastCompletion). View Workout." }
+    var accessibilityLabel: String { "Next workout, \(name), \(exerciseCount) exercises, \(duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(lastCompletion). Primary targets: \(muscles). Secondary targets: \(secondaryMuscleNames.isEmpty ? "none recorded" : secondaryMuscleNames.compactMap(MuscleRegion.init(rawValue:)).map(\.title).joined(separator: ", ")). View Workout." }
 }
 
 private struct NutritionRemainingContent: View {
@@ -248,8 +248,8 @@ private struct NutritionRemainingContent: View {
 
     private func macros(compact: Bool) -> some View {
         VStack(spacing: compact ? 3 : 6) {
-            macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.light ? Color(hex: "#18785F") : Color(hex: "#89E5C5"), compact: compact)
-            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.light ? Color(hex: "#247EAE") : Color(hex: "#72C8EE"), compact: compact)
+            macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette), compact: compact)
+            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: LogbookArea.hydration.accent(palette), compact: compact)
             macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.recovery.accent(palette), compact: compact)
         }.accessibilityIdentifier("calorie-macro-bars")
     }
@@ -285,10 +285,10 @@ private struct HabitsContent: View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 135
             DailyPanel(palette: palette) {
-                VStack(alignment: .leading, spacing: compact ? 2 : 3) {
+                VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                     HStack(spacing: 5) {
                         Image(systemName: "flame.fill").font(.system(size: compact ? 14 : 18)).foregroundStyle(palette.accentColor)
-                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 20 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
+                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 18 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
                             .lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                     }
@@ -298,7 +298,7 @@ private struct HabitsContent: View {
                     Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
                         .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                }.padding(compact ? 8 : 10)
+                }.padding(.horizontal, compact ? 8 : 10).padding(.vertical, compact ? 7 : 10)
             }
         }
     }
@@ -310,7 +310,7 @@ private struct HabitsContent: View {
                 Text(title).font(.system(size: compact ? 10 : 12, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 2)
                 Text(value).font(.system(size: compact ? 9 : 11)).foregroundStyle(palette.mutedColor).lineLimit(1)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+            }.frame(maxWidth: .infinity, minHeight: 22, maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("habit-\(section.rawValue)")
             .accessibilityLabel("\(title), \(value), \(neutral ? "neutral" : complete ? "complete" : "incomplete"). Open \(title) check-in.")
     }

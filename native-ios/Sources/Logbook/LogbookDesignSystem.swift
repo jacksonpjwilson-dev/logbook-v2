@@ -7,13 +7,19 @@ enum LogbookArea {
     func accent(_ palette: ThemePalette) -> Color {
         return Color(hex: palette.readable(accentHex(light: palette.light)))
     }
+    func onAccent(_ palette: ThemePalette) -> Color {
+        Color(hex: onAccentHex(palette))
+    }
+    func onAccentHex(_ palette: ThemePalette) -> String {
+        PaletteContrast.foreground(palette.onAccent, on: [palette.readable(accentHex(light: palette.light))])
+    }
     func accentHex(light: Bool) -> String {
         switch self {
         case .training: light ? "#2869A7" : "#A6CEFF"
         case .food: light ? "#167860" : "#8DE6CA"
         case .progress: light ? "#926A23" : "#E8CA87"
         case .recovery: light ? "#7154A0" : "#CCB8EF"
-        case .hydration: light ? "#16788D" : "#8DDDF2"
+        case .hydration: light ? "#2465A5" : "#72C8EE"
         }
     }
 }

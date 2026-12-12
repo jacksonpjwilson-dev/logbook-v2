@@ -47,7 +47,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         switch self {
         // Provisional starter values from the v2 handoff manifest. They remain
         // explicitly subject to visual review; the reference is conceptual.
-        case .defaultTheme: .init(surface: "#D6E4F5", text: "#25456E", muted: "#426487", accent: "#7FAEE2", onAccent: "#FFFFFF", light: true)
+        case .defaultTheme: .init(surface: "#D6E4F5", text: "#25456E", muted: "#426487", accent: "#2869A7", onAccent: "#FFFFFF", light: true)
         case .modernClean: .init(surface: "#1C3B82", text: "#FFFFFF", muted: "#DCE8FF", accent: "#B4F0E4", onAccent: "#123C37", light: false)
         case .sunsetVibes: .init(surface: "#4F2038", text: "#FFF9FA", muted: "#F5D9E1", accent: "#FFD599", onAccent: "#533117", light: false)
         case .oceanBreeze: .init(surface: "#064455", text: "#F5FEFF", muted: "#C9EDF2", accent: "#8AF0D5", onAccent: "#073B33", light: false)
@@ -137,7 +137,11 @@ struct ThemePalette {
     var mutedColor: Color { Color(hex: readable(muted)) }
     var accentColor: Color { Color(hex: readable(accent)) }
     var onAccentColor: Color { Color(hex: PaletteContrast.foreground(onAccent, on: [readable(accent)])) }
-    var trackColor: Color { Color(hex: PaletteContrast.foreground(muted, on: protectedSurfaces, minimum: 3)) }
+    var trackHex: String {
+        let resting = PaletteContrast.composite(muted, over: surface, opacity: 0.18)
+        return PaletteContrast.foreground(resting, on: protectedSurfaces, minimum: 3)
+    }
+    var trackColor: Color { Color(hex: trackHex) }
     var protectedSurfaces: [String] {
         [PaletteContrast.composite(surface, over: "#000000", opacity: 0.94),
          PaletteContrast.composite(surface, over: "#FFFFFF", opacity: 0.94)]

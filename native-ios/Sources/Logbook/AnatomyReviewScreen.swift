@@ -15,7 +15,7 @@ struct AnatomyReviewScreen: View {
             Text(targets.isEmpty ? "No targets configured" : targets.map(\.title).sorted().joined(separator: " · "))
                 .accessibilityIdentifier("anatomy-review-targets")
             Button("Next map") { index = (index + 1) % titles.count }
-                .buttonStyle(.borderedProminent).accessibilityIdentifier("anatomy-review-next")
+                .buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette)).accessibilityIdentifier("anatomy-review-next")
         }.padding(20).background(LogbookPanel(palette: store.state.home.theme.palette))
         .logbookPageStyle(.training).navigationTitle("Anatomy review")
     }

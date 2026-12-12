@@ -8,6 +8,8 @@ on:
       - '.github/workflows/daily-home-qa.yml'
       - 'ci/ensure-test-simulator.py'
       - 'ci/package-qa-artifacts.py'
+      - 'ci/test-startup-retry.py'
+      - 'ci/tests/test_test_startup_retry.py'
   pull_request:
     branches: [qa/daily-home-workflow]
     paths:
@@ -15,6 +17,8 @@ on:
       - '.github/workflows/daily-home-qa.yml'
       - 'ci/ensure-test-simulator.py'
       - 'ci/package-qa-artifacts.py'
+      - 'ci/test-startup-retry.py'
+      - 'ci/tests/test_test_startup_retry.py'
   workflow_dispatch:
 
 concurrency:
@@ -139,6 +143,7 @@ jobs:
       - name: Run complete unit suite
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
         run: |
+          python3 -m unittest discover -s ci/tests -p test_test_startup_retry.py
           # A fresh CI-only simulator isolates unit-host injection from earlier UI sessions.
           UNIT_ID="$(python3 - '${{ matrix.simulator.name }}' <<'PYDEVICE'
           import json, subprocess, sys
@@ -152,8 +157,8 @@ jobs:
           LOGBOOK_TEST_SIMULATOR_ID="$UNIT_ID" LOGBOOK_TEST_DERIVED_DATA_PATH="$RUNNER_TEMP/LogbookUnitDerivedData" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
           UNIT_STATUS=$?
           set -e
-          if [ "$UNIT_STATUS" = 2 ]; then
-            echo "Fresh unit simulator was blocked before XCTest. Retrying all unit cases on the existing CI device with fresh build products."
+          if [ "$UNIT_STATUS" = 2 ] || python3 ci/test-startup-retry.py "$UNIT_STATUS"; then
+            echo "Fresh unit simulator could not start XCTest. Retrying unexecuted unit cases once on the existing CI device with fresh build products."
             xcrun simctl shutdown "$UNIT_ID" >/dev/null 2>&1 || true
             LOGBOOK_TEST_DERIVED_DATA_PATH="$RUNNER_TEMP/LogbookUnitDerivedData" ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' -only-testing:LogbookTests
           else

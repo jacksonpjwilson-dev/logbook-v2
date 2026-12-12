@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import UIKit
 
 struct HomeScreen: View {
     @EnvironmentObject private var store: LogbookStore
@@ -165,7 +166,14 @@ struct HomeScreen: View {
     private var pageIndicator: some View {
         HStack(spacing: 7) {
             ForEach(store.state.home.pages.indices, id: \.self) { index in
-                Button { withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) { pageIndex = index } } label: {
+                Button {
+                    // Programmatic page selection must finish atomically. Native
+                    // swipe transitions remain enabled; spring-driven selection
+                    // could leave two pages partially visible under heavy charts.
+                    var transaction = Transaction(animation: nil)
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { pageIndex = index }
+                } label: {
                     Capsule().fill(index == pageIndex ? palette.textColor : palette.textColor.opacity(0.38))
                         .frame(width: index == pageIndex ? 18 : 6, height: 6)
                         .frame(width: 36, height: 24)
@@ -1100,7 +1108,7 @@ private struct HomeWidgetCard: View {
                 nutritionProgressRow(title: "Protein", consumed: totals.protein ?? 0, goal: goals.protein, unit: "g", color: LogbookArea.food.accent(palette))
                 if widget.kind == .macros {
                     nutritionProgressRow(title: "Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, unit: "g", color: LogbookArea.hydration.accent(palette))
-                    nutritionProgressRow(title: "Fat", consumed: totals.fat ?? 0, goal: goals.fat, unit: "g", color: LogbookArea.progress.accent(palette))
+                    nutritionProgressRow(title: "Fat", consumed: totals.fat ?? 0, goal: goals.fat, unit: "g", color: LogbookArea.recovery.accent(palette))
                 }
             }.frame(maxHeight: .infinity)
         } else if widget.kind == .upcomingPlan || widget.kind == .workoutSplit {
@@ -1135,14 +1143,14 @@ private struct HomeWidgetCard: View {
             let totals = state.nutritionTotals(on: LocalDay.string())
             VStack(alignment: .leading, spacing: 9) {
                 nutritionProgressRow(title: "Calories", consumed: totals.calories ?? 0, goal: state.nutrition.targets.calories, unit: "kcal", color: palette.accentColor)
-                nutritionProgressRow(title: "Protein", consumed: totals.protein ?? 0, goal: state.nutrition.targets.protein, unit: "g", color: .cyan)
+                nutritionProgressRow(title: "Protein", consumed: totals.protein ?? 0, goal: state.nutrition.targets.protein, unit: "g", color: LogbookArea.food.accent(palette))
             }
         } else if widget.kind == .calories || widget.kind == .protein || widget.kind == .macros {
             let totals = state.nutritionTotals(on: LocalDay.string())
             HStack(alignment: .bottom, spacing: 7) {
-                macroPill("Protein", value: totals.protein ?? 0, color: palette.accentColor)
-                macroPill("Carbs", value: totals.carbohydrates ?? 0, color: .cyan)
-                macroPill("Fat", value: totals.fat ?? 0, color: .orange)
+                macroPill("Protein", value: totals.protein ?? 0, color: LogbookArea.food.accent(palette))
+                macroPill("Carbs", value: totals.carbohydrates ?? 0, color: LogbookArea.hydration.accent(palette))
+                macroPill("Fat", value: totals.fat ?? 0, color: LogbookArea.recovery.accent(palette))
             }
         } else { additionalDetailVisual }
     }
@@ -1601,9 +1609,9 @@ private struct CaloriesMacroVisual: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             VStack(spacing: 6) {
-                macroRow("Protein", consumed: totals.protein ?? 0, goal: state.nutrition.targets.protein, unit: "g", color: palette.accentColor)
-                macroRow("Carbs", consumed: totals.carbohydrates ?? 0, goal: state.nutrition.targets.carbohydrates, unit: "g", color: palette.mutedColor)
-                macroRow("Fat", consumed: totals.fat ?? 0, goal: state.nutrition.targets.fat, unit: "g", color: palette.accentColor.opacity(0.62))
+                macroRow("Protein", consumed: totals.protein ?? 0, goal: state.nutrition.targets.protein, unit: "g", color: LogbookArea.food.accent(palette))
+                macroRow("Carbs", consumed: totals.carbohydrates ?? 0, goal: state.nutrition.targets.carbohydrates, unit: "g", color: LogbookArea.hydration.accent(palette))
+                macroRow("Fat", consumed: totals.fat ?? 0, goal: state.nutrition.targets.fat, unit: "g", color: LogbookArea.recovery.accent(palette))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1742,11 +1750,9 @@ struct HomeEditorScreen: View {
                     }
                     HStack {
                         TextField("New page name", text: $newPageName)
-                        Button("Add") {
-                            store.addHomePage(name: newPageName.isEmpty ? "New Page" : newPageName)
-                            selectedPageID = store.state.home.pages.last?.id
-                            newPageName = ""
-                        }
+                            .submitLabel(.done).onSubmit(addPage)
+                        Button("Add", action: addPage)
+                        .buttonStyle(.borderless)
                         .disabled(store.state.home.pages.count >= 40)
                     }
                     if let page = selectedPage {
@@ -1779,6 +1785,14 @@ struct HomeEditorScreen: View {
             }
             .onAppear { selectedPageID = selectedPageID ?? store.state.home.pages.first?.id }
         }
+    }
+
+    private func addPage() {
+        guard store.state.home.pages.count < 40 else { return }
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        store.addHomePage(name: newPageName.isEmpty ? "New Page" : newPageName)
+        selectedPageID = store.state.home.pages.last?.id
+        newPageName = ""
     }
 
     private var selectedPage: HomePage? { store.state.home.pages.first(where: { $0.id == selectedPageID }) }
@@ -1940,7 +1954,7 @@ struct WidgetGalleryScreen: View {
                         VStack(spacing: 10) {
                             Text("Add to \(store.state.home.pages.first(where: { $0.id == pageID })?.name ?? "selected page")").font(.subheadline)
                             Button { add(kind) } label: { Label("Add Widget", systemImage: "plus").font(.headline).frame(maxWidth: .infinity).padding(16) }
-                                .buttonStyle(.borderedProminent).disabled(pageID == nil).accessibilityIdentifier("gallery-add-widget")
+                                .buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.progress.onAccent(store.state.home.theme.palette)).disabled(pageID == nil).accessibilityIdentifier("gallery-add-widget")
                         }.padding(16).background(.ultraThinMaterial)
                     }.logbookPageStyle(.progress)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back") { selection = nil } } }

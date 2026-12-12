@@ -38,7 +38,7 @@ struct TrainingScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("training-active-session")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
 
             if !editMode.isEditing {
@@ -80,7 +80,7 @@ struct TrainingScreen: View {
                     }
                     .accessibilityIdentifier("skip-scheduled-workout")
                 }
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
 
             }
             Section {
@@ -134,7 +134,7 @@ struct TrainingScreen: View {
                     Button { creatingProgram = false; editingProgramID = nil; showCreate = true } label: { Label("New", systemImage: "plus") }
                         .labelStyle(.titleAndIcon)
                 }
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
 
             Section("Recent sessions") {
                 if store.state.training.visibleCompletedSessions.isEmpty {
@@ -152,13 +152,13 @@ struct TrainingScreen: View {
                         }
                     }
                 }
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
 
             Section("Exercise library") {
                 Label("\(store.state.training.exercises.count) exercises available", systemImage: "figure.strengthtraining.traditional")
                 Text("Built-in exercise names and instructions come from the existing Logbook library. Add custom exercises from a workout plan.")
                     .font(.footnote).foregroundStyle(.secondary)
-            }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
         }
         .navigationTitle("Training")
         .logbookPageStyle(.training)
@@ -257,8 +257,18 @@ struct WorkoutTemplateScreen: View {
                             }
                             Text(template.name).font(.title2.bold())
                             Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").foregroundStyle(.secondary)
+                            if !template.exercises.isEmpty {
+                                let sets = template.exercises.reduce(0) { $0 + $1.sets.count }
+                                Text("Estimated \(max(1, sets * 2 + template.exercises.count * 2 + 5)) min")
+                                    .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                            }
                             Text(template.targetMuscles.isEmpty ? "No targets configured" : template.targetMuscles.map(\.title).sorted().joined(separator: " · "))
                                 .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                            let secondary = template.secondaryTargets(in: store.state.training.exercises)
+                            if !secondary.isEmpty {
+                                Text("Secondary · \(secondary.map(\.title).sorted().joined(separator: " · "))")
+                                    .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                            }
                             if store.state.training.activeProgram?.templateIDs.contains(template.id) == true {
                                 Button(store.state.training.scheduledTemplate?.id == template.id ? "Next Workout ✓" : "Set as Next Workout") { store.setNextWorkout(template.id) }
                                     .buttonStyle(.bordered).accessibilityIdentifier("workout-template-set-next")
@@ -284,16 +294,16 @@ struct WorkoutTemplateScreen: View {
                                     }
                                 }
                             }.accessibilityIdentifier("workout-configure-targets")
-                        }
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                     }
                     Section {
                         Button { startSession = true } label: {
                             Label("Start \(template.name)", systemImage: "play.fill").frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .font(.headline).buttonStyle(.borderedProminent)
+                        .font(.headline).buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
                             .logbookCardRow(store.state.home.theme.palette)
                             .accessibilityIdentifier("workout-template-start")
-                    }
+                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                     Section {
                         if template.exercises.isEmpty {
                             Text("Add exercises to make this plan ready to start.").foregroundStyle(.secondary)
@@ -397,12 +407,12 @@ struct WorkoutTemplateScreen: View {
                         }
                         Button { showExercisePicker = true } label: { Label("Add exercise", systemImage: "plus.circle.fill") }
                             .accessibilityIdentifier("workout-template-add-exercise")
-                    } header: { Text("Exercise plan") }
+                    } header: { Text("Exercise plan") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                     Section("Plan") {
                         Button("Rename workout") { nameDraft = template.name; editingName = true }
                         Text("Editing this plan creates a new version. Workouts already saved keep their original exercise and set details.")
                             .font(.footnote).foregroundStyle(.secondary)
-                    }
+                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 }
                 .navigationTitle(template.name)
         .logbookPageStyle(.training)
@@ -440,9 +450,20 @@ struct WorkoutTemplateScreen: View {
         let sessions = store.state.training.visibleCompletedSessions.sorted { ($0.finishedAt ?? $0.startedAt) > ($1.finishedAt ?? $1.startedAt) }
         guard let row = sessions.lazy.compactMap({ $0.exercises.first { $0.exerciseID == exercise.exerciseID } }).first,
               let set = row.sets.first(where: \.completed) else { return nil }
-        if let weight = set.weightKg { return "\(weight.formatted(.number.precision(.fractionLength(0...1)))) kg × \(set.reps)" }
-        if let seconds = set.durationSeconds { return "\(seconds)s" }
-        return "\(set.reps) reps"
+        let unit = store.state.home.preferredWeightUnit
+        func weightText(_ value: Double) -> String {
+            "\((unit == "lb" ? value * 2.2046226218 : value).formatted(.number.precision(.fractionLength(0...1)))) \(unit)"
+        }
+        switch row.trackingMode ?? exercise.trackingMode ?? .weightAndReps {
+        case .weightAndReps:
+            guard let weight = set.weightKg else { return nil }
+            return "\(weightText(weight)) × \(set.reps)"
+        case .repsOnly: return "\(set.reps) reps"
+        case .duration: return set.durationSeconds.map { "\($0)s" }
+        case .weightAndDistance:
+            guard let weight = set.weightKg, let meters = set.distanceMeters else { return nil }
+            return "\(weightText(weight)) · \(meters.formatted(.number.precision(.fractionLength(0...1)))) m"
+        }
     }
 
 }
@@ -468,7 +489,7 @@ struct ExercisePickerScreen: View {
                 Section {
                     Button { showCustom = true } label: { Label("Create custom exercise", systemImage: "plus.circle") }
                         .accessibilityIdentifier("exercise-picker-create-custom")
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 Section("Built-in exercises · \(filtered.count)") {
                     ForEach(filtered) { exercise in
                         Button {
@@ -483,7 +504,7 @@ struct ExercisePickerScreen: View {
                         .foregroundStyle(.primary)
                             .accessibilityIdentifier("exercise-picker-result-\(exercise.id)")
                     }
-                }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             }
             .navigationTitle("Choose exercise")
         .logbookPageStyle(.training)
@@ -631,7 +652,7 @@ struct ActiveWorkoutScreen: View {
                                         }
                                     }
                                 }
-                            }
+                            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                         }
                         Section {
                             HStack {
@@ -646,7 +667,7 @@ struct ActiveWorkoutScreen: View {
                                 Spacer()
                                 Button { showExercisePicker = true } label: { Label("Add exercise", systemImage: "plus") }
                             }
-                        }
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                         Section("Workout notes") {
                             TextField("Notes for this workout", text: Binding(
                                 get: { session.notes },
@@ -654,13 +675,13 @@ struct ActiveWorkoutScreen: View {
                             ), axis: .vertical)
                                 .lineLimit(2...5)
                                 .accessibilityIdentifier("active-workout-notes")
-                        }
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                         Section {
                             Button("Discard workout", role: .destructive) { showDiscardConfirmation = true }
                                 .frame(maxWidth: .infinity, alignment: .center)
                         } footer: {
                             Text("The full plan is saved, including unfinished sets. Only completed sets count toward workout statistics.")
-                        }
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                         }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             ActiveWorkoutSummaryBar(session: session) {
@@ -876,7 +897,7 @@ private struct WorkoutCompletionSummaryScreen: View {
                     LabeledContent("Sets completed", value: "\(completedSets.count) of \(sets.count)")
                     LabeledContent("Exercises", value: "\(session.exercises.count)")
                     if volume > 0 { LabeledContent("Lifting volume", value: "\(Int(volume)) kg") }
-                } header: { Text(session.templateName) }
+                } header: { Text(session.templateName) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 let records = store.state.training.personalRecordEvents.filter { $0.sessionID == session.id }
                 if !records.isEmpty {
                     Section {
@@ -885,9 +906,9 @@ private struct WorkoutCompletionSummaryScreen: View {
                         }
                     } header: {
                         Text("Personal records").accessibilityIdentifier("workout-summary-pr-section")
-                    }
+                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
                 }
-                if !session.notes.isEmpty { Section("Workout notes") { Text(session.notes) } }
+                if !session.notes.isEmpty { Section("Workout notes") { Text(session.notes) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94)) }
             }
             .navigationTitle("Workout saved")
         .logbookPageStyle(.training)
@@ -898,6 +919,7 @@ private struct WorkoutCompletionSummaryScreen: View {
 }
 
 private struct ActiveWorkoutSummaryBar: View {
+    @EnvironmentObject private var store: LogbookStore
     let session: WorkoutSession
     let finish: () -> Void
 
@@ -925,7 +947,7 @@ private struct ActiveWorkoutSummaryBar: View {
                         .padding(.horizontal, 13)
                         .padding(.vertical, 10)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
                 .accessibilityIdentifier("finish-workout")
             }
             .padding(.horizontal, 16)
