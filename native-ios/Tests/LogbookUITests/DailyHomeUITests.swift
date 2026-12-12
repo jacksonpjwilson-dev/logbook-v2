@@ -1486,8 +1486,18 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(supplementHistoryRow.waitForExistence(timeout: 5), "Supplement History lists dated dose records")
         attachScreenshot(of: app, named: "Supplement-History-Candidate")
         let doseID = String(supplementHistoryRow.identifier.dropFirst("history-supplement-".count))
-        supplementHistoryRow.swipeLeft()
-        app.buttons["Delete"].tap()
+        // A fast synthesized swipe can activate this compact NavigationLink
+        // instead of beginning the row's swipe action (SE recording #215).
+        // Drag only far enough to reveal Delete, without a full-swipe commit.
+        XCTAssertTrue(supplementHistoryRow.isHittable)
+        supplementHistoryRow.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.1,
+                   thenDragTo: supplementHistoryRow.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        let deleteDose = app.buttons["Delete"]
+        XCTAssertTrue(deleteDose.waitForExistence(timeout: 5), "A partial row swipe must expose the dose deletion action")
+        XCTAssertTrue(app.navigationBars["Supplements History"].exists, "Revealing Delete must not navigate into the record")
+        deleteDose.tap()
         let restoreDose = app.buttons["restore-history-supplement-dose-\(doseID)"]
         scrollToElement(restoreDose, in: app)
         XCTAssertTrue(restoreDose.waitForExistence(timeout: 5), "Deleted supplement doses are retained for recovery")

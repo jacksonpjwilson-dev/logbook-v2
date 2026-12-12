@@ -103,8 +103,6 @@ struct TrainingScreen: View {
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(template.name), \(template.exercises.count) exercises, \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets")
                     .accessibilityIdentifier("training-template-\(template.id.uuidString)")
                     .logbookCardRow(store.state.home.theme.palette)
                     .contextMenu {
