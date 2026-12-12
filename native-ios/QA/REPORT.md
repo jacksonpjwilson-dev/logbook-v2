@@ -1,14 +1,41 @@
-# Logbook QA report — Daily Tracking & Progress
+# Logbook QA report
 
-## Phase 2 — December 4 regression verification
 
-[Actions #200](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/47155987729), source `988bd2a87ecfaea17542090b13f6912419a88661`, SE / iOS 26.5: focused units **77/0/1**, UI **8/6/0**; full UI **17/7/0** plus a unit-runner startup error (**78 units unexecuted** in that phase). Full summary **17/8/0** includes the harness failure. iPhone 16 cancelled before runner assignment; iPhone 18 Pro unavailable; each has **102 unexecuted cases**. Library capture stopped at **124/270**. Compiled follow-up fixes native search/dismissal, precise record reachability, date-label legibility, missing-target presentation and review-surface accessibility; all assertions and full suites remain. Complete units and UI now run separately to isolate the persistent combined-runner error. Final-source runtime verification is pending. Local XCTest remains unexecuted per user instruction. iPhone disconnected: Phase 2 **not installed**, launch unverified; last installed `3829e88`. See [the detailed record](PHASE_2_2026-11-28.md). Unrelated Xcode and old QA working copies remain preserved.
+### December 11 — final #211 suites completed; partial verification checkpoint
 
-## December 5 verification checkpoint
+Verified source `36436e24192535c518ead77d32c05c9a9fa5bc0e`, Xcode 26.6 / iOS 26.5 (23F77). Both GitHub-hosted suites completed naturally; no cancellation, simulator reset or suite restart was performed. UI steps elapsed 64m20s on SE and 62m39s on iPhone 16. Earlier returned logs were stale; completion proves neither suite remained stalled. Runner process-level live access was unavailable through the connector. Local read-only process inspection found no xcodebuild/XCTest/Logbook process and no booted simulator; CoreSimulator services were idle. Local state is distinct from the hosted runners.
 
-[Actions #201](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/47479405901), source `ca21e8e1d32cb6ca60a8ffe710b085c31bc0e7ac`, iOS 26.5 (23F77): focused units 77/0/1 on iPhone 16 and SE; focused UI 3/5/0 on iPhone 16 and 2/6/0 on SE. Complete UI 17/8/0 on each. Separate complete-unit invocations hung before connection: 78 unit cases unexecuted per device, plus one harness error per invocation. iPhone 18 Pro unavailable: all 103 cases unexecuted. Local current runtime 0/0/0 per the user's CI instruction.
+| Device | Targeted UI P/F/S | Complete units P/F/S | Complete UI P/F/S |
+|---|---:|---:|---:|
+| iPhone SE (3rd generation) | 3/0/0 | 77/0/1 | 27/0/0 |
+| iPhone 16 | 3/0/0 | 77/0/1 | 25/2/0 |
 
-Source `ca21e8e` passed local app/test compilation, signed app/widget/Watch build and strict signature validation. Its deployment script found the physical iPhone disconnected; no Phase 2 installation or launch occurred. Follow-up fixes address observed accessibility labels, gesture conflicts, offscreen test interactions and query replacement; every original assertion remains. CI-only unit isolation and lossless evidence splitting will be verified in the next run. Detailed causes, counts and remaining capture gaps are recorded in `native-ios/QA/PHASE_2_2026-11-28.md`. The branch remains unmerged and unrelated Xcode/older QA copies remain excluded.
+The iPhone 16 failures are `testEveryThemeKeepsSharedDailyWidgetsAndSelectionPersists` (Progress & History capture readiness) and `testHomePageCapturesShowMatchingContent` (Daily capture readiness), both at RefinementUITests.swift:114. They are assertion failures, not infrastructure timeouts; app-versus-test cause remains unresolved pending attachment review. All 16 Daily Home functional cases and all six Phase Two cases passed on both devices. Do not claim a complete green visual matrix. SE's complete matrix passed. Both targeted restoration/navigation regressions passed on both devices. The unavailable iPhone 18 Pro has 105 unique cases unexecuted; local runtime remains unexecuted by the user's CI preference. Previously successful results are retained, not rerun unnecessarily.
+
+Application inputs remain identical to installed `590e25f`: iPhone 16 Plus / iOS 27.2.1, wireless localNetwork, launch survival 15 seconds passed. This checkpoint is PARTIALLY VERIFIED. Preserve the two capture-readiness findings for Phase 3 geometry/capture investigation and proceed with the queued package rather than repeat the complete matrix. HealthKit remains disabled and backend choice deferred. Evidence: Actions #211 summaries and ignored `artifacts/phase2-20261130/ci211-final/`.
+
+## Phase 2 checkpoint verification — December 11
+
+Published candidate **`36436e24192535c518ead77d32c05c9a9fa5bc0e`**, tree `9145661ccca37b71d7c914a2d777e6337894c0e5`, is running [Actions #211](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/48918722788). Local Xcode 27.2 (27B52) passed simulator compilation of the application and **78 unit / 27 UI targets**, the signed physical-device build including widget and Watch, and strict signature validation. Local runtime is **0 passed / 0 failed / 0 skipped, unexecuted**, respecting the user's instruction to keep other Simulator sessions running and use CI.
+
+Latest completed [Actions #207](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/48723913140), at `d47bbc0307cffe800921df146f8856a7571f78e4`, Xcode 26.6 / iOS 26.5 (23F77), P/F/S:
+
+| Device | Focused units | Focused UI | Complete units | Complete UI |
+|---|---:|---:|---:|---:|
+| iPhone 16 | 77/0/1 | 10/1/0 | 77/0/1 | 25/1/0 |
+| iPhone SE (3rd generation) | 77/0/1 | 10/1/0 | 77/0/1 | 25/1/0 |
+
+The only failing UI case was Category History after restoring a supplement dose. Recording review confirmed an **application bug**, correcting the earlier navigation-only diagnosis: tapping Restore also opened Permanent Delete because the two buttons shared automatic List row handling. The current patch makes both actions independent in the remaining Weight/Supplement/Dose recovery rows and asserts restoration cannot expose the destructive confirmation. Native Back readiness/departure checks remain strict. No scenario or failed assertion is retried. #211 passed all three targeted UI cases on both available devices and runs all complete suites, then all 78 unit and 27 UI cases; it removes duplicate broad focused execution without removing complete-suite coverage. The unavailable iPhone 18 Pro had 104 unique cases unexecuted in #207; the current suite has 105 unique cases.
+
+**Current application inputs are installed and launch-verified on the iPhone.** On December 11, `ci/deploy-iphone.py` built, signed and installed the restoration patch over the existing app on **iPhone 16 Plus / iOS 27.2.1 (24B156)** via **localNetwork wireless**. The latest PID **23337** survived the 15-second check. The latest script built `9fe9466` plus the nonvisual page-header identifier; installed Sources and Resources were subsequently verified byte-for-byte against published **`590e25f`**. Original deployment metadata and source-hash mapping remain in ignored QA artifacts. Identities and user data were preserved. Launch survival is distinct from functional testing and visual approval.
+
+All 272 #206 normal-state theme/page frames (136 per device) were inspected as contact-sheet geometry candidates. Some headers/content were captured before page transitions settled; capture success is not a complete correct visual matrix. The current helper explicitly verifies the selected header and page-specific widget bounds before capture. No new container/dock overlap was observed in the reviewed frames; contrast compliance and visual approval remain unverified.
+
+Targeted #208 results: iPhone 16 **2/1/0**, with the restored-dose independence and small-widget workflows passing; SE **1/2/0**, with Category History blocked before its workflow by a native activation-point query and screenshot readiness failing. The correct Training screen was visible; the screenshot query matched dock text rather than the header. Current verification uses a unique page-header identifier and retains valid geometry, exact page-content and setup-absence assertions. Full #208 phases are superseded; no unavailable result is counted as a pass.
+
+Current #211 targeted UI is **3/0/0 on each device**, including correct four-page captures in populated/empty states. Complete units/UI remain pending. Published application inputs match installed `590e25f` exactly; subsequent commits only change tests and QA records.
+
+Next: finish #211 and publish the completed separate Phase 2 checkpoint, then implement Phase 3. The complete Phase 3 prompt and all seven images have been inspected as preparation; no Phase 3 source changes have begun. Its latest professional visual direction controls that scope. Real accounts/backend remain deferred; HealthKit stays disabled. Preserve the branch unmerged and unrelated Watch scheme, xcuserdata, older QA paragraphs and H01/P02/P03 tracker working copies. Detailed evidence: [Phase 2 QA record](PHASE_2_2026-11-28.md).
 
 ## November 28 UI refinements — current scope
 
