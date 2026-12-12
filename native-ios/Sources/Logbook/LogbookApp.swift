@@ -23,11 +23,11 @@ struct LogbookApp: App {
         let shouldSeedFixture = !FileManager.default.fileExists(atPath: url.path)
         let store = LogbookStore(repository: LogbookRepository(url: url))
         guard shouldSeedFixture else { return store }
-        if ProcessInfo.processInfo.arguments.contains("--qa-empty-home") { return store }
         if let themeArgument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-theme=") }),
            let theme = LogbookTheme(rawValue: String(themeArgument.dropFirst("--qa-theme=".count))) {
             store.setTheme(theme)
         }
+        if ProcessInfo.processInfo.arguments.contains("--qa-empty-home") { return store }
         store.setNutritionTargets(calories: 2_000, protein: 150, carbohydrates: 220, fat: 65)
         if let meal = store.state.nutrition.meals.first {
             let fixture = FoodDefinition(
@@ -61,7 +61,8 @@ struct LogbookApp: App {
                 NavigationStack(path: $path) {
                     Group {
                         #if DEBUG
-                        if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
+                        if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
+                        else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
                         else { HomeScreen(path: $path) }
                         #else
                         HomeScreen(path: $path)

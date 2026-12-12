@@ -49,13 +49,18 @@ struct CheckInScreen: View {
         ScrollViewReader { proxy in
             List {
                 Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                    Label("Daily check-in", systemImage: "calendar").font(.headline)
                     DatePicker("Check-in date", selection: $selectedDate, displayedComponents: .date)
                         .accessibilityIdentifier("checkin-date-picker")
                     Text("Sleep, weight and supplement records are saved to the selected local date.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                    }.logbookCardRow(store.state.home.theme.palette)
                 }
 
                 Section("Sleep") {
+                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
+                    VStack(alignment: .leading, spacing: 16) {
                     Picker("Session type", selection: $sleepIsNap) {
                         Text("Overnight").tag(false)
                         Text("Nap").tag(true)
@@ -79,6 +84,11 @@ struct CheckInScreen: View {
                     }
                     .accessibilityIdentifier("sleep-save")
                     .disabled(!sleepInputIsValid)
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    Text("Sleep is assigned to its wake date. An optional duration replaces the calculated time.")
+                        .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                    }.logbookCardRow(store.state.home.theme.palette)
 
                     if activeSleep.isEmpty {
                         Text("No sleep logged for this date. Naps add to sleep-hour totals but do not satisfy the overnight Sleep check-in.")
@@ -111,12 +121,14 @@ struct CheckInScreen: View {
                             .id(record.id)
                         }
                     }
-                    SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
                     Text("Sleep is entered manually. Apple Health access remains disabled.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .id(CheckInSection.sleep)
+                .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
 
                 Section("Weight") {
+                    VStack(alignment: .leading, spacing: 14) {
+                    Label("Body weight", systemImage: "scalemass").font(.headline)
                     HStack {
                         TextField("Weight", text: $weight).keyboardType(.decimalPad).accessibilityIdentifier("checkin-weight-value")
                         Text(unit).foregroundStyle(.secondary)
@@ -141,6 +153,7 @@ struct CheckInScreen: View {
                         Text("Previous entry: \(displayWeight(previousWeight.kilograms)) \(unit) · \(previousWeight.date)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    }.buttonStyle(.borderless).logbookCardRow(store.state.home.theme.palette)
                 }
                 .id(CheckInSection.weight)
 
@@ -188,6 +201,7 @@ struct CheckInScreen: View {
                     .accessibilityIdentifier("supplement-add")
                 } header: { Text("Supplements") }
                 .id(CheckInSection.supplements)
+                .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
 
                 let deleted = store.recentlyDeletedCheckIns()
                 Section("Recently Deleted · 30 days") {
@@ -587,21 +601,26 @@ struct HistoryScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
         List {
-            LogbookPageHero(title: "Your progress", subtitle: "Every record is part of your story", symbol: "chart.xyaxis.line", area: .progress)
             Section("Category histories") {
                 NavigationLink("Training", destination: WorkoutCalendarScreen())
                     .accessibilityIdentifier("history-category-training")
+                    .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Nutrition", destination: FoodHistoryScreen())
                     .accessibilityIdentifier("history-category-nutrition")
+                    .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Weight", destination: CheckInCategoryHistoryScreen(category: .weight))
                     .accessibilityIdentifier("history-category-weight")
+                    .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Sleep", destination: CheckInCategoryHistoryScreen(category: .sleep))
                     .accessibilityIdentifier("history-category-sleep")
+                    .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Supplements", destination: CheckInCategoryHistoryScreen(category: .supplements))
                     .accessibilityIdentifier("history-category-supplements")
+                    .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Habits", destination: CheckInCategoryHistoryScreen(category: .habits))
                     .accessibilityIdentifier("history-category-habits")
-            }
+                    .logbookCardRow(store.state.home.theme.palette)
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             if let date = selectedHistoryDate {
                 Section {
                     Text(date).font(.caption).foregroundStyle(.secondary)
@@ -1392,7 +1411,7 @@ struct SettingsScreen: View {
             SetupScreen(progress: setupProgress).environmentObject(store)
         }
         .sheet(isPresented: $showThemeGallery) { ThemeGalleryScreen().presentationDetents([.large]).presentationDragIndicator(.visible) }
-        .sheet(isPresented: $showHomeEditor) { HomeEditorScreen().presentationDetents([.large]).presentationDragIndicator(.visible) }
+        .sheet(isPresented: $showHomeEditor) { WidgetGalleryScreen(pageID: store.state.home.pages.first?.id).presentationDetents([.large]).presentationDragIndicator(.visible) }
         .alert("Backup could not be created", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
             Button("OK", role: .cancel) { exportError = nil }
         } message: { Text(exportError ?? "") }

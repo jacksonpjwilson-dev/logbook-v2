@@ -91,7 +91,7 @@ struct TrainingScreen: View {
                 ForEach(activeTemplates) { template in
                     NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
                         HStack(spacing: 16) {
-                            MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78)
+                            MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78)
                             VStack(alignment: .leading, spacing: 6) {
                                 if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
                                 Text(template.name).font(editMode.isEditing ? .headline : .title3.bold())
@@ -250,21 +250,48 @@ struct WorkoutTemplateScreen: View {
             if let template {
                 List {
                     HStack(spacing: 20) {
-                        MuscleGroupGraphic(muscles: template.exercises.map(\.muscle), accent: LogbookArea.training.accent(store.state.home.theme.palette)).frame(width: 72, height: 115)
+                        MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 106, height: 160)
                         VStack(alignment: .leading, spacing: 7) {
+                            if let position = store.state.training.activeProgram?.templateIDs.firstIndex(of: template.id), let program = store.state.training.activeProgram {
+                                Text("Workout \(position + 1) of \(program.templateIDs.count)").font(.caption.weight(.semibold)).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                            }
                             Text(template.name).font(.title2.bold())
                             Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").foregroundStyle(.secondary)
+                            Text(template.targetMuscles.isEmpty ? "No targets configured" : template.targetMuscles.map(\.title).sorted().joined(separator: " · "))
+                                .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
                             if store.state.training.activeProgram?.templateIDs.contains(template.id) == true {
                                 Button(store.state.training.scheduledTemplate?.id == template.id ? "Next Workout ✓" : "Set as Next Workout") { store.setNextWorkout(template.id) }
                                     .buttonStyle(.bordered).accessibilityIdentifier("workout-template-set-next")
                             }
                         }
                     }.logbookCardRow(store.state.home.theme.palette)
+                    if template.exercises.isEmpty {
+                        Section("Target muscles") {
+                            Text(template.targetMuscles.isEmpty ? "No targets configured" : template.targetMuscles.map(\.title).sorted().joined(separator: " · "))
+                                .font(.subheadline)
+                                .accessibilityIdentifier("workout-target-summary")
+                            Menu("Configure targets") {
+                                Button("Use known split name") { store.setTemplateTargetMuscles(templateID, regions: nil) }
+                                Button("Show neutral map") { store.setTemplateTargetMuscles(templateID, regions: []) }
+                                ForEach(MuscleRegion.allCases) { region in
+                                    Button {
+                                        var selected = template.targetMuscles
+                                        if selected.contains(region) { selected.remove(region) } else { selected.insert(region) }
+                                        store.setTemplateTargetMuscles(templateID, regions: selected.map(\.rawValue))
+                                    } label: {
+                                        if template.targetMuscles.contains(region) { Label(region.title, systemImage: "checkmark") }
+                                        else { Text(region.title) }
+                                    }
+                                }
+                            }.accessibilityIdentifier("workout-configure-targets")
+                        }
+                    }
                     Section {
                         Button { startSession = true } label: {
                             Label("Start \(template.name)", systemImage: "play.fill").frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .font(.headline).listRowBackground(store.state.home.theme.palette.accentColor.opacity(0.22))
+                        .font(.headline).buttonStyle(.borderedProminent)
+                            .logbookCardRow(store.state.home.theme.palette)
                             .accessibilityIdentifier("workout-template-start")
                     }
                     Section {
@@ -284,7 +311,10 @@ struct WorkoutTemplateScreen: View {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(exercise.name).font(.headline)
                                             Text("\(exercise.muscle) · \(exercise.sets.count) sets · \(exercise.trackingMode?.title ?? "Weight + reps") · \(exercise.equipment)")
-                                                .font(.caption).foregroundStyle(.secondary)
+                                                .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                                            if let performance = previousPerformance(exercise) {
+                                                Text("Previous · \(performance)").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                                            }
                                         }
                                         Spacer(minLength: 8)
                                         Image(systemName: expandedExerciseIDs.contains(exercise.id) ? "chevron.up" : "chevron.down")
@@ -339,7 +369,7 @@ struct WorkoutTemplateScreen: View {
                                     }
                                 }
                             }
-                            .padding(.vertical, 4)
+                            .logbookCardRow(store.state.home.theme.palette)
                             .swipeActions {
                                 Button("Remove", role: .destructive) { store.removeExercise(exercise.id, fromTemplate: templateID) }
                             }
@@ -406,6 +436,15 @@ struct WorkoutTemplateScreen: View {
             expandedExerciseIDs.insert(addedID)
         }
     }
+    private func previousPerformance(_ exercise: PlannedExercise) -> String? {
+        let sessions = store.state.training.visibleCompletedSessions.sorted { ($0.finishedAt ?? $0.startedAt) > ($1.finishedAt ?? $1.startedAt) }
+        guard let row = sessions.lazy.compactMap({ $0.exercises.first { $0.exerciseID == exercise.exerciseID } }).first,
+              let set = row.sets.first(where: \.completed) else { return nil }
+        if let weight = set.weightKg { return "\(weight.formatted(.number.precision(.fractionLength(0...1)))) kg × \(set.reps)" }
+        if let seconds = set.durationSeconds { return "\(seconds)s" }
+        return "\(set.reps) reps"
+    }
+
 }
 
 struct ExercisePickerScreen: View {

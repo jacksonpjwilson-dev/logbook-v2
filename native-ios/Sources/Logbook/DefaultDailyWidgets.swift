@@ -74,9 +74,9 @@ struct DefaultDailyWidgetView: View {
                                     Text("Up next · \(next.name)").font(.system(size: 11, weight: .semibold)).lineLimit(1)
                                 }
                             }
-                            if !narrow && geometry.size.height > 135 {
-                                MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette))
-                                    .frame(width: spacious ? 78 : 49, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
+                            if widget.size != .small && geometry.size.height > 100 {
+                                MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette), secondaryMuscles: workout.secondaryMuscleNames)
+                                    .frame(width: spacious ? 106 : compressed ? 58 : 76, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
                                     .accessibilityHidden(true)
                             }
                         }
@@ -124,14 +124,14 @@ struct DefaultDailyWidgetView: View {
         let name = active?.templateName ?? template?.name ?? "No workout planned"
         let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
         let rows = active?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? template?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? []
-        let groups = Array(Set((active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? []).filter { !$0.isEmpty })).sorted()
+        let groups = MuscleRegion.targets(name: name, exerciseMuscles: active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? [], manual: template?.targetMuscleIDs).map(\.rawValue).sorted()
         let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
         let last = state.training.visibleCompletedSessions.filter {
             (template != nil && $0.templateID == template?.id) || ($0.templateID == nil && $0.templateName == name)
         }.compactMap(\.finishedAt).max().map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: .now) } ?? "No previous completion"
         let templates = state.training.activeProgram?.templateIDs ?? []
         let position = template.flatMap { t in templates.firstIndex(of: t.id) }.map { "\($0 + 1) of \(templates.count)" } ?? ""
-        return WorkoutSummary(template: template, name: name, muscleNames: groups, exerciseCount: names.count, setCount: sets,
+        return WorkoutSummary(template: template, name: name, muscleNames: groups, secondaryMuscleNames: template?.secondaryTargets(in: state.training.exercises).map(\.rawValue).sorted() ?? [], exerciseCount: names.count, setCount: sets,
             duration: names.isEmpty ? nil : max(1, sets * 2 + names.count * 2 + 5), lastCompletion: last, position: position,
             preview: names.prefix(3).joined(separator: " · "), rows: rows)
     }
@@ -143,6 +143,7 @@ private struct WorkoutSummary {
     let template: WorkoutTemplate?
     let name: String
     let muscleNames: [String]
+    let secondaryMuscleNames: [String]
     let exerciseCount: Int
     let setCount: Int
     let duration: Int?
@@ -150,7 +151,7 @@ private struct WorkoutSummary {
     let position: String
     let preview: String
     let rows: [WorkoutPreviewRow]
-    var muscles: String { muscleNames.isEmpty ? "No exercises planned" : muscleNames.joined(separator: " · ") }
+    var muscles: String { muscleNames.isEmpty ? "No exercises planned" : muscleNames.compactMap(MuscleRegion.init(rawValue:)).map(\.title).joined(separator: " · ") }
     var accessibilityLabel: String { "Next workout, \(name), \(exerciseCount) exercises, \(duration.map { "about \($0) minutes" } ?? "estimated duration unavailable"), \(lastCompletion). View Workout." }
 }
 
@@ -208,7 +209,7 @@ private struct NutritionRemainingContent: View {
     private func ring(diameter: CGFloat, caption: Bool) -> some View {
         VStack(spacing: 4) {
             ZStack {
-                Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: diameter > 80 ? 9 : 5)
+                Circle().stroke(palette.trackColor, lineWidth: diameter > 80 ? 9 : 5)
                 Circle().trim(from: 0, to: goals.calories.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0)
                     .stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 80 ? 9 : 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
@@ -234,7 +235,7 @@ private struct NutritionRemainingContent: View {
         HStack(spacing: 5) {
             compactMacro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette))
             compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: LogbookArea.hydration.accent(palette))
-            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.progress.accent(palette))
+            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.recovery.accent(palette))
         }.accessibilityIdentifier("calorie-macro-bars")
     }
     private func compactMacro(_ title: String, consumed: Double, goal: Double?, color: Color) -> some View {
@@ -249,7 +250,7 @@ private struct NutritionRemainingContent: View {
         VStack(spacing: compact ? 3 : 6) {
             macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.light ? Color(hex: "#18785F") : Color(hex: "#89E5C5"), compact: compact)
             macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.light ? Color(hex: "#247EAE") : Color(hex: "#72C8EE"), compact: compact)
-            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.light ? Color(hex: "#B86727") : Color(hex: "#F4B27B"), compact: compact)
+            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.recovery.accent(palette), compact: compact)
         }.accessibilityIdentifier("calorie-macro-bars")
     }
 
@@ -265,7 +266,7 @@ private struct NutritionRemainingContent: View {
             }.lineLimit(1).minimumScaleFactor(0.8)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(palette.textColor.opacity(0.12))
+                    Capsule().fill(palette.trackColor)
                     Capsule().fill(color).frame(width: proxy.size.width * (goal.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0))
                 }
             }.frame(height: compact ? 3.5 : 6)

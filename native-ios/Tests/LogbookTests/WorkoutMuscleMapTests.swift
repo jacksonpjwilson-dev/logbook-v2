@@ -1,0 +1,67 @@
+import XCTest
+import SwiftUI
+@testable import Logbook
+
+final class WorkoutMuscleMapTests: XCTestCase {
+    func testSixApprovedSplitsAndUnknownNames() {
+        let back: Set<MuscleRegion> = [.upperBack, .lats, .lowerBack]
+        let expected: [(String, Set<MuscleRegion>)] = [
+            ("Back and Hamstrings", back.union([.hamstrings])),
+            ("Chest and Shoulders", [.chest, .shoulders]),
+            ("Back and Biceps", back.union([.biceps])),
+            ("Shoulders and Triceps", [.shoulders, .triceps]),
+            ("Quads and Hamstrings", [.quads, .hamstrings]),
+            ("Arms and Calves", [.biceps, .triceps, .calves])
+        ]
+        for (title, regions) in expected { XCTAssertEqual(MuscleRegion.targets(name: title, exerciseMuscles: []), regions, title) }
+        XCTAssertTrue(MuscleRegion.targets(name: "My back-to-basics day", exerciseMuscles: []).isEmpty)
+        XCTAssertTrue(MuscleRegion.targets(name: "", exerciseMuscles: []).isEmpty)
+        XCTAssertEqual(MuscleRegion.targets(name: "Back and Biceps", exerciseMuscles: ["Quadriceps"]), [.quads], "Real planned metadata takes priority over a title")
+        XCTAssertEqual(MuscleRegion.targets(name: "Custom", exerciseMuscles: [], manual: ["calves", "unknown"]), [.calves])
+        XCTAssertTrue(MuscleRegion.targets(name: "Back and Biceps", exerciseMuscles: [], manual: []).isEmpty)
+    }
+
+    func testSecondaryMetadataRequiresMatchingCatalogueIdentity() {
+        let catalogue = [ExerciseDefinition(id: "known", name: "Press", group: "Chest", secondary: ["Shoulders", "Triceps", "Chest"], equipment: "Barbell")]
+        let known = WorkoutTemplate(name: "Press", exercises: [PlannedExercise(exerciseID: "known", name: "Press", muscle: "Chest", equipment: "Barbell")])
+        XCTAssertEqual(known.secondaryTargets(in: catalogue), [.shoulders, .triceps])
+        let custom = WorkoutTemplate(name: "Press", exercises: [PlannedExercise(exerciseID: "custom", name: "Press", muscle: "Chest", equipment: "Barbell")])
+        XCTAssertTrue(custom.secondaryTargets(in: catalogue).isEmpty, "An exercise name alone is not reliable secondary metadata")
+    }
+
+    func testLegacyPlanDecodesAndManualTargetsRoundTrip() throws {
+        let id = UUID()
+        let json = "{\"id\":\"\(id)\",\"name\":\"Custom\",\"exercises\":[],\"version\":1}"
+        var plan = try JSONDecoder().decode(WorkoutTemplate.self, from: Data(json.utf8))
+        XCTAssertNil(plan.targetMuscleIDs)
+        XCTAssertTrue(plan.targetMuscles.isEmpty)
+        plan.targetMuscleIDs = ["biceps", "calves"]
+        let loaded = try JSONDecoder().decode(WorkoutTemplate.self, from: JSONEncoder().encode(plan))
+        XCTAssertEqual(loaded.id, id)
+        XCTAssertEqual(loaded.targetMuscles, [.biceps, .calves])
+        XCTAssertTrue(loaded.exercises.isEmpty, "Targets never fabricate exercises or completion")
+    }
+
+    func testEveryRegionHasValidBundledPathsAndCorrectAnatomicalView() throws {
+        let masks = AnatomyMask.all
+        XCTAssertEqual(masks.count, 16)
+        XCTAssertEqual(Set(masks.compactMap { MuscleRegion(rawValue: $0.group) }), Set(MuscleRegion.allCases))
+        XCTAssertEqual(Set(masks.map(\.id)).count, masks.count)
+        for mask in masks {
+            let bounds = mask.nativePath.boundingRect
+            XCTAssertFalse(mask.nativePath.isEmpty, mask.id)
+            XCTAssertGreaterThan(bounds.width, 0, mask.id)
+            XCTAssertGreaterThan(bounds.height, 0, mask.id)
+            XCTAssertTrue(CGRect(x: 0, y: 0, width: 361.15625, height: 541.8666667).contains(bounds), mask.id)
+        }
+        for region in ["biceps", "quads", "chest", "abs"] { XCTAssertEqual(Set(masks.filter { $0.group == region }.map(\.view)), ["front"], region) }
+        for region in ["upper_back", "lats", "lower_back", "hamstrings", "calves", "glutes", "triceps"] { XCTAssertEqual(Set(masks.filter { $0.group == region }.map(\.view)), ["back"], region) }
+    }
+
+    func testRelativeAndReflectedPathCommandsKeepOffsets() {
+        let path = AnatomyPath.decode("M1 2l3 0v4h-3z", offset: CGPoint(x: 10, y: 20))
+        XCTAssertEqual(path.boundingRect, CGRect(x: 11, y: 22, width: 3, height: 4))
+        XCTAssertFalse(AnatomyPath.decode("M0 0C0 1 1 1 1 0s1 -1 1 0z").isEmpty)
+        XCTAssertTrue(AnatomyPath.decode("M0").isEmpty)
+    }
+}

@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-private enum FoodEntryMode: String { case search, recent, scan, manual }
+private enum FoodEntryMode: String { case search, recent, personal, scan, manual }
 private enum FoodPresentedSheet: Identifiable {
     case addFood(mode: FoodEntryMode, meal: MealSlot, date: String)
     case targets(date: String)
@@ -73,7 +73,6 @@ struct FoodScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                LogbookPageHero(title: "Fuel your day", subtitle: "Meals, macros and hydration", symbol: "fork.knife", area: .food)
                 nutritionSummarySection
                 mealsSection
                 hydrationSection
@@ -152,71 +151,77 @@ struct FoodScreen: View {
     }
 
     private var nutritionSummarySection: some View {
-        Section {
-            HStack(spacing: 18) {
-                Button { shiftDay(-1) } label: {
-                    Image(systemName: "chevron.left")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+        let palette = store.state.home.theme.palette
+        return Section {
+            VStack(spacing: 18) {
+                HStack(spacing: 18) {
+                    Button { shiftDay(-1) } label: {
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel("Previous food day").accessibilityIdentifier("food-day-previous")
+                    DatePicker("Choose Food Log date", selection: selectedDateBinding, displayedComponents: .date)
+                        .datePickerStyle(.compact).labelsHidden().accessibilityIdentifier("food-day-picker")
+                    Button { shiftDay(1) } label: {
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel("Next food day").accessibilityIdentifier("food-day-next")
+                }.frame(maxWidth: .infinity)
+                HStack(spacing: 18) {
+                    VStack(spacing: 8) {
+                        ZStack {
+                            Circle().stroke(palette.trackColor, lineWidth: 9)
+                            Circle().trim(from: 0, to: ratio(totals.calories, targets.calories))
+                                .stroke(LogbookArea.training.accent(palette), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                            VStack(spacing: 3) {
+                                Text("\(Int(totals.calories ?? 0))").font(.system(size: 26, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+                                    .accessibilityIdentifier("food-calories-total")
+                                Text(targets.calories.map { "/ \(Int($0)) kcal" } ?? "kcal logged").font(.caption2)
+                            }.padding(10)
+                        }.frame(width: 106, height: 106)
+                        Text(targets.calories.map { "\(remaining($0, totals.calories)) kcal left" } ?? "No calorie target")
+                            .font(.caption2).foregroundStyle(palette.mutedColor)
+                    }
+                    VStack(spacing: 10) {
+                        MacroTile(name: "Protein", value: totals.protein ?? 0, goal: targets.protein, color: LogbookArea.food.accent(palette))
+                        MacroTile(name: "Carbs", value: totals.carbohydrates ?? 0, goal: targets.carbohydrates, color: LogbookArea.hydration.accent(palette))
+                        MacroTile(name: "Fat", value: totals.fat ?? 0, goal: targets.fat, color: LogbookArea.recovery.accent(palette))
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Previous food day")
-                .accessibilityIdentifier("food-day-previous")
-                DatePicker("Choose Food Log date", selection: selectedDateBinding, displayedComponents: .date)
-                    .datePickerStyle(.compact).labelsHidden().accessibilityIdentifier("food-day-picker")
-                Button { shiftDay(1) } label: {
-                    Image(systemName: "chevron.right")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Next food day")
-                .accessibilityIdentifier("food-day-next")
-            }
-            .frame(maxWidth: .infinity)
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Calories").font(.caption).foregroundStyle(.secondary)
-                    Text("\(Int(totals.calories ?? 0))").font(.system(size: 30, weight: .bold, design: .rounded)).accessibilityIdentifier("food-calories-total")
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text((targets.calories ?? 0) > 0 ? "\(remaining(targets.calories, totals.calories)) kcal left" : "No calorie target").font(.headline)
-                    Text(dateKey).font(.caption).foregroundStyle(.secondary)
-                        .id("food-date-key-\(dateKey)")
-                        .accessibilityIdentifier("food-date-key")
-                }
-            }
-            if let goal = targets.calories, goal > 0 {
-                ProgressView(value: ratio(totals.calories, goal)).tint(store.state.home.theme.palette.accentColor)
-            } else {
-                Capsule().fill(store.state.home.theme.palette.accentColor.opacity(0.15)).frame(height: 4).accessibilityLabel("Calorie target not set")
-            }
-            HStack(spacing: 6) {
-                MacroTile(name: "Protein", value: totals.protein ?? 0, goal: targets.protein, color: .teal)
-                MacroTile(name: "Carbs", value: totals.carbohydrates ?? 0, goal: targets.carbohydrates, color: .blue)
-                MacroTile(name: "Fat", value: totals.fat ?? 0, goal: targets.fat, color: .orange)
-            }
-            .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 24).onEnded { value in
-                    let horizontal = value.translation.width
-                    let vertical = value.translation.height
-                    guard abs(horizontal) > abs(vertical) * 1.4 else { return }
-                    shiftDay(horizontal < 0 ? 1 : -1)
-                }
-            )
-            .accessibilityIdentifier("food-macro-swipe-area")
-            .accessibilityElement(children: .combine)
-
+                .contentShape(Rectangle())
+                .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else { return }
+                    shiftDay(value.translation.width < 0 ? 1 : -1)
+                })
+                .accessibilityIdentifier("food-macro-swipe-area")
+                Text(dateKey).font(.caption).foregroundStyle(palette.mutedColor)
+                    .id("food-date-key-\(dateKey)").accessibilityIdentifier("food-date-key")
+            }.logbookCardRow(palette)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { quickFoodActions }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { quickFoodActions }
+            }.listRowBackground(Color.clear).listRowSeparator(.hidden)
         } header: {
             HStack {
                 Text(selectedDate.formatted(date: .complete, time: .omitted))
                 Spacer()
                 Button("Targets") { presentedSheet = .targets(date: dateKey) }.accessibilityIdentifier("food-targets")
             }
-        }
-        .id("food-nutrition-summary-\(dateKey)")
+        }.id("food-nutrition-summary-\(dateKey)")
+    }
+
+    @ViewBuilder private var quickFoodActions: some View {
+        quickAction("Add Food", symbol: "plus", mode: .search)
+        quickAction("Scan", symbol: "barcode.viewfinder", mode: .scan)
+        quickAction("Recent", symbol: "clock", mode: .recent)
+        quickAction("My Foods", symbol: "heart", mode: .personal)
+    }
+    private func quickAction(_ title: String, symbol: String, mode: FoodEntryMode) -> some View {
+        Button { presentFoodEntry(mode) } label: {
+            VStack(spacing: 6) { Image(systemName: symbol); Text(title).font(.caption.weight(.semibold)) }
+                .frame(maxWidth: .infinity, minHeight: 58).padding(.horizontal, 5)
+                .foregroundStyle(mode == .search ? store.state.home.theme.palette.onAccentColor : store.state.home.theme.palette.textColor)
+                .background(mode == .search ? store.state.home.theme.palette.accentColor : store.state.home.theme.palette.surfaceColor.opacity(0.94), in: RoundedRectangle(cornerRadius: 16))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("food-quick-\(mode.rawValue)")
     }
 
     private var mealsSection: some View {
@@ -308,6 +313,7 @@ struct FoodScreen: View {
             }
             Button("Water goal…") { presentedSheet = .waterGoal }.accessibilityIdentifier("water-goal-edit")
         } header: { Text("Hydration") }
+            .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
             .id("food-hydration")
     }
 
@@ -369,6 +375,7 @@ struct FoodScreen: View {
                 ForEach(recipes) { recipe in recipeRow(recipe) }
             }
         } header: { Text("Food tools") }
+            .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
     }
 
     private func recipeRow(_ recipe: FoodRecipe) -> some View {
@@ -485,8 +492,8 @@ private struct FoodAddFlowScreen: View {
                 NavigationStack {
             Group {
                 switch mode {
-                case .search, .recent:
-                    FoodSearchScreen(recentOnly: mode == .recent, onSelect: { selectedFood = $0 })
+                case .search, .recent, .personal:
+                    FoodSearchScreen(recentOnly: mode == .recent, personalOnly: mode == .personal, onSelect: { selectedFood = $0 })
                 case .manual:
                     EmptyView()
                 case .scan:
@@ -510,7 +517,7 @@ private struct FoodAddFlowScreen: View {
                     .padding()
                 }
             }
-            .navigationTitle(mode == .recent ? "Recent Foods" : (mode == .scan ? "Scan Barcode" : "Search Foods"))
+            .navigationTitle(mode == .personal ? "My Foods" : (mode == .recent ? "Recent Foods" : (mode == .scan ? "Scan Barcode" : "Search Foods")))
         .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("food-add-done") } }
@@ -552,6 +559,7 @@ private struct FoodAddFlowScreen: View {
 private struct FoodSearchScreen: View {
     @EnvironmentObject private var store: LogbookStore
     let recentOnly: Bool
+    var personalOnly = false
     let onSelect: (FoodDefinition) -> Void
     @State private var query = ""
     @State private var favoriteOnly = false
@@ -571,9 +579,9 @@ private struct FoodSearchScreen: View {
         let savedRecipes = (store.state.nutrition.recipes ?? []).filter { $0.deletedAt == nil }.map { store.foodDefinition(for: $0) }
         let searchableFoods = store.state.nutrition.foods + savedRecipes
         let local = (recentOnly ? recentFoods : searchableFoods).filter {
-            query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || ($0.barcode?.contains(query) ?? false)
+            (!personalOnly || $0.isPersonal == true) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || ($0.barcode?.contains(query) ?? false))
         }
-        let combined = local + (recentOnly ? [] : remoteFoods)
+        let combined = local + (recentOnly || personalOnly ? [] : remoteFoods)
         var seen = Set<String>()
         return combined.filter { food in
             seen.insert(food.id).inserted && (!favoriteOnly || favorites.contains(food.id))
@@ -584,7 +592,7 @@ private struct FoodSearchScreen: View {
         List {
             LogbookSearchControl(text: $query, placeholder: "Food or product name", onSubmit: { Task { await runSearch(query) } })
                 .listRowBackground(Color.clear)
-            if !recentOnly {
+            if !recentOnly && !personalOnly {
                 Toggle("Favorites only", isOn: $favoriteOnly).accessibilityIdentifier("food-favorites-filter")
             }
             if isSearching { ProgressView("Searching Canadian Nutrient File and Open Food Facts…") }
@@ -637,7 +645,7 @@ private struct FoodSearchScreen: View {
                     }
                 }
             }
-            if !recentOnly {
+            if !recentOnly && !personalOnly {
                 Section { Text("Canadian Nutrient File · Health Canada. Packaged-product data from Open Food Facts is community-contributed under its database license. Review provider values and verify the package label. Unverified portions are not offered as servings.").font(.caption2).foregroundStyle(.secondary) }
             }
         }
@@ -646,7 +654,7 @@ private struct FoodSearchScreen: View {
     @MainActor private func runSearch(_ value: String) async {
         remoteFoods = []
         searchError = nil
-        guard !recentOnly, value.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
+        guard !recentOnly, !personalOnly, value.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
         isSearching = true
         defer { isSearching = false }
         do {

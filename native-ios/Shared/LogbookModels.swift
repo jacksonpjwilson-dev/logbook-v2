@@ -79,7 +79,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
                 secondaryText: palette.mutedColor,
                 accent: palette.accentColor,
                 onAccent: palette.onAccentColor,
-                cardOpacity: 0.86,
+                cardOpacity: 0.94,
                 cornerRadius: 22,
                 borderOpacity: 0.24,
                 shadowOpacity: 0.08,
@@ -96,7 +96,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
             secondaryText: palette.mutedColor,
             accent: palette.accentColor,
             onAccent: palette.onAccentColor,
-            cardOpacity: palette.light ? 0.86 : 0.78,
+            cardOpacity: 0.94,
             cornerRadius: 25,
             borderOpacity: palette.light ? 0.30 : 0.42,
             shadowOpacity: 0.22,
@@ -133,10 +133,50 @@ struct ThemePalette {
     let light: Bool
 
     var surfaceColor: Color { Color(hex: surface) }
-    var textColor: Color { Color(hex: text) }
-    var mutedColor: Color { Color(hex: muted) }
-    var accentColor: Color { Color(hex: accent) }
-    var onAccentColor: Color { Color(hex: onAccent) }
+    var textColor: Color { Color(hex: readable(text)) }
+    var mutedColor: Color { Color(hex: readable(muted)) }
+    var accentColor: Color { Color(hex: readable(accent)) }
+    var onAccentColor: Color { Color(hex: PaletteContrast.foreground(onAccent, on: [readable(accent)])) }
+    var trackColor: Color { Color(hex: PaletteContrast.foreground(muted, on: protectedSurfaces, minimum: 3)) }
+    var protectedSurfaces: [String] {
+        [PaletteContrast.composite(surface, over: "#000000", opacity: 0.94),
+         PaletteContrast.composite(surface, over: "#FFFFFF", opacity: 0.94)]
+    }
+    func readable(_ hex: String) -> String { PaletteContrast.foreground(hex, on: protectedSurfaces) }
+}
+
+/// sRGB contrast is checked against both extreme wallpaper composites beneath cards.
+/// It preserves an existing color when it meets the threshold, otherwise deepens/lightens it.
+enum PaletteContrast {
+    static func channels(_ hex: String) -> [Double] {
+        let clean = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        let number = UInt64(String(clean.prefix(6)), radix: 16) ?? 0
+        return [Double((number >> 16) & 255), Double((number >> 8) & 255), Double(number & 255)].map { $0 / 255 }
+    }
+    static func hex(_ values: [Double]) -> String {
+        "#" + values.map { String(format: "%02X", Int((min(1, max(0, $0)) * 255).rounded())) }.joined()
+    }
+    static func composite(_ front: String, over back: String, opacity: Double) -> String {
+        hex(zip(channels(front), channels(back)).map { $0 * opacity + $1 * (1 - opacity) })
+    }
+    static func ratio(_ a: String, _ b: String) -> Double {
+        func luminance(_ value: String) -> Double {
+            let c = channels(value).map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
+        }
+        let x = luminance(a), y = luminance(b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+    static func foreground(_ preferred: String, on surfaces: [String], minimum: Double = 4.5) -> String {
+        func worst(_ color: String) -> Double { surfaces.map { ratio(color, $0) }.min() ?? 1 }
+        if worst(preferred) >= minimum { return preferred }
+        let destination = worst("#0A1728") > worst("#FFFFFF") ? "#0A1728" : "#FFFFFF"
+        for step in 1...100 {
+            let value = composite(destination, over: preferred, opacity: Double(step) / 100)
+            if worst(value) >= minimum { return value }
+        }
+        return destination
+    }
 }
 
 extension Color {
@@ -394,6 +434,8 @@ struct PlannedExercise: Codable, Identifiable, Hashable {
 }
 
 struct WorkoutTemplate: Codable, Identifiable, Hashable {
+    /// Optional so older saved plans decode without migration or data replacement.
+    var targetMuscleIDs: [String]? = nil
     var id: UUID = UUID()
     var name: String
     var exercises: [PlannedExercise] = []

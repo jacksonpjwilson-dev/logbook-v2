@@ -1,6 +1,11 @@
 # Logbook QA report
 
 
+## Phase 3 refinement candidate
+
+Anatomy, Home clearance, themed Food/Sleep/Workout/History cards, semantic contrast and the shared Settings gallery are implemented as a runtime-unverified candidate. Preserve the separate Phase 2 checkpoint `bc30d50` and its two iPhone 16 capture failures. Current inventory: 85 unit / 31 UI cases; focused then complete independent CI checks are next. Physical deployment is pending; the installed phone still has Phase 2 app inputs. Detailed scope, license and verification boundaries: [Phase 3 QA record](PHASE_3_2026-12-11.md). HealthKit remains disabled and backend deferred.
+
+
 ### December 11 — final #211 suites completed; partial verification checkpoint
 
 Verified source `36436e24192535c518ead77d32c05c9a9fa5bc0e`, Xcode 26.6 / iOS 26.5 (23F77). Both GitHub-hosted suites completed naturally; no cancellation, simulator reset or suite restart was performed. UI steps elapsed 64m20s on SE and 62m39s on iPhone 16. Earlier returned logs were stale; completion proves neither suite remained stalled. Runner process-level live access was unavailable through the connector. Local read-only process inspection found no xcodebuild/XCTest/Logbook process and no booted simulator; CoreSimulator services were idle. Local state is distinct from the hosted runners.

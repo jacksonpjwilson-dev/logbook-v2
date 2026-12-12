@@ -5,12 +5,15 @@ import UIKit
 enum LogbookArea {
     case training, food, progress, recovery, hydration
     func accent(_ palette: ThemePalette) -> Color {
+        return Color(hex: palette.readable(accentHex(light: palette.light)))
+    }
+    func accentHex(light: Bool) -> String {
         switch self {
-        case .training: palette.light ? Color(hex: "#2869A7") : Color(hex: "#A6CEFF")
-        case .food: palette.light ? Color(hex: "#167860") : Color(hex: "#8DE6CA")
-        case .progress: palette.light ? Color(hex: "#926A23") : Color(hex: "#E8CA87")
-        case .recovery: palette.light ? Color(hex: "#7154A0") : Color(hex: "#CCB8EF")
-        case .hydration: palette.light ? Color(hex: "#16788D") : Color(hex: "#8DDDF2")
+        case .training: light ? "#2869A7" : "#A6CEFF"
+        case .food: light ? "#167860" : "#8DE6CA"
+        case .progress: light ? "#926A23" : "#E8CA87"
+        case .recovery: light ? "#7154A0" : "#CCB8EF"
+        case .hydration: light ? "#16788D" : "#8DDDF2"
         }
     }
 }
@@ -22,7 +25,7 @@ struct LogbookPanel: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(palette.surfaceColor.opacity(palette.light ? 0.50 : 0.66)))
+                .fill(palette.surfaceColor.opacity(0.94)))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(palette.textColor.opacity(palette.light ? 0.10 : 0.18), lineWidth: 0.75))
     }
@@ -37,12 +40,12 @@ struct LogbookPageHero: View {
     var body: some View {
         let palette = store.state.home.theme.palette
         HStack(spacing: 16) {
-            Image(systemName: symbol).font(.system(size: 30, weight: .medium))
+            Image(systemName: symbol).font(.system(size: 20, weight: .medium))
                 .foregroundStyle(area.accent(palette))
-                .frame(width: 62, height: 62)
+                .frame(width: 40, height: 40)
                 .background(area.accent(palette).opacity(0.13), in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 27, weight: .bold, design: .rounded))
+                Text(title).font(.system(size: 22, weight: .bold, design: .rounded))
                 Text(subtitle).font(.subheadline).foregroundStyle(palette.mutedColor)
             }
             Spacer(minLength: 0)
@@ -55,61 +58,6 @@ struct LogbookPageHero: View {
     }
 }
 
-struct MuscleGroupGraphic: View {
-    let muscles: [String]
-    let accent: Color
-    private func contains(_ terms: [String]) -> Bool {
-        muscles.contains { muscle in terms.contains { muscle.localizedCaseInsensitiveContains($0) } }
-    }
-    var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let height = geometry.size.height
-            ZStack {
-                Circle().fill(accent.opacity(0.15)).frame(width: width * 0.6)
-                Path { p in
-                    p.addEllipse(in: CGRect(x: width * 0.42, y: height * 0.03, width: width * 0.16, height: height * 0.15))
-                    p.move(to: CGPoint(x: width * 0.34, y: height * 0.23))
-                    p.addQuadCurve(to: CGPoint(x: width * 0.66, y: height * 0.23), control: CGPoint(x: width * 0.5, y: height * 0.15))
-                    p.addLine(to: CGPoint(x: width * 0.76, y: height * 0.55))
-                    p.addLine(to: CGPoint(x: width * 0.67, y: height * 0.58))
-                    p.addLine(to: CGPoint(x: width * 0.61, y: height * 0.38))
-                    p.addLine(to: CGPoint(x: width * 0.60, y: height * 0.56))
-                    p.addLine(to: CGPoint(x: width * 0.64, y: height * 0.94))
-                    p.addLine(to: CGPoint(x: width * 0.53, y: height * 0.94))
-                    p.addLine(to: CGPoint(x: width * 0.5, y: height * 0.66))
-                    p.addLine(to: CGPoint(x: width * 0.47, y: height * 0.94))
-                    p.addLine(to: CGPoint(x: width * 0.36, y: height * 0.94))
-                    p.addLine(to: CGPoint(x: width * 0.40, y: height * 0.56))
-                    p.addLine(to: CGPoint(x: width * 0.39, y: height * 0.38))
-                    p.addLine(to: CGPoint(x: width * 0.33, y: height * 0.58))
-                    p.addLine(to: CGPoint(x: width * 0.24, y: height * 0.55))
-                    p.closeSubpath()
-                }.fill(accent.opacity(0.30))
-                if contains(["chest", "back", "lat", "core", "ab"]) {
-                    RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.85))
-                        .frame(width: width * 0.23, height: height * 0.20)
-                        .position(x: width * 0.5, y: height * 0.36)
-                }
-                if contains(["arm", "bicep", "tricep", "shoulder"]) {
-                    ForEach([0.33, 0.67], id: \.self) { x in
-                        Capsule().fill(accent.opacity(0.85)).frame(width: width * 0.075, height: height * 0.23)
-                            .rotationEffect(.degrees(x < 0.5 ? 18 : -18))
-                            .position(x: width * x, y: height * 0.38)
-                    }
-                }
-                if contains(["leg", "quad", "hamstring", "calf", "calves", "glute"]) {
-                    ForEach([0.44, 0.56], id: \.self) { x in
-                        Capsule().fill(accent.opacity(0.85)).frame(width: width * 0.08, height: height * 0.29)
-                            .position(x: width * x, y: height * 0.73)
-                    }
-                }
-            }
-        }
-        .accessibilityLabel(muscles.isEmpty ? "Workout overview" : "Muscle groups: \(muscles.joined(separator: ", "))")
-    }
-}
-
 private struct LogbookPageStyle: ViewModifier {
     @EnvironmentObject private var store: LogbookStore
     let area: LogbookArea
@@ -119,13 +67,15 @@ private struct LogbookPageStyle: ViewModifier {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(ThemeBackdrop(theme: store.state.home.theme))
-            .foregroundStyle(palette.textColor)
+            .foregroundStyle(palette.textColor, palette.mutedColor, palette.mutedColor)
             .tint(area.accent(palette))
+            .preferredColorScheme(palette.light ? .light : .dark)
             .toolbar(.visible, for: .navigationBar)
             .toolbarBackground(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .contentMargins(.top, 8, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 44)
+
     }
 }
 
@@ -164,38 +114,25 @@ struct SleepTimelineCard: View {
     let goalMinutes: Int
     let palette: ThemePalette
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let total = records.reduce(0) { $0 + $1.durationMinutes }
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: "moon.stars.fill").font(.system(size: 30)).foregroundStyle(LogbookArea.recovery.accent(palette))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(records.isEmpty ? "Make space for rest" : duration(records.reduce(0) { $0 + $1.durationMinutes })).font(.title2.bold())
-                    Text("Goal · \(duration(goalMinutes))").font(.subheadline).foregroundStyle(palette.mutedColor)
-                }
+                Label("Sleep duration", systemImage: "moon.fill").font(.headline)
+                Spacer()
+                Text(records.isEmpty ? "No record" : duration(total)).font(.title2.bold()).monospacedDigit()
             }
-            if records.isEmpty {
-                Text("Record bedtime and wake time below. Overnight sleep and naps remain separate.").font(.subheadline).foregroundStyle(palette.mutedColor)
-            } else {
-                ForEach(records) { record in
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack {
-                            Text(record.isNap ? "Nap" : "Overnight").font(.caption.weight(.semibold))
-                            Spacer()
-                            Text(duration(record.durationMinutes)).font(.caption.monospacedDigit())
-                        }
-                        GeometryReader { geometry in
-                            Capsule().fill(LogbookArea.recovery.accent(palette).opacity(0.16))
-                            Capsule().fill(LogbookArea.recovery.accent(palette).gradient)
-                                .frame(width: geometry.size.width * min(1, Double(record.durationMinutes) / Double(max(1, goalMinutes))))
-                        }.frame(height: 12)
-                        HStack {
-                            Label(record.bedtime.formatted(date: .omitted, time: .shortened), systemImage: "moon")
-                            Spacer()
-                            Label(record.wakeTime.formatted(date: .omitted, time: .shortened), systemImage: "sun.max")
-                        }.font(.caption).foregroundStyle(palette.mutedColor)
-                    }
-                }
-            }
+            GeometryReader { geometry in
+                Capsule().fill(palette.trackColor)
+                Capsule().fill(LogbookArea.recovery.accent(palette))
+                    .frame(width: geometry.size.width * min(1, Double(total) / Double(max(1, goalMinutes))))
+            }.frame(height: 10)
+            HStack {
+                Text("Goal · \(duration(goalMinutes))")
+                Spacer()
+                Text("\(records.filter { !$0.isNap }.count) overnight · \(records.filter(\.isNap).count) naps")
+            }.font(.caption).foregroundStyle(palette.mutedColor)
         }.logbookCardRow(palette)
+        .accessibilityElement(children: .combine)
     }
     private func duration(_ minutes: Int) -> String { "\(minutes / 60)h \(minutes % 60)m" }
 }

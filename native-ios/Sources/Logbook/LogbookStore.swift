@@ -418,6 +418,15 @@ final class LogbookStore: ObservableObject {
         return state.training.scheduledTemplate?.id == templateID
     }
 
+    func setTemplateTargetMuscles(_ id: UUID, regions: [String]?) {
+        let valid = regions.map { Array(Set($0.filter { MuscleRegion(rawValue: $0) != nil })).sorted() }
+        transact { state in
+            guard let index = state.training.templates.firstIndex(where: { $0.id == id }) else { return }
+            state.training.templates[index].targetMuscleIDs = valid
+            state.training.templates[index].version += 1
+        }
+    }
+
     func renameTemplate(_ id: UUID, name: String) {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }

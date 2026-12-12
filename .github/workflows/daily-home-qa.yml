@@ -57,10 +57,13 @@ jobs:
             echo "Simulator not available: $DEVICE"
           fi
 
-      - name: Run focused Phase 2 regressions
+      - name: Run focused refinement regressions
         if: steps.simulator.outputs.available == 'true'
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
+            -only-testing:LogbookTests/WorkoutMuscleMapTests \
+            -only-testing:LogbookTests/PaletteContrastTests \
+            -only-testing:LogbookUITests/PhaseThreeUITests \
             -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
             -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \
             -only-testing:LogbookUITests/RefinementUITests/testHomePageCapturesShowMatchingContent

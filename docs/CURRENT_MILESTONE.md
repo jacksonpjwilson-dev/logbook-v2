@@ -1,6 +1,20 @@
 # Current Logbook milestone — Daily Tracking & Progress
 
 
+## Phase 3 refinement candidate
+
+Anatomy, Home clearance, themed Food/Sleep/Workout/History cards, semantic contrast and the shared Settings gallery are implemented as a runtime-unverified candidate. Preserve the separate Phase 2 checkpoint `bc30d50` and its two iPhone 16 capture failures. Current inventory: 85 unit / 31 UI cases; focused then complete independent CI checks are next. Physical deployment is pending; the installed phone still has Phase 2 app inputs. Detailed scope, license and verification boundaries: [Phase 3 QA record](../native-ios/QA/PHASE_3_2026-12-11.md). HealthKit remains disabled and backend deferred.
+
+
+## Phase 3 implementation — in progress after checkpoint
+
+Phase 2 partial-verification checkpoint published as `bc30d50ffed9c3edfb057bdd0c8a5dabda65df9b` (documentation only; exact tested source `36436e2`). #211 completed naturally, no restart/cancellation: SE UI 27/0/0; iPhone 16 UI 25/2/0; both units 77/0/1 and focused UI 3/0/0. Two iPhone 16 capture-readiness assertions remain open. No stalled CI process remains.
+
+Phase 3 working changes now include reserved Home indicator clearance, larger page-selector hit areas, Settings routing to the shared modern gallery (page management retained), bundled MIT-licensed realistic front/rear anatomical bases and sixteen independent native masks, exact six-split target mapping, neutral unknown workouts and optional backward-compatible manual target configuration. Four meaningful unit regression cases cover mapping, legacy decode/round-trip, all fourteen mask regions/anterior-posterior correctness and native path parsing. App/test compilation passed Xcode 27.2 before the final defensive mask-filter change; runtime and visual validation are pending. These are implementation candidates, not approved or fully verified changes. No Phase 3 installation or push yet.
+
+Continue the full Phase 3 package: internal Food/Training/Sleep/History layouts, semantic/composited contrast, modern page management, accessibility fit, exact failure attachments, targeted tests then complete verification and deployment. Preserve pre-existing Watch scheme/xcuserdata and older QA working copies. The last installed source remains equivalent to `590e25f`, wireless launch-survival verified, not the current Phase 3 working tree. Anatomy source/license are in `native-ios/Resources/ThirdParty`; bundled license retained. Local temporary directories were externally cleaned during this session; keep new diagnostics under ignored `native-ios/QA/artifacts/phase3-work/`.
+
+
 ### December 11 — final #211 suites completed; partial verification checkpoint
 
 Verified source `36436e24192535c518ead77d32c05c9a9fa5bc0e`, Xcode 26.6 / iOS 26.5 (23F77). Both GitHub-hosted suites completed naturally; no cancellation, simulator reset or suite restart was performed. UI steps elapsed 64m20s on SE and 62m39s on iPhone 16. Earlier returned logs were stale; completion proves neither suite remained stalled. Runner process-level live access was unavailable through the connector. Local read-only process inspection found no xcodebuild/XCTest/Logbook process and no booted simulator; CoreSimulator services were idle. Local state is distinct from the hosted runners.

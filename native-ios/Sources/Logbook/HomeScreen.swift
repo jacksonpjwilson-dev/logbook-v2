@@ -41,13 +41,14 @@ struct HomeScreen: View {
                             )
                             .tag(index)
                             .padding(.horizontal, 14)
-                            .padding(.top, 2)
+                            .padding(.top, 8)
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .frame(maxHeight: .infinity)
                     pageIndicator
-                        .padding(.bottom, 2)
+                        .padding(.top, 8)
+                        .padding(.bottom, 8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -167,6 +168,8 @@ struct HomeScreen: View {
                 Button { withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) { pageIndex = index } } label: {
                     Capsule().fill(index == pageIndex ? palette.textColor : palette.textColor.opacity(0.38))
                         .frame(width: index == pageIndex ? 18 : 6, height: 6)
+                        .frame(width: 36, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(store.state.home.pages[index].name) page")
@@ -179,7 +182,6 @@ struct HomeScreen: View {
                 } isTargeted: { targeted in if targeted && isEditing { pageIndex = index } }
             }
         }
-        .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Home Screen pages")
     }
@@ -187,6 +189,9 @@ struct HomeScreen: View {
 
 private struct HomePageGrid: View {
     @EnvironmentObject private var store: LogbookStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var accessibleRowHeight: CGFloat = 150
     let page: HomePage
     let editing: Bool
     let open: (LogbookRoute) -> Void
@@ -201,10 +206,20 @@ private struct HomePageGrid: View {
 
     var body: some View {
         GeometryReader { proxy in
-            gridBody(size: proxy.size)
+            if dynamicTypeSize.isAccessibilitySize {
+                // Only accessibility text sizes opt into scrolling; normal Home
+                // keeps the approved four-row paged geometry above the dock.
+                let height = max(proxy.size.height, accessibleRowHeight * 4 + gap * 3)
+                ScrollView(.vertical) {
+                    gridBody(size: CGSize(width: proxy.size.width, height: height))
+                        .frame(height: height)
+                }
+            } else {
+                gridBody(size: proxy.size)
+            }
         }
-        .task(id: editing && resizingWidgetID == nil) {
-            guard editing, resizingWidgetID == nil else {
+        .task(id: editing && resizingWidgetID == nil && !reduceMotion) {
+            guard editing, resizingWidgetID == nil, !reduceMotion else {
                 wigglePhase = false
                 return
             }
@@ -1653,6 +1668,7 @@ struct ThemeBackdrop: View {
 }
 
 private struct LogbookDock: View {
+    @EnvironmentObject private var store: LogbookStore
     @Binding var path: [LogbookRoute]
     let tokens: ThemeTokens
     let isDefault: Bool
@@ -1668,7 +1684,7 @@ private struct LogbookDock: View {
                         Image(systemName: item.2).font(.system(size: 16, weight: .semibold)).frame(height: 18)
                         Text(item.1).font(.system(size: 9, weight: .semibold, design: .rounded)).lineLimit(1)
                     }
-                    .foregroundStyle(isDefault ? (selected ? tokens.accent : tokens.text.opacity(0.78)) : tokens.text)
+                    .foregroundStyle(selected ? store.state.home.theme.palette.accentColor : store.state.home.theme.palette.textColor)
                     .frame(maxWidth: .infinity).padding(.vertical, isDefault ? 7 : 9)
                     .background {
                         if isDefault && selected {
@@ -1684,8 +1700,7 @@ private struct LogbookDock: View {
             }
         }
         .padding(.horizontal, 5)
-        .background(.ultraThinMaterial, in: Capsule())
-        .background(tokens.surfaceTint.opacity(0.36), in: Capsule())
+        .background(tokens.surfaceTint.opacity(0.94), in: Capsule())
         .overlay(Capsule().stroke(.white.opacity(0.38), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
     }
@@ -1718,6 +1733,7 @@ struct HomeEditorScreen: View {
                         }
                         .contentShape(Rectangle())
                         .onTapGesture { selectedPageID = page.id }
+                        .logbookCardRow(store.state.home.theme.palette)
                     }
                     .onMove { source, destination in
                         var pages = store.state.home.pages
@@ -1747,7 +1763,8 @@ struct HomeEditorScreen: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Pages & Layout")
+            .navigationTitle("Manage Pages")
+            .logbookPageStyle(.progress)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $showGallery) {
@@ -1857,7 +1874,7 @@ struct WidgetGalleryScreen: View {
                 VStack(alignment: .leading, spacing: 18) {
                     LogbookSearchControl(text: $search, placeholder: "Find a widget")
                     if search.isEmpty {
-                        Text("Make room for what matters").font(.largeTitle.bold())
+                        Text("Choose your widgets").font(.largeTitle.bold())
                         Text("Live widgets from your Logbook. Adding a widget never changes its underlying records.").foregroundStyle(.secondary)
                         Picker("Category", selection: $family) { ForEach(["All", "Food", "Training", "Body", "History", "Home"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
                     }
@@ -1910,7 +1927,7 @@ struct WidgetGalleryScreen: View {
                                         let width = previewSize == .small ? min(185, (geometry.size.width - 49) / 2) : geometry.size.width - 40
                                         let height: CGFloat = previewSize == .large ? 340 : 166
                                         VStack(spacing: 12) {
-                                            SharedHomeWidgetView(widget: HomeWidget(kind: kind, size: previewSize, row: 0, column: 0, variant: selectedVariant), width: width, height: height, editing: true)
+                                            SharedHomeWidgetView(widget: HomeWidget(kind: kind, size: previewSize, row: 0, column: 0, variant: selectedVariant), width: width, height: height, editing: false)
                                                 .frame(width: width, height: height).allowsHitTesting(false).accessibilityHidden(true)
                                             Text(previewSize.title).font(.headline)
                                         }.frame(maxWidth: .infinity, maxHeight: .infinity).tag(previewSize)
