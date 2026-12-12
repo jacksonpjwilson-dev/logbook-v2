@@ -102,7 +102,7 @@ final class RefinementUITests: XCTestCase {
     private func selectHomePage(_ page: String, in app: XCUIApplication) {
         app.buttons["\(page) page"].tap()
         let identifiers = ["Daily": "home-widget-kcal", "Training": "home-widget-workout-split",
-                           "Food": "home-widget-kcalavg", "Progress & History": "progress-metric-picker"]
+                           "Food": "home-widget-food-kcal", "Progress & History": "progress-metric-picker"]
         let widget = app.descendants(matching: .any)[identifiers[page]!].firstMatch
         let heading = app.staticTexts["home-current-page"]
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
