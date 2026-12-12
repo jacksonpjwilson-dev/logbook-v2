@@ -380,7 +380,15 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: customMuscle, with: "Chest")
         let customEquipment = app.textFields["custom-exercise-equipment"]
         replaceText(in: customEquipment, with: "Cable")
+        XCTAssertEqual(customName.value as? String, "QA Cable Fly", "Save the exact custom exercise name")
+        XCTAssertEqual(customMuscle.value as? String, "Chest", "Save the selected muscle metadata")
+        let equipmentDelivered = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in customEquipment.value as? String == "Cable" }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [equipmentDelivered], timeout: 8), .completed)
         app.buttons["custom-exercise-save"].tap()
+        // The native SE frame shows two saved exercises, with the second
+        // below the expanded first exercise. Inspect it through real scrolling.
+        scrollToElement(app.staticTexts["QA Cable Fly"], in: app)
         XCTAssertTrue(app.staticTexts["QA Cable Fly"].waitForExistence(timeout: 5), "A custom exercise should return to the persisted workout plan")
 
         // Open the selected catalog exercise through its stable disclosure row.

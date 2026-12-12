@@ -62,7 +62,14 @@ final class PhaseThreeUITests: XCTestCase {
         let newPage = app.textFields["New page name"]
         for _ in 0..<4 { if newPage.isHittable { break }; app.swipeDown() }
         XCTAssertTrue(newPage.isHittable)
-        newPage.tap(); newPage.typeText("QA Temporary Page")
+        newPage.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        newPage.typeText("QA Temporary Page")
+        // CI #216 recorded Q at assertion time and QA in its final frame:
+        // native keyboard events were still being delivered after typeText.
+        let inputDelivered = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in newPage.value as? String == "QA Temporary Page" }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [inputDelivered], timeout: 8), .completed)
         XCTAssertEqual(newPage.value as? String, "QA Temporary Page")
         app.buttons["Add"].tap()
         let remove = app.buttons["Remove QA Temporary Page page"]
