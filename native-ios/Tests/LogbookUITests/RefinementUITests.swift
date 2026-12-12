@@ -102,13 +102,13 @@ final class RefinementUITests: XCTestCase {
     private func selectHomePage(_ page: String, in app: XCUIApplication) {
         app.buttons["\(page) page"].tap()
         let identifiers = ["Daily": "home-widget-kcal", "Training": "home-widget-workout-split",
-                           "Food": "home-widget-food-kcalavg", "Progress & History": "home-widget-graph"]
+                           "Food": "home-widget-kcalavg", "Progress & History": "progress-metric-picker"]
         let widget = app.descendants(matching: .any)[identifiers[page]!].firstMatch
         let heading = app.staticTexts["home-current-page"]
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard heading.exists, heading.label == page, widget.exists else { return false }
             let frame = widget.frame
-            return frame.width > 0 && frame.minX >= app.frame.minX + 12
+            return frame.width >= app.frame.width * 0.75 && frame.minX >= app.frame.minX + 12
                 && frame.maxX <= app.frame.maxX - 12
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
