@@ -30,6 +30,8 @@ struct WidgetReviewScreen: View {
                 Text("\(index + 1) / \(total)").font(.caption.monospacedDigit()).accessibilityIdentifier("qa-widget-position")
                 SharedHomeWidgetView(widget: sample, width: width, height: height, editing: false)
                     .frame(width: width, height: height)
+                    .disabled(true)
+                    .allowsHitTesting(false)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("qa-widget-renderer")
                 Spacer(minLength: 0)
                 HStack {

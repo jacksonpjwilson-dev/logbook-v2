@@ -91,7 +91,7 @@ struct TrainingScreen: View {
                 ForEach(activeTemplates) { template in
                     NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
                         HStack(spacing: 16) {
-                            MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78)
+                            MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 6) {
                                 if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
                                 Text(template.name).font(editMode.isEditing ? .headline : .title3.bold())
@@ -103,6 +103,8 @@ struct TrainingScreen: View {
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(template.name), \(template.exercises.count) exercises, \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets")
                     .accessibilityIdentifier("training-template-\(template.id.uuidString)")
                     .logbookCardRow(store.state.home.theme.palette)
                     .contextMenu {
@@ -405,8 +407,6 @@ struct WorkoutTemplateScreen: View {
                             orderedIDs.insert(contentsOf: moving, at: adjustedDestination)
                             store.reorderTemplateExercises(templateID: templateID, orderedIDs: orderedIDs)
                         }
-                        Button { showExercisePicker = true } label: { Label("Add exercise", systemImage: "plus.circle.fill") }
-                            .accessibilityIdentifier("workout-template-add-exercise")
                     } header: { Text("Exercise plan") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     Section("Plan") {
                         Button("Rename workout") { nameDraft = template.name; editingName = true }
@@ -416,7 +416,16 @@ struct WorkoutTemplateScreen: View {
                 }
                 .navigationTitle(template.name)
         .logbookPageStyle(.training)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button { showExercisePicker = true } label: {
+                            Label("Add exercise", systemImage: "plus")
+                        }
+                        .labelStyle(.iconOnly)
+                        .accessibilityIdentifier("workout-template-add-exercise")
+                        EditButton()
+                    }
+                }
             } else {
                 ContentUnavailableView("Workout plan unavailable", systemImage: "dumbbell")
             }

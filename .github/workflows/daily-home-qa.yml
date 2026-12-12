@@ -71,7 +71,9 @@ jobs:
             -only-testing:LogbookUITests/PhaseThreeUITests \
             -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
             -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \
-            -only-testing:LogbookUITests/RefinementUITests/testHomePageCapturesShowMatchingContent
+            -only-testing:LogbookUITests/RefinementUITests/testHomePageCapturesShowMatchingContent \
+            -only-testing:LogbookUITests/PhaseTwoUITests/testReadOnlyCalendarReviewKeepsDateGeometryAccessible \
+            -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutSplitEditorSupportsReorderingExerciseSearchAndCustomExercises
 
       - name: Package focused evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
