@@ -79,7 +79,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
                 secondaryText: palette.mutedColor,
                 accent: palette.accentColor,
                 onAccent: palette.onAccentColor,
-                cardOpacity: 0.94,
+                cardOpacity: 0.86,
                 cornerRadius: 22,
                 borderOpacity: 0.24,
                 shadowOpacity: 0.08,
@@ -96,7 +96,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
             secondaryText: palette.mutedColor,
             accent: palette.accentColor,
             onAccent: palette.onAccentColor,
-            cardOpacity: 0.94,
+            cardOpacity: palette.cardOpacity,
             cornerRadius: 25,
             borderOpacity: palette.light ? 0.30 : 0.42,
             shadowOpacity: 0.22,
@@ -132,6 +132,7 @@ struct ThemePalette {
     let onAccent: String
     let light: Bool
 
+    var cardOpacity: Double { light ? 0.86 : 0.78 }
     var surfaceColor: Color { Color(hex: surface) }
     var textColor: Color { Color(hex: readable(text)) }
     var mutedColor: Color { Color(hex: readable(muted)) }
@@ -143,13 +144,13 @@ struct ThemePalette {
     }
     var trackColor: Color { Color(hex: trackHex) }
     var protectedSurfaces: [String] {
-        [PaletteContrast.composite(surface, over: "#000000", opacity: 0.94),
-         PaletteContrast.composite(surface, over: "#FFFFFF", opacity: 0.94)]
+        [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
+         PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
     }
     func readable(_ hex: String) -> String { PaletteContrast.foreground(hex, on: protectedSurfaces) }
 }
 
-/// sRGB contrast is checked against both extreme wallpaper composites beneath cards.
+/// sRGB contrast is checked against both extreme wallpaper composites beneath cards at their approved opacity.
 /// It preserves an existing color when it meets the threshold, otherwise deepens/lightens it.
 enum PaletteContrast {
     static func channels(_ hex: String) -> [Double] {

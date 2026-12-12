@@ -31,7 +31,7 @@ struct LogbookPanel: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(palette.surfaceColor.opacity(0.94)))
+                .fill(palette.surfaceColor.opacity(palette.cardOpacity)))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(palette.textColor.opacity(palette.light ? 0.10 : 0.18), lineWidth: 0.75))
     }

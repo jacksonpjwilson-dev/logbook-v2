@@ -1708,7 +1708,7 @@ private struct LogbookDock: View {
             }
         }
         .padding(.horizontal, 5)
-        .background(tokens.surfaceTint.opacity(0.94), in: Capsule())
+        .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: Capsule())
         .overlay(Capsule().stroke(.white.opacity(0.38), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
     }

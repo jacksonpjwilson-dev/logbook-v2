@@ -56,7 +56,7 @@ struct CheckInScreen: View {
                     Text("Sleep, weight and supplement records are saved to the selected local date.")
                         .font(.footnote).foregroundStyle(store.state.home.theme.palette.mutedColor)
                     }.logbookCardRow(store.state.home.theme.palette)
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
                 Section("Sleep") {
                     SleepTimelineCard(records: activeSleep, goalMinutes: store.state.checkins.sleepGoalMinutes, palette: store.state.home.theme.palette)
@@ -122,7 +122,7 @@ struct CheckInScreen: View {
                         }
                     }
                     Text("Sleep is entered manually. Apple Health access remains disabled.").font(.footnote).foregroundStyle(.secondary)
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 .id(CheckInSection.sleep)
 
                 Section("Weight") {
@@ -153,7 +153,7 @@ struct CheckInScreen: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     }.buttonStyle(.borderless).logbookCardRow(store.state.home.theme.palette)
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 .id(CheckInSection.weight)
 
                 Section {
@@ -198,7 +198,7 @@ struct CheckInScreen: View {
                         showSupplementEditor = true
                     } label: { Label("Add supplement", systemImage: "plus") }
                     .accessibilityIdentifier("supplement-add")
-                } header: { Text("Supplements") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                } header: { Text("Supplements") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 .id(CheckInSection.supplements)
 
                 let deleted = store.recentlyDeletedCheckIns()
@@ -275,14 +275,14 @@ struct CheckInScreen: View {
                             .buttonStyle(.borderless)
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
                 Section {
                     NavigationLink("Reminder settings", destination: ReminderSettingsScreen())
                         .font(.footnote)
                     Text("Reminder times are optional and use local notifications. They are not guaranteed during Focus or when iOS limits delivery.")
                         .font(.footnote).foregroundStyle(.secondary)
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             }
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
@@ -506,7 +506,7 @@ private struct SupplementEditorScreen: View {
                 Section("Supplement") {
                     TextField("Name", text: $name).accessibilityIdentifier("supplement-name")
                     TextField("Optional dose", text: $dose).accessibilityIdentifier("supplement-dose")
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 Section("Schedule") {
                     Picker("Repeat", selection: $daily) {
                         Text("Every day").tag(true)
@@ -524,7 +524,7 @@ private struct SupplementEditorScreen: View {
                             ))
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             }
             .navigationTitle(initial == nil ? "Add supplement" : "Edit supplement")
         .logbookPageStyle(.recovery)
@@ -619,7 +619,7 @@ struct HistoryScreen: View {
                 NavigationLink("Habits", destination: CheckInCategoryHistoryScreen(category: .habits))
                     .accessibilityIdentifier("history-category-habits")
                     .logbookCardRow(store.state.home.theme.palette)
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             if let date = selectedHistoryDate {
                 Section {
                     Text(date).font(.caption).foregroundStyle(.secondary)
@@ -642,7 +642,7 @@ struct HistoryScreen: View {
                     }
                     Button("Close selected day") { selectedHistoryDate = nil }
                         .accessibilityIdentifier("history-close-selected-day")
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             }
             Section {
@@ -659,7 +659,7 @@ struct HistoryScreen: View {
                     .frame(height: 180)
                     .chartYAxisLabel("\(store.state.home.preferredWeightUnit)")
                 }
-            } header: { Text("Body") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            } header: { Text("Body") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Nutrition") {
                 if caloriesByDate.isEmpty { Text("Calories appear on days with logged food. Missing days are left blank.").font(.footnote).foregroundStyle(.secondary) }
@@ -682,7 +682,7 @@ struct HistoryScreen: View {
                     .chartYAxisLabel("g protein")
                     .accessibilityIdentifier("history-protein-chart")
                 }
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Training") {
                 if !strengthOptions.isEmpty {
@@ -725,7 +725,7 @@ struct HistoryScreen: View {
                 }
                 Button { showingWorkoutCalendar = true } label: { Label("Workout Calendar", systemImage: "calendar") }
                     .accessibilityIdentifier("workout-calendar-open")
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Personal records") {
                 let records = store.state.training.personalRecordEvents.filter {
@@ -746,7 +746,7 @@ struct HistoryScreen: View {
                         .accessibilityIdentifier("history-pr-\(record.sessionID.uuidString)-\(record.exerciseID)")
                     }
                 }
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Recently Deleted") {
                 let deleted = store.state.training.recentlyDeletedSessions()
@@ -768,7 +768,7 @@ struct HistoryScreen: View {
                         .buttonStyle(.borderless)
                     }
                 }
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Sleep") {
                 if sleepByDate.isEmpty {
@@ -787,7 +787,7 @@ struct HistoryScreen: View {
                         LabeledContent(point.date, value: "\(point.value.formatted(.number.precision(.fractionLength(1)))) hours")
                     }
                 }
-            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
         }
         .onAppear {
             scrollToSelectedDate(using: proxy)
@@ -862,7 +862,7 @@ private struct CheckInCategoryHistoryScreen: View {
                             .swipeActions { Button("Delete", role: .destructive) { store.deleteSleep(record.id) } }
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             case .weight:
                 Section("Weight records") {
                     if weightRecords.isEmpty { ContentUnavailableView("No weight history", systemImage: "scalemass", description: Text("Daily weight entries appear here.")) }
@@ -878,7 +878,7 @@ private struct CheckInCategoryHistoryScreen: View {
                             .swipeActions { Button("Delete", role: .destructive) { store.deleteWeight(record.id) } }
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             case .supplements:
                 Section("Supplement dose history") {
                     if supplementRecords.isEmpty { ContentUnavailableView("No supplement history", systemImage: "pills", description: Text("Taken and undone doses appear here.")) }
@@ -891,7 +891,7 @@ private struct CheckInCategoryHistoryScreen: View {
                             .swipeActions { Button("Delete", role: .destructive) { store.deleteSupplementDose(record.id) } }
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 Section("Recently Deleted doses") {
                     if deletedSupplementDoses.isEmpty { Text("Deleted supplement doses can be restored for 30 days.").font(.footnote).foregroundStyle(.secondary) }
                     ForEach(deletedSupplementDoses) { dose in
@@ -907,7 +907,7 @@ private struct CheckInCategoryHistoryScreen: View {
                             .buttonStyle(.borderless)
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             case .habits:
                 Section("Daily completion history") {
                     if habitDates.isEmpty { ContentUnavailableView("No habit history", systemImage: "checkmark.circle", description: Text("Sleep, weight and scheduled supplement check-ins appear here.")) }
@@ -920,12 +920,12 @@ private struct CheckInCategoryHistoryScreen: View {
                             .accessibilityIdentifier("history-habit-day-\(key)")
                         }
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             }
             Section {
                 NavigationLink("Manage Recently Deleted", destination: CheckInScreen())
                     .accessibilityIdentifier("checkin-history-recently-deleted")
-            } footer: { Text("Deleted check-ins remain recoverable for 30 days from Sleep & Check-ins.") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+            } footer: { Text("Deleted check-ins remain recoverable for 30 days from Sleep & Check-ins.") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
         }
         .navigationTitle("\(category.title) History")
         .logbookPageStyle(.recovery)
@@ -964,7 +964,7 @@ private struct WorkoutHistoryDetailScreen: View {
                         LabeledContent("Date", value: session.startedAt.formatted(date: .complete, time: .shortened))
                         LabeledContent("Duration", value: duration(session))
                         LabeledContent("Sets", value: "\(session.exercises.flatMap(\.sets).filter(\.completed).count) / \(session.exercises.flatMap(\.sets).count)")
-                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     ForEach(session.exercises) { exercise in
                         Section(exercise.name) {
                             ForEach(exercise.sets) { set in
@@ -975,7 +975,7 @@ private struct WorkoutHistoryDetailScreen: View {
                                 set: { store.updateCompletedExerciseNotes(sessionID: sessionID, exerciseID: exercise.id, notes: $0) }
                             ), axis: .vertical)
                                 .lineLimit(1...4)
-                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     }
                     Section("Workout notes") {
                         TextField("Notes", text: Binding(
@@ -984,18 +984,18 @@ private struct WorkoutHistoryDetailScreen: View {
                         ), axis: .vertical)
                             .lineLimit(2...5)
                             .accessibilityIdentifier("history-workout-notes")
-                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                    }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     let records = store.state.training.personalRecordEvents.filter { $0.sessionID == sessionID }
                     if !records.isEmpty {
                         Section("Personal records") {
                             ForEach(records) { record in
                                 LabeledContent(record.exerciseName, value: "e1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg")
                             }
-                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     }
                     Section {
                         Button("Delete workout", role: .destructive) { confirmDelete = true }
-                    } footer: { Text("The workout moves to Recently Deleted for 30 days. Training rotation does not change.") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(0.94))
+                    } footer: { Text("The workout moves to Recently Deleted for 30 days. Training rotation does not change.") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 }
                 .navigationTitle(session.templateName)
         .logbookPageStyle(.recovery)
