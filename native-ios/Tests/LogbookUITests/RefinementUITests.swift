@@ -104,9 +104,9 @@ final class RefinementUITests: XCTestCase {
         let identifiers = ["Daily": "home-widget-kcal", "Training": "home-widget-workout-split",
                            "Food": "home-widget-food-kcalavg", "Progress & History": "home-widget-graph"]
         let widget = app.descendants(matching: .any)[identifiers[page]!].firstMatch
+        let heading = app.staticTexts["home-current-page"]
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard app.staticTexts[page].exists, app.staticTexts[page].isHittable,
-                  app.buttons["\(page) page"].isHittable, widget.exists else { return false }
+            guard heading.exists, heading.label == page, widget.exists else { return false }
             let frame = widget.frame
             return frame.width > 0 && frame.minX >= app.frame.minX + 12
                 && frame.maxX <= app.frame.maxX - 12

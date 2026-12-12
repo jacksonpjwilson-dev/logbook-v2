@@ -85,6 +85,7 @@ struct HomeScreen: View {
                 Spacer(minLength: 6)
                 Text(currentPageName).font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
+                    .accessibilityIdentifier("home-current-page")
             }
             .foregroundStyle(palette.mutedColor)
             HStack(spacing: 10) {

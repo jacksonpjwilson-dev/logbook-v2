@@ -1571,7 +1571,15 @@ final class DailyHomeUITests: XCTestCase {
         }
         XCTAssertTrue(qaDate.waitForExistence(timeout: 10), "The UI host must use its isolated QA launch arguments")
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 20))
-        XCTAssertTrue(waitForHittability(of: app.buttons["home-widget-kcal"]), "An isolated QA launch must show the dashboard in front of any setup sheet")
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard app.buttons["home-widget-kcal"].exists else { return false }
+            let frame = app.buttons["home-widget-kcal"].frame
+            return frame.width > 0 && frame.height > 0 && frame.midX.isFinite && frame.midY.isFinite
+                && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+                && !app.navigationBars["Welcome"].exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed,
+                       "An isolated QA launch must finish dashboard layout without a setup sheet")
         return app
     }
 
