@@ -217,6 +217,7 @@ struct CheckInScreen: View {
                             Text("Weight · \(record.date)")
                             Spacer()
                             Button("Restore") { restoreWeight(record, using: proxy) }
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("restore-weight-\(record.id.uuidString)")
                             Button(role: .destructive) {
                                 permanentDelete = CheckInPermanentDelete(kind: .weight, id: record.id)
@@ -225,6 +226,7 @@ struct CheckInScreen: View {
                             }
                             .accessibilityLabel("Delete Permanently")
                             .accessibilityIdentifier("permanently-delete-weight-\(record.id.uuidString)")
+                            .buttonStyle(.borderless)
                         }
                     }
                     ForEach(deleted.supplements) { record in
@@ -232,6 +234,7 @@ struct CheckInScreen: View {
                             Text("Supplement · \(record.name)")
                             Spacer()
                             Button("Restore") { restoreSupplement(record, using: proxy) }
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("restore-supplement-\(record.id.uuidString)")
                             Button(role: .destructive) {
                                 permanentDelete = CheckInPermanentDelete(kind: .supplement, id: record.id)
@@ -240,6 +243,7 @@ struct CheckInScreen: View {
                             }
                             .accessibilityLabel("Delete Permanently")
                             .accessibilityIdentifier("permanently-delete-supplement-\(record.id.uuidString)")
+                            .buttonStyle(.borderless)
                         }
                     }
                     ForEach(deleted.doses) { dose in
@@ -247,6 +251,7 @@ struct CheckInScreen: View {
                             Text("\(dose.supplementName) dose · \(dose.date)")
                             Spacer()
                             Button("Restore") { _ = store.restoreDeletedSupplementDose(dose.id) }
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("restore-supplement-dose-\(dose.id.uuidString)")
                             Button(role: .destructive) {
                                 permanentDelete = CheckInPermanentDelete(kind: .supplementDose, id: dose.id)
@@ -255,6 +260,7 @@ struct CheckInScreen: View {
                             }
                             .accessibilityLabel("Delete Permanently")
                             .accessibilityIdentifier("permanently-delete-supplement-dose-\(dose.id.uuidString)")
+                            .buttonStyle(.borderless)
                         }
                     }
                 }
@@ -875,10 +881,12 @@ private struct CheckInCategoryHistoryScreen: View {
                             Text("\(dose.supplementName) · \(dose.date)")
                             Spacer()
                             Button("Restore") { _ = store.restoreDeletedSupplementDose(dose.id) }
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("restore-history-supplement-dose-\(dose.id.uuidString)")
                             Button(role: .destructive) { doseToDeletePermanently = dose.id } label: {
                                 Image(systemName: "trash").accessibilityLabel("Delete permanently")
                             }
+                            .buttonStyle(.borderless)
                         }
                     }
                 }

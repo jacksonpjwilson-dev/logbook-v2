@@ -1493,6 +1493,8 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(restoreDose.waitForExistence(timeout: 5), "Deleted supplement doses are retained for recovery")
         restoreDose.tap()
         XCTAssertTrue(app.buttons["history-supplement-\(doseID)"].waitForExistence(timeout: 5), "Restoring a dose returns it to dated supplement history")
+        XCTAssertFalse(app.buttons["Delete Permanently"].exists,
+                       "Restore must not activate the neighbouring permanent-delete action")
         tapBack(in: app, expectingTitle: "History")
 
         let habitsCategory = app.buttons["history-category-habits"]

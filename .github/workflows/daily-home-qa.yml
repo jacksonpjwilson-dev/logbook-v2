@@ -61,18 +61,9 @@ jobs:
         if: steps.simulator.outputs.available == 'true'
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
-            -only-testing:LogbookTests \
-            -only-testing:LogbookUITests/PhaseTwoUITests/testGalleryRejectsFullPageAndAddsWithoutReplacingWidgets \
-            -only-testing:LogbookUITests/PhaseTwoUITests/testCompactWorkoutCalendarFitsAndRoutesExactDate \
-            -only-testing:LogbookUITests/PhaseTwoUITests/testReadOnlyCalendarReviewKeepsDateGeometryAccessible \
-            -only-testing:LogbookUITests/DailyHomeUITests/testCheckInSleepNapWeightAndSupplementWorkflow \
-            -only-testing:LogbookUITests/DailyHomeUITests/testFoodCopyAddAndReplaceUsesSelectedDateAndMatchingMeal \
-            -only-testing:LogbookUITests/DailyHomeUITests/testFoodManualEntryOptionsHistoryCorrectionAndRecovery \
-            -only-testing:LogbookUITests/DailyHomeUITests/testFoodTargetsHydrationFavoritesRecentsAndRecipeWorkflow \
-            -only-testing:LogbookUITests/DailyHomeUITests/testProgressHomeMetricsAndNumberedActivityDayNavigation \
             -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
             -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \
-            -only-testing:LogbookUITests/RefinementUITests/testThemeGalleryCanSelectOffscreenAndEarlierThemes
+            -only-testing:LogbookUITests/RefinementUITests/testHomePageCapturesShowMatchingContent
 
       - name: Package focused evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}

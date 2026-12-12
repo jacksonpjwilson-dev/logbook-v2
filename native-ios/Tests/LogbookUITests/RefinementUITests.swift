@@ -3,6 +3,20 @@ import XCTest
 final class RefinementUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
+    func testHomePageCapturesShowMatchingContent() throws {
+        for empty in [false, true] {
+            let app = launch(empty: empty)
+            for page in ["Daily", "Training", "Food", "Progress & History"] {
+                selectHomePage(page, in: app)
+                let capture = XCTAttachment(screenshot: app.screenshot())
+                capture.name = "Page-readiness-\(empty ? "empty" : "populated")-\(page)"
+                capture.lifetime = .keepAlways
+                add(capture)
+            }
+            app.terminate()
+        }
+    }
+
     func testEveryThemeKeepsSharedDailyWidgetsAndSelectionPersists() throws {
         let titles = ["Default", "Modern Clean", "Sunset Vibes", "Ocean Breeze", "Monochrome Pro", "Soft Pastel", "Premium Glass", "Mountain Dawn", "Coastal Minimal", "Midnight Luxe", "Cherry Blossom", "Arctic Mountain", "Slate Glass", "Midnight Glass", "Monochrome", "Neon Gradient", "Teal & Coral"]
         let ids = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"]
@@ -20,13 +34,13 @@ final class RefinementUITests: XCTestCase {
                 XCTAssertTrue(app.otherElements["home-widget-streak"].exists, id)
                 XCTAssertTrue(app.otherElements["home-widget-vitals"].exists, id)
                 for page in ["Daily", "Training", "Food", "Progress & History"] {
-                    app.buttons["\(page) page"].tap()
+                    selectHomePage(page, in: app)
                     let screenshot = XCTAttachment(screenshot: app.screenshot())
                     screenshot.name = "\(id)-\(empty ? "empty" : "populated")-\(page)"
                     screenshot.lifetime = .keepAlways
                     add(screenshot)
                 }
-                app.buttons["Daily page"].tap()
+                selectHomePage("Daily", in: app)
                 app.buttons["Settings tab"].tap()
                 XCTAssertTrue(app.staticTexts[titles[index]].waitForExistence(timeout: 3), "Theme survives relaunch")
                 app.navigationBars["Settings"].buttons.firstMatch.tap()
@@ -85,6 +99,22 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ocean Breeze"].waitForExistence(timeout: 5), "The selected offscreen theme survives relaunch")
     }
 
+    private func selectHomePage(_ page: String, in app: XCUIApplication) {
+        app.buttons["\(page) page"].tap()
+        let identifiers = ["Daily": "home-widget-kcal", "Training": "home-widget-workout-split",
+                           "Food": "home-widget-food-kcalavg", "Progress & History": "home-widget-graph"]
+        let widget = app.descendants(matching: .any)[identifiers[page]!].firstMatch
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard app.staticTexts[page].exists, app.staticTexts[page].isHittable,
+                  app.buttons["\(page) page"].isHittable, widget.exists else { return false }
+            let frame = widget.frame
+            return frame.width > 0 && frame.minX >= app.frame.minX + 12
+                && frame.maxX <= app.frame.maxX - 12
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
+                       "Capture must show the selected \(page) page inside its approved side insets")
+    }
+
     private func applyTheme(_ id: String, in app: XCUIApplication) {
         let preview = app.buttons["theme-preview-\(id)"]
         for _ in 0..<20 {
@@ -114,6 +144,11 @@ final class RefinementUITests: XCTestCase {
         if setup { app.launchArguments.append("--qa-show-setup") }
         if app.state != .notRunning { app.terminate() }
         app.launch()
+        if !setup {
+            let qaDate = app.staticTexts["WEDNESDAY, NOVEMBER 4"]
+            if !qaDate.waitForExistence(timeout: 10) { app.terminate(); app.launch() }
+            XCTAssertTrue(qaDate.waitForExistence(timeout: 10), "The screenshot host must use isolated QA launch arguments")
+        }
         return app
     }
 }
