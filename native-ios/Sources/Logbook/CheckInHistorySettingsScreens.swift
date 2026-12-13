@@ -67,6 +67,9 @@ struct CheckInScreen: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("sleep-session-type")
+                    if let editingSleepID, store.state.checkins.sleep.first(where: { $0.id == editingSleepID })?.importedDurationOnly == true {
+                        Text("This imported record has no bed/wake times. The fields below are a draft; set the real times before updating. The original duration and quality remain in the legacy archive.").font(.footnote)
+                    }
                     DatePicker("Bedtime", selection: $bedtime, displayedComponents: .hourAndMinute)
                     DatePicker("Wake time", selection: $wakeTime, displayedComponents: .hourAndMinute)
                     TextField("Optional duration override (minutes)", text: $manualDuration)
@@ -99,7 +102,7 @@ struct CheckInScreen: View {
                                 Button { editSleep(record) } label: {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(record.isNap ? "Nap" : "Overnight sleep").font(.headline)
-                                        Text("\(sleepDuration(record.durationMinutes)) · \(record.qualityRating.map { "\($0) of 5 stars" } ?? "not rated") · wakes \(record.wakeTime.formatted(date: .omitted, time: .shortened))")
+                                        Text("\(sleepDuration(record.durationMinutes)) · \(record.legacyQuality.flatMap { $0.isEmpty ? nil : $0 } ?? record.qualityRating.map { "\($0) of 5 stars" } ?? "not rated") · \(record.importedDurationOnly == true ? "times not recorded" : "wakes " + record.wakeTime.formatted(date: .omitted, time: .shortened))")
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -378,8 +381,13 @@ struct CheckInScreen: View {
     private func editSleep(_ record: SleepLog) {
         editingSleepID = record.id
         selectedDate = LocalDay.formatter.date(from: record.wakeDate) ?? selectedDate
-        bedtime = record.bedtime
-        wakeTime = record.wakeTime
+        if record.importedDurationOnly == true {
+            bedtime = Calendar.current.date(bySettingHour: 22, minute: 30, second: 0, of: selectedDate) ?? selectedDate
+            wakeTime = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: selectedDate) ?? selectedDate
+        } else {
+            bedtime = record.bedtime
+            wakeTime = record.wakeTime
+        }
         sleepIsNap = record.isNap
         manualDuration = record.manualMinutes.map(String.init) ?? ""
         qualityRating = record.qualityRating ?? 0
@@ -961,7 +969,7 @@ private struct WorkoutHistoryDetailScreen: View {
             if let session {
                 List {
                     Section("Workout") {
-                        LabeledContent("Date", value: session.startedAt.formatted(date: .complete, time: .shortened))
+                        LabeledContent("Date", value: session.startedAt.formatted(date: .complete, time: session.importedDateOnly == true ? .omitted : .shortened))
                         LabeledContent("Duration", value: duration(session))
                         LabeledContent("Sets", value: "\(session.exercises.flatMap(\.sets).filter(\.completed).count) / \(session.exercises.flatMap(\.sets).count)")
                     }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
@@ -1027,7 +1035,7 @@ private struct WorkoutHistoryDetailScreen: View {
     }
 
     private func duration(_ session: WorkoutSession) -> String {
-        guard let finishedAt = session.finishedAt else { return "—" }
+        guard session.importedDateOnly != true, let finishedAt = session.finishedAt else { return "Not recorded" }
         let minutes = max(0, Int(finishedAt.timeIntervalSince(session.startedAt) - session.pausedSeconds) / 60)
         return "\(minutes) min"
     }
@@ -1388,11 +1396,12 @@ struct SettingsScreen: View {
                 NavigationLink("Nutrition reminders", destination: ReminderSettingsScreen())
             }
             Section("Data & Backup") {
+                NavigationLink("Import JSON backup", destination: BackupImportScreen())
                 Button { createBackup() } label: { Label("Export Logbook backup", systemImage: "square.and.arrow.up") }
                 if let backupURL {
                     ShareLink(item: backupURL) { Label("Share backup file…", systemImage: "doc.zipper") }
                 }
-                Text("Data stays on this device in a shared App Group file for the app and widgets. Keep a backup before changing devices. Importing existing web-app records is not yet enabled; see the project migration note before moving any real data.")
+                Text("Data stays on this device in a shared App Group file for the app and widgets. Keep a backup before changing devices. Import a web-app JSON backup with a preview, duplicate checks and a safety backup. Keep the original file for recovery.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Apple Health") {

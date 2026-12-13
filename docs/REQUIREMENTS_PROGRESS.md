@@ -8,8 +8,8 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 |---|---:|
 | VERIFIED | 15 |
 | IMPLEMENTED — UNVERIFIED | 11 |
-| IN PROGRESS | 19 |
-| NOT STARTED | 17 |
+| IN PROGRESS | 20 |
+| NOT STARTED | 16 |
 | BLOCKED | 2 |
 
 ## By category
@@ -18,7 +18,7 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 |---|---:|---:|---:|---:|---:|---:|
 | Accounts / Authentication | 3 | 0 | 0 | 0 | 3 | 0 |
 | Coaching | 9 | 0 | 0 | 0 | 9 | 0 |
-| Data safety / persistence | 5 | 0 | 0 | 2 | 3 | 0 |
+| Data safety / persistence | 5 | 0 | 0 | 3 | 2 | 0 |
 | Food / Nutrition | 7 | 2 | 5 | 0 | 0 | 0 |
 | Home / Visuals | 9 | 1 | 2 | 6 | 0 | 0 |
 | Native Apple integrations | 5 | 0 | 0 | 3 | 1 | 1 |

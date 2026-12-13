@@ -1,3 +1,13 @@
+## December 12 — Legacy JSON importer checkpoint
+
+The user's original web-app JSON format now has an explicit Files-picker import, required unit/basis choices, preview counts and conflicting values, merge with tombstone protection, a verified pre-import safety backup and atomic application. All non-cloud original sections remain in a portable archive; unsupported schedules, incomplete rows and missing food references are retained rather than fabricated. Inactive Firebase configuration is secured in the device-only Keychain; the untouched original remains necessary for portability. See `native-ios/MIGRATION.md` for exact mapping and limits. No real records were imported during development.
+
+Validation: local Xcode 27.2 build-for-testing succeeded for app/widget/Watch and test targets; five pure conversion XCTest cases ran on macOS, **5 passed / 0 failed / 0 skipped**. Eight iOS importer unit tests (including three persistence cases) and one import UI test are added to the focused CI gate. Simulator execution remains delegated to CI by user instruction; other projects' simulators were preserved. New CI results are pending and must not inherit Phase 3 results.
+
+The paired iPhone 16 Plus / iOS 27.2.1 is currently unavailable (`tunnelState: unavailable`, DDI services unavailable). Importer installation and launch verification are **PENDING**; the previously installed app and data remain untouched. The authorized deployment script was executed and exited before building/installing because no selected phone was connected; evidence is in ignored `native-ios/QA/artifacts/json-import-build/deployment.log`. No transport is claimed for a deployment that did not occur.
+
+D03/D04 remain **IN PROGRESS**: this is a legacy merge importer, not completion of general native restore/Replace/CSV requirements. Functional import limitations are explicit in the preview and migration guide. Existing QA findings, authentication deferral, disabled Health access and visual approval gates remain unchanged. Unrelated older QA edits and the Watch scheme/user workspace are excluded from the checkpoint.
+
 # Logbook QA report
 
 ## Phase 3 — installed and independently tested

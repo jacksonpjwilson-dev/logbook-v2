@@ -1,0 +1,127 @@
+import XCTest
+@testable import Logbook
+
+final class BackupImportTests: XCTestCase {
+    private let options = BackupImportOptions(weightUnit: .kg, nutrientBasis: .per100)
+    private func fixture() -> [String: Any] {
+        ["weekTemplate": ["0":"rest"], "overrides": ["2026-01-01":"rest"],
+         "logs": ["2026-01-01": ["notes":"Keep this note", "programDay":"Day A", "exercises": ["lift":[["r":"8","w":"50"],["r":"","w":""],["r":"","w":"25"]]]]],
+         "bodyweight": ["2026-01-01":80],
+         "foods": [["id":"oats","name":"Oats","cal":400,"p":10,"c":60,"f":8,"unit":"g","serving":"50 g"]],
+         "foodLogs": ["2026-01-01":[["id":"oats","meal":"breakfast","qty":50],["id":"missing","meal":"breakfast","qty":1]]],
+         "supplements": ["2026-01-01":["creatine":true,"vitd":false]],
+         "sleep": ["2026-01-01":["hours":7.5,"quality":"good"]],
+         "meals": [["id":"breakfast","label":"Breakfast"]], "barcodes": ["synthetic":"oats"], "pantry":["oats"],
+         "split": [["id":"a","name":"Day A","exerciseIds":["lift"]]],
+         "exerciseLib": [["id":"lift","name":"Synthetic lift","group":"Back","photo":"https://example.invalid/photo"]],
+         "dayPlan": ["2026-01-01":"a"], "targets":["cal":2400,"protein":150,"carbs":250,"fat":80],
+         "firebaseConfig":["apiKey":"SYNTHETIC-NOT-A-CREDENTIAL"], "stamps":["lift":0]]
+    }
+    private func data(_ root: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: root) }
+    private func repository() -> LogbookRepository {
+        LogbookRepository(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("state.json"))
+    }
+    func testAllSectionsPreservedAndFaithfulNativeConversion() throws {
+        let source = fixture()
+        let preview = try BackupImporter.preview(data: data(source), current: .empty, options: options)
+        let state = preview.candidate
+        XCTAssertEqual(state.nutrition.logs.count, 1)
+        XCTAssertEqual(state.nutrition.logs.first?.calories, 200)
+        XCTAssertEqual(state.nutrition.logs.first?.protein, 5)
+        XCTAssertEqual(state.checkins.weights.first?.kilograms, 80)
+        XCTAssertEqual(state.checkins.sleep.first?.durationMinutes, 450)
+        XCTAssertEqual(state.checkins.sleep.first?.legacyQuality, "good")
+        XCTAssertTrue(state.checkins.sleep.first?.importedDurationOnly == true)
+        XCTAssertEqual(state.training.completedSessions.first?.exercises.first?.sets.count, 1)
+        XCTAssertTrue(state.training.completedSessions.first?.importedDateOnly == true)
+        XCTAssertEqual(state.training.templates.first?.exercises.first?.sets.count, 0)
+        XCTAssertEqual(state.training.programs?.last?.templateIDs, state.training.templates.map(\.id))
+        XCTAssertEqual(state.checkins.doses.filter(\.taken).count, 1)
+        let archived = try XCTUnwrap(state.legacyImports?.first?.data)
+        let original = try XCTUnwrap(JSONSerialization.jsonObject(with: archived) as? NSDictionary)
+        var expected = source; expected.removeValue(forKey: "firebaseConfig")
+        XCTAssertEqual(original, expected as NSDictionary)
+        XCTAssertNotNil(preview.inactiveConfiguration)
+        XCTAssertFalse(String(decoding: try JSONEncoder.logbook.encode(state), as: UTF8.self).contains("SYNTHETIC-NOT-A-CREDENTIAL"))
+        let roundtrip = try JSONDecoder.logbook.decode(LogbookState.self, from: JSONEncoder.logbook.encode(state))
+        XCTAssertEqual(roundtrip.legacyImports?.first?.data, archived)
+        XCTAssertEqual(roundtrip.checkins.sleep.first?.legacyQuality, "good")
+    }
+    func testExplicitPoundsAndServingChoices() throws {
+        let preview = try BackupImporter.preview(data: data(fixture()), current: .empty, options: .init(weightUnit: .lb, nutrientBasis: .serving))
+        XCTAssertEqual(try XCTUnwrap(preview.candidate.checkins.weights.first?.kilograms), 80 * 0.45359237, accuracy: 0.000001)
+        XCTAssertEqual(preview.candidate.nutrition.logs.first?.calories, 400)
+        XCTAssertEqual(try XCTUnwrap(preview.candidate.training.completedSessions.first?.exercises.first?.sets.first?.weightKg), 50 * 0.45359237, accuracy: 0.000001)
+    }
+    func testRepeatedBackupDoesNotResurrectDeletedRecords() throws {
+        let bytes = try data(fixture())
+        var state = try BackupImporter.preview(data: bytes, current: .empty, options: options).candidate
+        state.nutrition.logs[0].deletedAt = .now
+        let repeated = try BackupImporter.preview(data: bytes, current: state, options: options, useIncomingConflicts: true)
+        XCTAssertTrue(repeated.alreadyImported)
+        XCTAssertNotNil(repeated.candidate.nutrition.logs[0].deletedAt)
+        XCTAssertEqual(repeated.candidate.nutrition.logs.count, 1)
+    }
+    func testIncrementalConflictChoiceAndTombstones() throws {
+        var source = fixture()
+        var state = try BackupImporter.preview(data: data(source), current: .empty, options: options).candidate
+        state.nutrition.logs[0].calories = 123
+        source["foodLogs"] = ["2026-01-01":[["id":"oats","meal":"breakfast","qty":100]]]
+        let kept = try BackupImporter.preview(data: data(source), current: state, options: options)
+        XCTAssertGreaterThan(kept.conflicts, 0)
+        XCTAssertEqual(kept.candidate.nutrition.logs[0].calories, 123)
+        let replaced = try BackupImporter.preview(data: data(source), current: state, options: options, useIncomingConflicts: true)
+        XCTAssertEqual(replaced.candidate.nutrition.logs[0].calories, 400)
+        state.nutrition.logs[0].deletedAt = .now
+        let deleted = try BackupImporter.preview(data: data(source), current: state, options: options, useIncomingConflicts: true)
+        XCTAssertNotNil(deleted.candidate.nutrition.logs[0].deletedAt)
+    }
+    func testInvalidDateAndNegativeValuesRejectWithoutPartialImport() throws {
+        var source = fixture(); source["bodyweight"] = ["2026-02-30":80]
+        XCTAssertThrowsError(try BackupImporter.preview(data: data(source), current: .empty, options: options))
+        source = fixture(); source["sleep"] = ["2026-01-01":["hours":-1]]
+        XCTAssertThrowsError(try BackupImporter.preview(data: data(source), current: .empty, options: options))
+        XCTAssertThrowsError(try BackupImporter.preview(data: Data("{}".utf8), current: .empty, options: options))
+    }
+    @MainActor
+    func testSafetyBackupPrecedesAtomicImportAndContainsOriginalState() throws {
+        let repository = repository()
+        let store = LogbookStore(repository: repository)
+        let original = try JSONEncoder.logbook.encode(store.state)
+        var source = fixture(); source.removeValue(forKey: "firebaseConfig")
+        let preview = try BackupImporter.preview(data: data(source), current: store.state, options: options)
+        let safety = try store.applyBackupImport(preview)
+        XCTAssertEqual(try Data(contentsOf: safety), original)
+        XCTAssertEqual(try repository.load().nutrition.logs.count, 1)
+        XCTAssertEqual(store.state.nutrition.logs.count, 1)
+        XCTAssertThrowsError(try store.applyBackupImport(preview))
+    }
+    @MainActor
+    func testFailedSafetyBackupLeavesStoreUnchanged() throws {
+        let repository = repository()
+        let store = LogbookStore(repository: repository)
+        try FileManager.default.createDirectory(at: repository.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("blocked".utf8).write(to: repository.url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups"))
+        let original = try JSONEncoder.logbook.encode(store.state)
+        var source = fixture(); source.removeValue(forKey: "firebaseConfig")
+        let preview = try BackupImporter.preview(data: data(source), current: store.state, options: options)
+        XCTAssertThrowsError(try store.applyBackupImport(preview))
+        XCTAssertEqual(try JSONEncoder.logbook.encode(store.state), original)
+    }
+    @MainActor
+    func testFailedStateWriteLeavesMemoryAndSafetyBackupIntact() throws {
+        let repository = repository()
+        let store = LogbookStore(repository: repository)
+        let original = try JSONEncoder.logbook.encode(store.state)
+        var source = fixture(); source.removeValue(forKey: "firebaseConfig")
+        let preview = try BackupImporter.preview(data: data(source), current: store.state, options: options)
+        try FileManager.default.removeItem(at: repository.url) // Synthetic fixture: simulate an unwritable state destination.
+        try FileManager.default.createDirectory(at: repository.url, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try store.applyBackupImport(preview))
+        XCTAssertEqual(try JSONEncoder.logbook.encode(store.state), original)
+        let backups = try FileManager.default.contentsOfDirectory(at: repository.url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups"), includingPropertiesForKeys: nil)
+        XCTAssertEqual(backups.count, 1)
+        XCTAssertEqual(try Data(contentsOf: backups[0]), original)
+    }
+
+}

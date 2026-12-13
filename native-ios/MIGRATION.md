@@ -1,15 +1,22 @@
-# Existing web-app data migration
+# Importing an original web-app JSON backup
 
-The native app currently creates a fresh local store. It does not read a browser's storage, connect to Firebase, or import a web export. No existing records were copied or modified.
+In **Settings → Data & Backup → Import JSON backup**, choose the original export in Files. Choose the old weight unit (also used for workout weights) and whether g/mL food nutrients are per 100 units or per declared serving. The file does not declare these choices: confirm them in the old app before proceeding. Each foods use nutrients per item. Tap **Preview import**, review counts, conflicting values and limitations, then explicitly confirm the import.
 
-The legacy `preview-widget` stores its data in browser `localStorage` (including keys such as `lb2w:data9`, `lb2w:water`, `lb2w:theme`, and `lb2w:pages6`). A browser export may contain the primary database while sidecar keys hold additional state. An export must be inspected and reconciled before import; importing only the primary database could omit water logs, layout, or other settings. Stage 5/6 may use a different schema, so do not assume that legacy keys describe the newest web app data.
+The default merges without replacing matching imported records. The optional incoming-conflicts choice applies only to matching imported identities; tombstones remain deleted. Unrelated native records, the active workout, themes, Home layout, reminders and account settings remain intact. Records without a shared identity are retained separately, even if they happen to have the same date/name. Reimporting the exact same original export does nothing. A changed export uses stable identities and exposes conflicts; it is not automatic cloud synchronization.
 
-Before implementing migration:
+Before any state write, a protected, verified pre-import JSON safety backup is saved beside the state file in `ImportSafetyBackups`. After import, share that backup from the completion section. State writes are atomic; stale previews and failed safety-backup/state writes are rejected. Keep an independent copy of the original export as well.
 
-1. Export from the exact web-app build and browser profile that contains the records to retain.
-2. Preserve an untouched copy of that export. Do not point a migration tool at production Firebase.
-3. Document the export's schema and include all required sidecar state; test parsing against synthetic data first.
-4. Map dates, food portions/macros, workout sets/exercises, and identifiers explicitly. Report unsupported records instead of silently dropping them.
-5. Import once into a new native store and compare record counts and totals before continuing to use it.
+## Mapping and recovery
 
-The app's Settings screen currently offers a native JSON backup export only. A safe legacy import workflow is still outstanding.
+- Food definitions, meals and dated food portions become native records with snapshot nutrients calculated using the explicitly selected basis. Missing food/meal definitions and unparseable serving bases remain archive-only, excluded from totals; the preview reports their counts. Nutrient values cannot be recovered from a missing definition.
+- Exercise definitions and split templates are imported with stable identities. No planned sets are invented. Recorded workout sets require both numeric weight and reps; blank/partial rows and dates without complete sets remain in the archive. The source has no explicit completion flags; complete numeric rows are interpreted as recorded sets, disclosed in the preview. Workouts display their original date without invented times or duration.
+- Weight records retain original local dates and convert only according to the selected unit. Sleep records preserve durations and original quality text; absent bed/wake times display as not recorded. Editing an imported sleep record explicitly supplies real times; the original remains archived.
+- Supplement definitions and dated Boolean statuses are retained. No daily schedule is inferred from historical status keys. Targets have no historical effective date; existing targets are preserved unless the incoming-conflicts option is selected. Historical target reconstruction is unavailable.
+- Every non-cloud source section is retained verbatim in a portable legacy archive, included in native backup exports and separately exportable from the import screen. This includes weekly templates, overrides, day plans, incomplete sets, notes, exercise photo URLs, pantry, barcodes, stamps, unknown fields and unresolved references. Archived schedule fields do not silently replace the native rotation/calendar; photo URLs are not fetched. Archive retention is distinct from native functional mapping.
+- `firebaseConfig` is retained inactive in this device's Keychain with when-unlocked, device-only protection. It is never executed, logged, connected to Firebase, or copied into App Group state, Watch payloads or portable archives. Keep the untouched original export for complete cloud-configuration portability.
+
+This importer accepts the original web backup shape, not native `schemaVersion` backups or arbitrary JSON. General native backup merge/replace restore, per-category CSVs, individual conflict resolution, archive-to-native schedule conversion and manual resolution of missing food definitions remain follow-up work under D03/D04. No Replace mode is offered by this incremental, data-preserving legacy importer.
+
+A browser export may omit sidecar state (`lb2w:water`, `lb2w:theme`, `lb2w:pages6` or build-specific equivalents). Water history, profile, themes or layouts cannot be recovered when absent from the file. Do not assume a main-database JSON export includes all browser storage.
+
+Synthetic tests cover conversion, original-section retention, numeric/date validation, unit choices, repeat imports, conflict policy, tombstones, serialization, safety backups and write failures. Real user backups must never be committed, uploaded to CI or used as test fixtures. The app never applies an import without an explicit in-app confirmation.

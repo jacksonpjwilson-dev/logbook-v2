@@ -62,6 +62,7 @@ struct LogbookApp: App {
                     Group {
                         #if DEBUG
                         if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
+                        else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-import-review") { BackupImportScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
                         else { HomeScreen(path: $path) }
                         #else

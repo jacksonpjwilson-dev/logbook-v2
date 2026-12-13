@@ -1562,6 +1562,31 @@ final class LogbookStore: ObservableObject {
 
     func clearPersistenceError() { persistenceError = nil }
 
+    /// A stale preview is rejected; the durable safety copy precedes the atomic state write.
+    @discardableResult
+    func applyBackupImport(_ preview: BackupImportPreview) throws -> URL {
+        guard canEdit, !preview.alreadyImported else { throw BackupImportError.invalid("This backup was already imported, or storage is not editable.") }
+        guard try JSONEncoder.logbook.encode(state) == preview.baseline else {
+            throw BackupImportError.invalid("Your data changed after this preview. Preview the file again before importing.")
+        }
+        guard Self.isValid(preview.candidate) else { throw BackupImportError.invalid("The imported data failed validation.") }
+        let directory = repository.url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let safety = directory.appendingPathComponent("Before-Import-\(UUID().uuidString).json")
+        try preview.baseline.write(to: safety, options: [.atomic, .completeFileProtectionUnlessOpen])
+        guard try Data(contentsOf: safety) == preview.baseline else { throw BackupImportError.invalid("The safety backup could not be verified. Nothing was imported.") }
+        if let config = preview.inactiveConfiguration { try LegacyConfigurationVault.retain(config, fingerprint: preview.sourceFingerprint) }
+        var candidate = preview.candidate
+        candidate.lastModified = .now
+        try repository.save(candidate)
+        state = candidate
+        lastSavedAt = candidate.lastModified
+        persistenceError = nil
+        WidgetCenter.shared.reloadAllTimelines()
+        WatchBridge.shared.send(state: candidate)
+        return safety
+    }
+
     func exportBackup() throws -> URL {
         let data = try JSONEncoder.logbook.encode(state)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Logbook-Backup-\(LocalDay.string()).json")

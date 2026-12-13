@@ -1084,9 +1084,9 @@ private struct HomeWidgetCard: View {
         if widget.kind == .lastNight, let record = state.checkins.sleep.filter({ $0.deletedAt == nil && !$0.isNap }).max(by: { $0.wakeDate < $1.wakeDate }) {
             VStack(spacing: 18) {
                 HStack {
-                    VStack(alignment: .leading, spacing: 7) { Label("Bedtime", systemImage: "moon"); Text(record.bedtime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
+                    VStack(alignment: .leading, spacing: 7) { Label("Bedtime", systemImage: "moon"); Text(record.importedDurationOnly == true ? "Not recorded" : record.bedtime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
                     Spacer()
-                    VStack(alignment: .trailing, spacing: 7) { Label("Wake", systemImage: "sun.max"); Text(record.wakeTime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
+                    VStack(alignment: .trailing, spacing: 7) { Label("Wake", systemImage: "sun.max"); Text(record.importedDurationOnly == true ? "Not recorded" : record.wakeTime.formatted(date: .omitted, time: .shortened)).fontWeight(.semibold) }
                 }
                 if let quality = record.qualityRating { Text("Quality · \(quality) / 5").foregroundStyle(palette.mutedColor) }
             }.font(.system(size: widget.size == .large ? 20 : 10)).frame(maxHeight: .infinity)

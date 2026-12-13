@@ -548,6 +548,7 @@ struct WorkoutSession: Codable, Identifiable, Hashable {
     /// Optional, session-scoped dismissals. A dismissed suggestion never mutates
     /// the plan or a set and remains dismissed after restoring the draft.
     var declinedProgressionExerciseIDs: [UUID]? = nil
+    var importedDateOnly: Bool? = nil
 
     /// The first exercise with planned work remaining. Supersets progress by
     /// round, so every member's set N is completed before set N+1 begins.
@@ -849,9 +850,11 @@ struct SleepLog: Codable, Identifiable, Hashable {
     var isNap: Bool
     var qualityRating: Int?
     var deletedAt: Date?
+    var importedDurationOnly: Bool? = nil
+    var legacyQuality: String? = nil
     var durationMinutes: Int { manualMinutes ?? max(0, Int(wakeTime.timeIntervalSince(bedtime) / 60)) }
 
-    private enum CodingKeys: String, CodingKey { case id, wakeDate, bedtime, wakeTime, manualMinutes, isNap, qualityRating, deletedAt }
+    private enum CodingKeys: String, CodingKey { case id, wakeDate, bedtime, wakeTime, manualMinutes, isNap, qualityRating, deletedAt, importedDurationOnly, legacyQuality }
 
     init(id: UUID = UUID(), wakeDate: String, bedtime: Date, wakeTime: Date, manualMinutes: Int? = nil, isNap: Bool = false, qualityRating: Int? = nil, deletedAt: Date? = nil) {
         self.id = id
@@ -867,6 +870,8 @@ struct SleepLog: Codable, Identifiable, Hashable {
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        importedDurationOnly = try values.decodeIfPresent(Bool.self, forKey: .importedDurationOnly)
+        legacyQuality = try values.decodeIfPresent(String.self, forKey: .legacyQuality)
         wakeDate = try values.decode(String.self, forKey: .wakeDate)
         bedtime = try values.decode(Date.self, forKey: .bedtime)
         wakeTime = try values.decode(Date.self, forKey: .wakeTime)
@@ -1063,7 +1068,15 @@ struct SetupProgress: Codable, Equatable {
 
 }
 
+struct LegacyImportArchive: Codable, Identifiable {
+    var id: String
+    var importedAt: Date
+    var data: Data
+    var notes: [String]
+}
+
 struct LogbookState: Codable {
+    var legacyImports: [LegacyImportArchive]? = nil
     var schemaVersion = 1
     var setup: SetupProgress? = nil
     var home = HomeState()
