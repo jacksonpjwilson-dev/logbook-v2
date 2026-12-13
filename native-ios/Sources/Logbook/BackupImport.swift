@@ -62,7 +62,7 @@ enum BackupImporter {
             throw BackupImportError.invalid("Choose an original web Logbook JSON export (maximum 25 MB). This is not a supported web backup.")
         }
         let canonical = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
-        let hash = fingerprint(canonical)
+        let hash = fingerprint(canonical + Data(("|" + options.weightUnit.rawValue + "|" + options.nutrientBasis.rawValue).utf8))
         var result = BackupImportPreview(candidate: current, sourceFingerprint: hash, baseline: try JSONEncoder.logbook.encode(current), counts: [:], warnings: [], conflicts: 0, alreadyImported: current.legacyImports?.contains { $0.id == hash } == true, inactiveConfiguration: nil)
         if result.alreadyImported { return result }
         if let config = root.removeValue(forKey: "firebaseConfig") {
@@ -219,7 +219,15 @@ enum BackupImporter {
                 conflicts += 1
                 details.append("Nutrition targets differ. Current: " + String(decoding: try JSONEncoder.logbook.encode(current.nutrition.targets), as: UTF8.self) + "\nIncoming: " + String(decoding: try JSONEncoder.logbook.encode(targets), as: UTF8.self))
             }
-            if !hasTargets || useIncomingConflicts { result.candidate.nutrition.targets = targets }
+            if !hasTargets || useIncomingConflicts {
+                result.candidate.nutrition.targets = targets
+                if var history = current.nutrition.targetHistory, !history.isEmpty {
+                    let today = LocalDay.string()
+                    history.removeAll { $0.effectiveDate == today }
+                    history.append(NutritionTargetSnapshot(effectiveDate: today, targets: targets))
+                    result.candidate.nutrition.targetHistory = history.sorted { $0.effectiveDate < $1.effectiveDate }
+                }
+            }
         }
         result.conflicts = conflicts
         result.conflictDetails = details

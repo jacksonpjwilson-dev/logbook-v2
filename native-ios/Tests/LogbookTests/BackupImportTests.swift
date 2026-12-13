@@ -83,6 +83,19 @@ final class BackupImportTests: XCTestCase {
         XCTAssertThrowsError(try BackupImporter.preview(data: data(source), current: .empty, options: options))
         XCTAssertThrowsError(try BackupImporter.preview(data: Data("{}".utf8), current: .empty, options: options))
     }
+    func testCorrectedUnitChoiceCanBePreviewedAndExistingTargetHistoryIsPreserved() throws {
+        let bytes = try data(fixture())
+        var state = try BackupImporter.preview(data: bytes, current: .empty, options: options).candidate
+        let previous = NutritionTargets(calories: 2000, protein: 100, carbohydrates: 200, fat: 70)
+        state.nutrition.targets = previous
+        state.nutrition.targetHistory = [NutritionTargetSnapshot(effectiveDate: "2020-01-01", targets: previous)]
+        let corrected = try BackupImporter.preview(data: bytes, current: state, options: .init(weightUnit: .lb, nutrientBasis: .serving), useIncomingConflicts: true)
+        XCTAssertFalse(corrected.alreadyImported)
+        XCTAssertEqual(corrected.candidate.checkins.weights.count, 1)
+        XCTAssertEqual(try XCTUnwrap(corrected.candidate.checkins.weights.first?.kilograms), 80 * 0.45359237, accuracy: 0.000001)
+        XCTAssertEqual(corrected.candidate.nutritionTargets(on: "2021-01-01").calories, 2000)
+        XCTAssertEqual(corrected.candidate.nutritionTargets(on: LocalDay.string()).calories, 2400)
+    }
     @MainActor
     func testSafetyBackupPrecedesAtomicImportAndContainsOriginalState() throws {
         let repository = repository()
