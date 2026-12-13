@@ -140,6 +140,59 @@ final class BackupImportTests: XCTestCase {
         let deleted = try BackupImporter.preview(data: bytes, current: state, options: .init(weightUnit: .kg, nutrientBasis: .perUnit), useIncomingConflicts: true)
         XCTAssertNotNil(deleted.candidate.nutrition.logs[0].deletedAt)
     }
+    func testImportReusesUniqueSupplementAliasesAndExistingDatedDose() throws {
+        var state = LogbookState.empty
+        let vitamin = Supplement(name: "Vitamin D", schedule: "weekdays", weekdays: [2, 4], doseDescription: "Preserve this dose")
+        state.checkins.supplements = [vitamin]
+        let dose = SupplementDose(supplementID: vitamin.id, supplementName: vitamin.name, date: "2026-01-01", taken: true, explicitlyMarked: true)
+        state.checkins.doses = [dose]
+        let preview = try BackupImporter.preview(data: data(fixture()), current: state, options: options)
+        XCTAssertEqual(preview.candidate.checkins.supplements.filter { BackupImporter.supplementKey($0.name) == "vitd" }.count, 1)
+        XCTAssertEqual(preview.candidate.checkins.supplements.first { $0.id == vitamin.id }, vitamin)
+        XCTAssertEqual(preview.candidate.checkins.doses.filter { $0.supplementID == vitamin.id && $0.date == dose.date }.count, 1)
+        XCTAssertEqual(preview.candidate.checkins.doses.first { $0.id == dose.id }, dose)
+        XCTAssertGreaterThan(preview.conflicts, 0) // Incoming false status cannot silently overwrite today's explicit Taken.
+        XCTAssertEqual(preview.candidate.checkins.supplements.first { $0.name == "Creatine" }?.schedule, "daily")
+    }
+    func testDeletedSupplementIsNotResurrectedOrMatchedByName() throws {
+        var state = LogbookState.empty
+        var deleted = Supplement(name: "Vitamin D"); deleted.deletedAt = .now
+        state.checkins.supplements = [deleted]
+        let preview = try BackupImporter.preview(data: data(fixture()), current: state, options: options)
+        XCTAssertNotNil(preview.candidate.checkins.supplements.first { $0.id == deleted.id }?.deletedAt)
+        let imported = try XCTUnwrap(preview.candidate.checkins.supplements.first { $0.id == BackupImporter.identity("supplement:vitd") })
+        XCTAssertEqual(imported.schedule, "daily")
+        XCTAssertNil(imported.deletedAt)
+    }
+    func testAmbiguousSupplementNamesStayArchivedWithoutAnotherDuplicate() throws {
+        var state = LogbookState.empty
+        state.checkins.supplements = [Supplement(name: "Vitamin D"), Supplement(name: "vit-d")]
+        let preview = try BackupImporter.preview(data: data(fixture()), current: state, options: options)
+        XCTAssertEqual(preview.candidate.checkins.supplements.filter { BackupImporter.supplementKey($0.name) == "vitd" }.count, 2)
+        XCTAssertFalse(preview.candidate.checkins.doses.contains { $0.supplementName == "Vitamin D" })
+        XCTAssertTrue(preview.warnings.contains { $0.hasPrefix("1 supplement statuses remain archive-only") })
+        XCTAssertNotNil(preview.candidate.legacyImports?.first?.data)
+    }
+    func testRepairOnlyChangesArchiveProvenInvalidActiveSchedules() throws {
+        var state = try BackupImporter.preview(data: data(fixture()), current: .empty, options: options).candidate
+        let imported = BackupImporter.identity("supplement:creatine")
+        let valid = BackupImporter.identity("supplement:vitd")
+        state.checkins.supplements[state.checkins.supplements.firstIndex { $0.id == imported }!].schedule = "weekdays"
+        state.checkins.supplements[state.checkins.supplements.firstIndex { $0.id == valid }!].schedule = "weekdays"
+        state.checkins.supplements[state.checkins.supplements.firstIndex { $0.id == valid }!].weekdays = [3]
+        let unrelated = Supplement(name: "Unrelated invalid", schedule: "weekdays")
+        var deleted = Supplement(id: BackupImporter.identity("supplement:omega"), name: "Omega", schedule: "weekdays"); deleted.deletedAt = .now
+        state.checkins.supplements += [unrelated, deleted]
+        state.legacyImports?.append(LegacyImportArchive(id: "synthetic-deleted-provenance", importedAt: .now, data: Data("{\"supplements\":{\"2026-01-01\":{\"omega\":false}}}".utf8), notes: []))
+        let doseBytes = try JSONEncoder.logbook.encode(state.checkins.doses)
+        XCTAssertEqual(BackupImporter.repairImportedSupplementSchedules(in: &state), 1)
+        XCTAssertEqual(state.checkins.supplements.first { $0.id == imported }?.schedule, "daily")
+        XCTAssertEqual(state.checkins.supplements.first { $0.id == valid }?.weekdays, [3])
+        XCTAssertEqual(state.checkins.supplements.first { $0.id == unrelated.id }, unrelated)
+        XCTAssertEqual(state.checkins.supplements.first { $0.id == deleted.id }, deleted)
+        XCTAssertEqual(try JSONEncoder.logbook.encode(state.checkins.doses), doseBytes)
+        XCTAssertEqual(BackupImporter.repairImportedSupplementSchedules(in: &state), 0)
+    }
     @MainActor
     func testSafetyBackupPrecedesAtomicImportAndContainsOriginalState() throws {
         let repository = repository()
@@ -179,6 +232,37 @@ final class BackupImportTests: XCTestCase {
         let backups = try FileManager.default.contentsOfDirectory(at: repository.url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups"), includingPropertiesForKeys: nil)
         XCTAssertEqual(backups.count, 1)
         XCTAssertEqual(try Data(contentsOf: backups[0]), original)
+    }
+
+    @MainActor
+    func testLoadedLegacySchedulesRepairWithSafetyBackupAndWidgetCounts() throws {
+        var original = try BackupImporter.preview(data: data(fixture()), current: .empty, options: options).candidate
+        for i in original.checkins.supplements.indices { original.checkins.supplements[i].schedule = "weekdays"; original.checkins.supplements[i].weekdays = [] }
+        original.checkins.supplements.append(Supplement(name: "Vitamin C"))
+        let repository = repository(); try repository.save(original)
+        let bytes = try Data(contentsOf: repository.url)
+        let store = LogbookStore(repository: repository)
+        XCTAssertTrue(store.canEdit)
+        let backup = try XCTUnwrap(store.supplementRepairBackupURL)
+        XCTAssertEqual(try Data(contentsOf: backup), bytes)
+        XCTAssertEqual(store.state.checkins.supplements.map(\.id), original.checkins.supplements.map(\.id))
+        XCTAssertEqual(DailyHomeMetrics(state: store.state).dueSupplements.count, 3)
+        for supplement in store.state.checkins.supplements { store.markSupplement(supplement, taken: true) }
+        XCTAssertEqual(DailyHomeMetrics(state: store.state).takenSupplementCount, 3)
+        XCTAssertEqual(try repository.load().checkins.doses.filter { $0.date == LocalDay.string() && $0.taken }.count, 3)
+    }
+    @MainActor
+    func testFailedRepairBackupPreservesOriginalFileAndDisablesEdits() throws {
+        var original = try BackupImporter.preview(data: data(fixture()), current: .empty, options: options).candidate
+        for i in original.checkins.supplements.indices { original.checkins.supplements[i].schedule = "weekdays"; original.checkins.supplements[i].weekdays = [] }
+        let repository = repository(); try repository.save(original)
+        let bytes = try Data(contentsOf: repository.url)
+        try Data("blocked".utf8).write(to: repository.url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups"))
+        let store = LogbookStore(repository: repository)
+        XCTAssertFalse(store.canEdit)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try Data(contentsOf: repository.url), bytes)
+        XCTAssertEqual(store.state.checkins.supplements, original.checkins.supplements)
     }
 
 }

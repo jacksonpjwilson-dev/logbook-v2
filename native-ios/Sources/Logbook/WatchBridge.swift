@@ -12,6 +12,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     }
 
     func activate() {
+        guard !ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         session.delegate = self
@@ -19,6 +20,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     }
 
     func send(state: LogbookState) {
+        guard !ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
         pendingState = state
         publishPendingState()
     }

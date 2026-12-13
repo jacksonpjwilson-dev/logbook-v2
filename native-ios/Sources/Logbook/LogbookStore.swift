@@ -7,11 +7,17 @@ final class LogbookStore: ObservableObject {
     @Published private(set) var state: LogbookState
     @Published private(set) var persistenceError: String?
     @Published private(set) var lastSavedAt: Date?
+    @Published private(set) var supplementRepairBackupURL: URL?
     @Published private(set) var focusedCheckInSection: CheckInSection?
     @Published private(set) var activeWorkoutPresentationRequest: UUID?
     @Published private(set) var foodNavigationFocus: FoodNavigationFocus?
 
     private let repository: LogbookRepository
+    /// Isolated QA repositories must not change device notifications, widgets or Watch data.
+    private var publishesIntegrations: Bool {
+        repository.url.standardizedFileURL == SharedStateFile.fileURL().standardizedFileURL &&
+            !ProcessInfo.processInfo.arguments.contains("--ui-testing")
+    }
     private(set) var canEdit = true
     private var lastDailyReminderPlan: [PlannedDailyReminder]?
     private var lastTrainingReminderTime: String?
@@ -34,6 +40,7 @@ final class LogbookStore: ObservableObject {
         self.repository = repository
         do {
             var loaded = try repository.load()
+            let originalState = loaded
             if loaded.training.exercises.isEmpty,
                let url = Self.bundledJSON(named: "exercise-catalog"),
                let data = try? Data(contentsOf: url),
@@ -46,6 +53,7 @@ final class LogbookStore: ObservableObject {
                let foods = try? JSONDecoder().decode([FoodDefinition].self, from: data) {
                 loaded.nutrition.foods = foods
             }
+            let repairedSupplements = BackupImporter.repairImportedSupplementSchedules(in: &loaded)
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
             let migratedTrainingPrograms = Self.migrateLegacyPrograms(&loaded.training)
             let purgedWorkoutRecords = Self.purgeExpiredWorkoutRecords(&loaded.training, asOf: .now)
@@ -54,11 +62,23 @@ final class LogbookStore: ObservableObject {
             state = loaded
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if repairedSupplements > 0 || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
+                    if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
                     lastSavedAt = .now
+                    if repairedSupplements > 0 && publishesIntegrations {
+                        WidgetCenter.shared.reloadAllTimelines()
+                        WatchBridge.shared.send(state: loaded)
+                    }
                 } catch {
+                    if repairedSupplements > 0 {
+                        state = originalState
+                        refreshLocalReminders(for: originalState)
+                        persistenceError = "Imported supplement schedules could not be repaired safely. Existing records were preserved. \(error.localizedDescription)"
+                        canEdit = false
+                        return
+                    }
                     // Preserve the loaded data and disable edits until the layout migration can be saved.
                     persistenceError = "The Daily Home Screen update could not be saved. Your existing data is still loaded. \(error.localizedDescription)"
                     canEdit = false
@@ -1582,9 +1602,11 @@ final class LogbookStore: ObservableObject {
         state = candidate
         lastSavedAt = candidate.lastModified
         persistenceError = nil
-        refreshLocalReminders(for: candidate)
-        WidgetCenter.shared.reloadAllTimelines()
-        WatchBridge.shared.send(state: candidate)
+        if publishesIntegrations {
+            refreshLocalReminders(for: candidate)
+            WidgetCenter.shared.reloadAllTimelines()
+            WatchBridge.shared.send(state: candidate)
+        }
         return safety
     }
 
@@ -1596,6 +1618,7 @@ final class LogbookStore: ObservableObject {
     }
 
     private func refreshLocalReminders(for snapshot: LogbookState) {
+        guard publishesIntegrations else { return }
         let plan = ReminderService.planDailyReminders(state: snapshot, now: .now)
         let trainingTime = snapshot.notificationsEnabled ? snapshot.trainingReminderTime : nil
         let enabled = snapshot.notificationsEnabled
@@ -1628,7 +1651,7 @@ final class LogbookStore: ObservableObject {
             state = candidate
             persistenceError = nil
             lastSavedAt = .now
-            if updateIntegrations {
+            if updateIntegrations && publishesIntegrations {
                 refreshLocalReminders(for: candidate)
                 WidgetCenter.shared.reloadAllTimelines()
                 WatchBridge.shared.send(state: candidate)

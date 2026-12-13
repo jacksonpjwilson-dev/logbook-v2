@@ -65,6 +65,39 @@ enum BackupImporter {
         guard let value = object[key] as? String, !value.isEmpty else { throw BackupImportError.invalid("A required text field is missing. No data was imported.") }
         return value
     }
+    /// Deliberately conservative aliases: do not conflate dose amounts or unrelated names.
+    static func supplementKey(_ name: String) -> String {
+        let key = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(String.init).joined()
+        switch key {
+        case "vitd", "vitamind": return "vitd"
+        case "omega", "omega3": return "omega"
+        default: return key
+        }
+    }
+
+    /// Fix only the invalid schedule created by earlier imports, with archive-backed provenance.
+    /// No IDs, doses, user-selected valid schedules or deleted records are changed.
+    @discardableResult
+    static func repairImportedSupplementSchedules(in state: inout LogbookState) -> Int {
+        guard state.checkins.supplements.contains(where: { $0.deletedAt == nil && $0.schedule == "weekdays" && $0.weekdays.isEmpty }) else { return 0 }
+        var importedIDs = Set<UUID>()
+        for archive in state.legacyImports ?? [] {
+            guard let root = try? JSONSerialization.jsonObject(with: archive.data) as? [String: Any],
+                  let dates = root["supplements"] as? [String: [String: Any]] else { continue }
+            for row in dates.values { for key in row.keys { importedIDs.insert(identity("supplement:" + key)) } }
+        }
+        var count = 0
+        for index in state.checkins.supplements.indices {
+            let record = state.checkins.supplements[index]
+            guard importedIDs.contains(record.id), record.deletedAt == nil,
+                  record.schedule == "weekdays", record.weekdays.isEmpty else { continue }
+            state.checkins.supplements[index].schedule = "daily"
+            count += 1
+        }
+        return count
+    }
+
     static func preview(data: Data, current: LogbookState, options: BackupImportOptions, useIncomingConflicts: Bool = false) throws -> BackupImportPreview {
         guard !data.isEmpty, data.count <= 25_000_000,
               var root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -171,13 +204,24 @@ enum BackupImporter {
             sleep.append(record)
         }
         var supplements: [Supplement] = [], doses: [SupplementDose] = []
-        for (date,value) in try dates("supplements") {
+        var unresolvedSupplementStatuses = 0
+        for (date,value) in try dates("supplements").sorted(by: { $0.key < $1.key }) {
             guard let row = value as? [String: Any] else { throw BackupImportError.invalid("Invalid supplement history.") }
             for (key,value) in row.sorted(by: { $0.key < $1.key }) {
                 guard let boolean = value as? NSNumber, CFGetTypeID(boolean) == CFBooleanGetTypeID(), let taken = value as? Bool else { throw BackupImportError.invalid("Invalid supplement status.") }
-                let id = identity("supplement:" + key)
-                if !supplements.contains(where: { $0.id == id }) { supplements.append(Supplement(id: id, name: ["creatine":"Creatine","vitd":"Vitamin D","omega":"Omega" ][key] ?? key, schedule: "weekdays")) }
-                doses.append(SupplementDose(id: identity("dose:\(date):\(key)"), supplementID: id, supplementName: supplements.first { $0.id == id }!.name, date: date, taken: taken, explicitlyMarked: taken))
+                let importedID = identity("supplement:" + key)
+                let name = ["creatine":"Creatine","vitd":"Vitamin D","omega":"Omega"][key] ?? key
+                let supplement: Supplement
+                if let imported = current.checkins.supplements.first(where: { $0.id == importedID }) {
+                    supplement = imported // Includes tombstones; never resurrect an old identity.
+                } else {
+                    let matches = current.checkins.supplements.filter { $0.deletedAt == nil && supplementKey($0.name) == supplementKey(name) }
+                    guard matches.count <= 1 else { unresolvedSupplementStatuses += 1; continue }
+                    supplement = matches.first ?? Supplement(id: importedID, name: name, schedule: "daily")
+                }
+                if !supplements.contains(where: { $0.id == supplement.id }) { supplements.append(supplement) }
+                let existingDose = current.checkins.doses.first { $0.supplementID == supplement.id && $0.date == date }
+                doses.append(SupplementDose(id: existingDose?.id ?? identity("dose:\(date):\(key)"), supplementID: supplement.id, supplementName: supplement.name, date: date, taken: taken, explicitlyMarked: taken))
             }
         }
         var sessions: [WorkoutSession] = []
@@ -245,7 +289,8 @@ enum BackupImporter {
         result.counts = ["Foods": foods.count, "Food entries": foodLogs.count, "Meals": meals.count, "Exercises": exercises.count, "Workout templates": templates.count, "Workouts with recorded sets": sessions.count, "Sleep records": sleep.count, "Weight records": weights.count, "Supplement definitions": supplements.count, "Supplement statuses": doses.count]
         result.warnings = [
             "All original sections are retained in an exportable legacy archive, including plans, overrides, photos, stamps, pantry, barcodes and incomplete rows. These archived fields are not activated as native schedules or image downloads.",
-            "Imported split templates are available in the Imported web split program. Select that program in Training to use them; your active program is preserved. Supplement schedules are unset because the export only records historical statuses.",
+            "Imported split templates are available in the Imported web split program. Select that program in Training to use them; your active program is preserved. New imported supplements use Daily scheduling so they appear in check-in widgets; review their schedules after import. A unique matching active supplement keeps its existing identity, dose description and schedule.",
+            "\(unresolvedSupplementStatuses) supplement statuses remain archive-only because more than one active supplement matches. Resolve those duplicates before retrying an updated import; no ambiguous identity was guessed.",
             "Only sets containing both weight and reps become recorded sets. No completion flag or workout times were exported; imported workouts show date only and no duration. \(archiveOnlyWorkouts) dates without complete sets remain archive-only.",
             "Sleep durations and original quality text are retained. Bed/wake times were not recorded and are not inferred.",
             "\(unresolvedFoodLogs) food entries and \(unconvertedFoods) food definitions remain archive-only because their food, meal or serving basis is unavailable. They are excluded from nutrition totals.",

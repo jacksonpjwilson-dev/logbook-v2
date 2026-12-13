@@ -21,8 +21,26 @@ struct LogbookApp: App {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Logbook-QA-\(storageID).json")
         let shouldSeedFixture = !FileManager.default.fileExists(atPath: url.path)
+        #if DEBUG
+        if shouldSeedFixture && ProcessInfo.processInfo.arguments.contains("--qa-legacy-supplements") {
+            var fixture = LogbookState.empty
+            fixture.nutrition.targets = NutritionTargets(calories: 2500, protein: 150, carbohydrates: 250, fat: 80)
+            for (key, name) in [("creatine", "Creatine"), ("vitd", "Vitamin D"), ("omega", "Omega")] {
+                fixture.checkins.supplements.append(Supplement(id: BackupImporter.identity("supplement:" + key), name: name, schedule: "weekdays"))
+                var deletedOriginal = Supplement(name: name); deletedOriginal.deletedAt = .now
+                fixture.checkins.supplements.append(deletedOriginal)
+            }
+            fixture.checkins.supplements.append(Supplement(name: "Vitamin C"))
+            let archive = Data("{\"supplements\":{\"2026-01-01\":{\"creatine\":false,\"vitd\":false,\"omega\":false}}}".utf8)
+            fixture.legacyImports = [LegacyImportArchive(id: "synthetic-legacy-supplements", importedAt: .now, data: archive, notes: [])]
+            try? LogbookRepository(url: url).save(fixture)
+        }
+        #endif
         let store = LogbookStore(repository: LogbookRepository(url: url))
         guard shouldSeedFixture else { return store }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--qa-legacy-supplements") { return store }
+        #endif
         if let themeArgument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-theme=") }),
            let theme = LogbookTheme(rawValue: String(themeArgument.dropFirst("--qa-theme=".count))) {
             store.setTheme(theme)

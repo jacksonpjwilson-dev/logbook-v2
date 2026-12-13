@@ -44,6 +44,18 @@ struct LogbookRepository {
         return state
     }
 
+    func makeSafetyBackup() throws -> URL {
+        let data = try Data(contentsOf: url)
+        let directory = url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups", isDirectory: true)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let backup = directory.appendingPathComponent("Before-Supplement-Repair-\(UUID().uuidString).json")
+        try data.write(to: backup, options: [.atomic, .completeFileProtectionUnlessOpen])
+        guard try Data(contentsOf: backup) == data else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return backup
+    }
+
     func save(_ state: LogbookState) throws {
         try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONEncoder.logbook.encode(state)

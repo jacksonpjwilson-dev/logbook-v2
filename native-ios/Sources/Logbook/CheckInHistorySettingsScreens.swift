@@ -1349,6 +1349,7 @@ struct SettingsScreen: View {
     @State private var showThemeGallery = false
     @State private var showSetup = false
     @State private var showHomeEditor = false
+    @State private var showNutritionTargets = false
     @State private var backupURL: URL?
     @State private var exportError: String?
 
@@ -1387,7 +1388,8 @@ struct SettingsScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Fitness & Nutrition") {
-                NavigationLink("Nutrition targets", destination: NutritionTargetsScreen())
+                Button("Nutrition targets") { showNutritionTargets = true }
+                    .accessibilityIdentifier("settings-nutrition-targets")
                 Picker("Weight unit", selection: Binding(get: { store.state.home.preferredWeightUnit }, set: store.setWeightUnit)) {
                     Text("Kilograms").tag("kg")
                     Text("Pounds").tag("lb")
@@ -1397,6 +1399,10 @@ struct SettingsScreen: View {
             }
             Section("Data & Backup") {
                 NavigationLink("Import JSON backup", destination: BackupImportScreen())
+                if let repairBackup = store.supplementRepairBackupURL {
+                    ShareLink("Share supplement repair safety backup", item: repairBackup)
+                    Text("Imported supplements with an empty schedule were repaired to Daily. Review their schedules in Check-in.").font(.footnote).foregroundStyle(.secondary)
+                }
                 Button { createBackup() } label: { Label("Export Logbook backup", systemImage: "square.and.arrow.up") }
                 if let backupURL {
                     ShareLink(item: backupURL) { Label("Share backup file…", systemImage: "doc.zipper") }
@@ -1415,6 +1421,7 @@ struct SettingsScreen: View {
             }
         }
         .navigationTitle("Settings")
+        .sheet(isPresented: $showNutritionTargets) { NutritionTargetsScreen() }
         .sheet(isPresented: $showSetup) {
             SetupScreen(progress: setupProgress).environmentObject(store)
         }
