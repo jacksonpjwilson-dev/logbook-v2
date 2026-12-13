@@ -969,7 +969,7 @@ private struct WorkoutHistoryDetailScreen: View {
             if let session {
                 List {
                     Section("Workout") {
-                        LabeledContent("Date", value: session.startedAt.formatted(date: .complete, time: session.importedDateOnly == true ? .omitted : .shortened))
+                        LabeledContent("Date", value: session.importedDateOnly == true ? (LocalDay.formatter.date(from: session.localDate) ?? session.startedAt).formatted(date: .complete, time: .omitted) : session.startedAt.formatted(date: .complete, time: .shortened))
                         LabeledContent("Duration", value: duration(session))
                         LabeledContent("Sets", value: "\(session.exercises.flatMap(\.sets).filter(\.completed).count) / \(session.exercises.flatMap(\.sets).count)")
                     }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))

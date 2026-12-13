@@ -1582,6 +1582,7 @@ final class LogbookStore: ObservableObject {
         state = candidate
         lastSavedAt = candidate.lastModified
         persistenceError = nil
+        refreshLocalReminders(for: candidate)
         WidgetCenter.shared.reloadAllTimelines()
         WatchBridge.shared.send(state: candidate)
         return safety
