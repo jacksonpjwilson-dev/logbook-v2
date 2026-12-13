@@ -60,6 +60,7 @@ final class LogbookStore: ObservableObject {
             let purgedFoodRecords = Self.purgeExpiredFoodRecords(&loaded.nutrition, asOf: .now)
             let purgedCheckInRecords = Self.purgeExpiredCheckInRecords(&loaded.checkins, asOf: .now)
             state = loaded
+            supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
             if repairedSupplements > 0 || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {

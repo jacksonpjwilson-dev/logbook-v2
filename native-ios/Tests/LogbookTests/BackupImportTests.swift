@@ -250,6 +250,9 @@ final class BackupImportTests: XCTestCase {
         for supplement in store.state.checkins.supplements { store.markSupplement(supplement, taken: true) }
         XCTAssertEqual(DailyHomeMetrics(state: store.state).takenSupplementCount, 3)
         XCTAssertEqual(try repository.load().checkins.doses.filter { $0.date == LocalDay.string() && $0.taken }.count, 3)
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertEqual(reopened.supplementRepairBackupURL, backup)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(reopened.supplementRepairBackupURL)), bytes)
     }
     @MainActor
     func testFailedRepairBackupPreservesOriginalFileAndDisablesEdits() throws {

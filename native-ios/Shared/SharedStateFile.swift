@@ -44,6 +44,13 @@ struct LogbookRepository {
         return state
     }
 
+    func latestSupplementRepairBackup() -> URL? {
+        let directory = url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups", isDirectory: true)
+        guard let files = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.creationDateKey, .isRegularFileKey]) else { return nil }
+        return files.filter { $0.lastPathComponent.hasPrefix("Before-Supplement-Repair-") && $0.pathExtension == "json" && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .max { ((try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) < ((try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
+    }
+
     func makeSafetyBackup() throws -> URL {
         let data = try Data(contentsOf: url)
         let directory = url.deletingLastPathComponent().appendingPathComponent("ImportSafetyBackups", isDirectory: true)
