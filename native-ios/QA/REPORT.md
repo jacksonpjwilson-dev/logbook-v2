@@ -1,3 +1,7 @@
+## December 12 — Settings Nutrition Targets and supplement repairs
+
+Application `9b67268e2e50b9591cb107af79e99ba2275743a2` installed over actual wireless, normal launch survived 15 seconds. Physical iPhone 16 Plus / iOS 27.2.1: **19 passed, 0 failed, 0 skipped** (17 units + 2 UI); overlapping macOS host cases **12/0/0**. [Complete scope, source/OS, screenshots and limits](IMPORT_REPAIRS_2026-12-12.md). CI #223 queued; full suites on this source remain unexecuted locally. The newly reported History Training navigation crash and the user's expanded statistics/widget/calendar/weight-chart changes are a new IN PROGRESS scope, not covered by this checkpoint.
+
 ## December 12 — Per-gram import correction installed and launch-verified
 
 Application source **`2bbbd23781fe697db924d76c0971e826f999452c`**, on `codex/default-theme-gate1`. A later QA-only checkpoint changes no application inputs. The user's clarification exposed a missing legacy nutrient basis: **Per 1 g/mL** is now selectable alongside per-100 and per-serving choices. Gram/millilitre values scale directly by the logged amount; whole-item foods always retain a one-item basis. The existing two basis choices and stable identities are preserved. Re-selecting the correct basis creates an explicit conflict preview rather than duplicate records; existing values remain protected unless incoming conflicts are selected, and tombstones stay deleted.
