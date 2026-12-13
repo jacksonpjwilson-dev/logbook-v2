@@ -4,7 +4,16 @@ import Security
 
 struct BackupImportOptions {
     enum WeightUnit: String, CaseIterable { case kg, lb }
-    enum NutrientBasis: String, CaseIterable { case per100, serving }
+    enum NutrientBasis: String, CaseIterable {
+        case per100, serving, perUnit
+        var description: String {
+            switch self {
+            case .per100: return "per 100 g/mL; each foods per item"
+            case .serving: return "per declared serving; each foods per item"
+            case .perUnit: return "per 1 g/mL; each foods per item"
+            }
+        }
+    }
     var weightUnit: WeightUnit
     var nutrientBasis: NutrientBasis
 }
@@ -24,6 +33,7 @@ struct BackupImportPreview {
     var alreadyImported: Bool
     var inactiveConfiguration: Data?
     var conflictDetails: [String] = []
+    var mappedFoodCalories: Double = 0
 }
 
 /// Pure conversion: reading or previewing a file never changes the store.
@@ -117,7 +127,7 @@ enum BackupImporter {
         for row in try rows("foods") {
             let unit = try string(row,"unit")
             guard ["g", "ml", "each"].contains(unit) else { unconvertedFoods += 1; continue }
-            var basis = unit == "each" ? 1.0 : 100.0
+            var basis = unit == "each" || options.nutrientBasis == .perUnit ? 1.0 : 100.0
             if options.nutrientBasis == .serving && unit != "each" {
                 let serving = row["serving"] as? String ?? ""
                 let prefix = String(serving.prefix { "0123456789.".contains($0) })
@@ -229,6 +239,7 @@ enum BackupImporter {
                 }
             }
         }
+        result.mappedFoodCalories = foodLogs.reduce(0) { $0 + $1.calories }
         result.conflicts = conflicts
         result.conflictDetails = details
         result.counts = ["Foods": foods.count, "Food entries": foodLogs.count, "Meals": meals.count, "Exercises": exercises.count, "Workout templates": templates.count, "Workouts with recorded sets": sessions.count, "Sleep records": sleep.count, "Weight records": weights.count, "Supplement definitions": supplements.count, "Supplement statuses": doses.count]
@@ -238,7 +249,7 @@ enum BackupImporter {
             "Only sets containing both weight and reps become recorded sets. No completion flag or workout times were exported; imported workouts show date only and no duration. \(archiveOnlyWorkouts) dates without complete sets remain archive-only.",
             "Sleep durations and original quality text are retained. Bed/wake times were not recorded and are not inferred.",
             "\(unresolvedFoodLogs) food entries and \(unconvertedFoods) food definitions remain archive-only because their food, meal or serving basis is unavailable. They are excluded from nutrition totals.",
-            "Weight unit: \(options.weightUnit.rawValue). Food nutrients: \(options.nutrientBasis == .per100 ? "per 100 g/mL; each foods per item" : "per declared serving; each foods per item"). These choices also apply to workout weights.",
+            "Weight unit: \(options.weightUnit.rawValue). Food nutrients: \(options.nutrientBasis.description). These choices also apply to workout weights.",
             "Firebase configuration is retained privately in the device Keychain, inactive and excluded from portable archives. Keep your original file for complete recovery. No account, cloud connection, Health access, theme or Home layout is changed. Targets have no historical effective date."
         ]
         let archive = LegacyImportArchive(id: hash, importedAt: Date(), data: try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]), notes: result.warnings)

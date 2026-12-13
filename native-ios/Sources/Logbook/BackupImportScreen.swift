@@ -22,7 +22,7 @@ struct BackupImportScreen: View {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--qa-import-review") {
                     Button("Load synthetic import fixture") {
-                        data = Data(Self.syntheticFixture.utf8); weightUnit = "kg"; basis = "per100"
+                        data = Data(Self.syntheticFixture.utf8); weightUnit = "kg"; basis = "perUnit"
                     }.accessibilityIdentifier("import-load-synthetic")
                 }
                 #endif
@@ -33,10 +33,11 @@ struct BackupImportScreen: View {
                 }
                 Picker("Food nutrient values", selection: $basis) {
                     Text("Select…").tag("")
+                    Text("Per 1 g/mL").tag("perUnit")
                     Text("Per 100 g/mL").tag("per100")
                     Text("Per declared serving").tag("serving")
                 }
-                Text("The export does not declare these units. Check the old app before choosing. Each foods use nutrients per item. Workout weights use the selected weight unit.")
+                Text("The export does not declare these units. Choose Per 1 g/mL if the stored nutrients describe one gram or millilitre. Choose Per 100 g/mL if they describe 100. Each foods always use nutrients per item. Workout weights use the selected weight unit.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Use incoming values for conflicting imported records", isOn: $useIncoming)
                 Text("Off preserves existing values. On replaces conflicting records with the same imported identity. Deleted records remain deleted. Records without a matching identity are kept separately.")
@@ -49,6 +50,13 @@ struct BackupImportScreen: View {
                     if preview.alreadyImported { Text("This exact backup has already been imported. No changes are needed.") }
                     ForEach(preview.counts.keys.sorted(), id: \.self) { key in
                         LabeledContent(key, value: "\(preview.counts[key] ?? 0)")
+                    }
+                    if !preview.alreadyImported {
+                        LabeledContent("Mapped food calories (file total)") {
+                            Text(preview.mappedFoodCalories.formatted(.number.precision(.fractionLength(2))) + " kcal")
+                                .accessibilityIdentifier("import-food-calories")
+                        }
+                        Text("This file total excludes archive-only food entries and does not include existing native records.").font(.footnote).foregroundStyle(.secondary)
                     }
                     LabeledContent("Conflicts", value: "\(preview.conflicts)")
                     if !preview.conflictDetails.isEmpty {
@@ -116,7 +124,7 @@ struct BackupImportScreen: View {
     }
     #if DEBUG
     private static let syntheticFixture = """
-    {"weekTemplate":{},"overrides":{},"logs":{},"bodyweight":{"2026-01-01":80},"foods":[{"id":"synthetic-oats","name":"Synthetic import oats","cal":400,"p":10,"c":60,"f":8,"unit":"g","serving":"50 g"}],"foodLogs":{"2026-01-01":[{"id":"synthetic-oats","meal":"breakfast","qty":50}]},"supplements":{},"sleep":{"2026-01-01":{"hours":7.5,"quality":"good"}},"meals":[{"id":"breakfast","label":"Synthetic breakfast"}],"barcodes":{},"pantry":[],"split":[],"exerciseLib":[],"dayPlan":{},"targets":{"cal":2400,"protein":150,"carbs":250,"fat":80},"stamps":{}}
+    {"weekTemplate":{},"overrides":{},"logs":{},"bodyweight":{"2026-01-01":80},"foods":[{"id":"synthetic-oats","name":"Synthetic import oats","cal":4,"p":0.1,"c":0.6,"f":0.08,"unit":"g","serving":"50 g"}],"foodLogs":{"2026-01-01":[{"id":"synthetic-oats","meal":"breakfast","qty":50}]},"supplements":{},"sleep":{"2026-01-01":{"hours":7.5,"quality":"good"}},"meals":[{"id":"breakfast","label":"Synthetic breakfast"}],"barcodes":{},"pantry":[],"split":[],"exerciseLib":[],"dayPlan":{},"targets":{"cal":2400,"protein":150,"carbs":250,"fat":80},"stamps":{}}
     """
     #endif
     private func makePreview() {

@@ -23,7 +23,8 @@ on:
 
 concurrency:
   group: daily-home-qa-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve completed evidence while newer revisions queue for verification.
+  cancel-in-progress: false
 
 jobs:
   daily-home:

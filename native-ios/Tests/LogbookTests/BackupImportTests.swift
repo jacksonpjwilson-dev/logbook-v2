@@ -96,6 +96,50 @@ final class BackupImportTests: XCTestCase {
         XCTAssertEqual(corrected.candidate.nutritionTargets(on: "2021-01-01").calories, 2000)
         XCTAssertEqual(corrected.candidate.nutritionTargets(on: LocalDay.string()).calories, 2400)
     }
+    func testPerUnitNutrientsScaleGramsMillilitresAndWholeItems() throws {
+        var source = fixture()
+        source["foods"] = [
+            ["id":"oats", "name":"Synthetic gram food", "cal":4.0, "p":0.1, "c":0.6, "f":0.08, "unit":"g", "serving":"50 g"],
+            ["id":"milk", "name":"Synthetic millilitre food", "cal":0.6, "p":0.03, "c":0.05, "f":0.03, "unit":"ml", "serving":"unavailable"],
+            ["id":"egg", "name":"Synthetic whole item", "cal":70.0, "p":6.0, "c":1.0, "f":5.0, "unit":"each", "serving":"2 items"]
+        ]
+        source["foodLogs"] = ["2026-01-01":[
+            ["id":"oats", "meal":"breakfast", "qty":12.5],
+            ["id":"milk", "meal":"breakfast", "qty":125.0],
+            ["id":"egg", "meal":"breakfast", "qty":2.0]
+        ]]
+        let preview = try BackupImporter.preview(data: data(source), current: .empty, options: .init(weightUnit: .kg, nutrientBasis: .perUnit))
+        let logs = preview.candidate.nutrition.logs
+        XCTAssertEqual(logs.count, 3)
+        XCTAssertEqual(logs.first { $0.foodID == "web:oats" }?.calories, 50)
+        XCTAssertEqual(logs.first { $0.foodID == "web:milk" }?.calories, 75)
+        XCTAssertEqual(logs.first { $0.foodID == "web:egg" }?.calories, 140)
+        XCTAssertEqual(preview.mappedFoodCalories, 265)
+        XCTAssertEqual(try XCTUnwrap(preview.candidate.nutritionTotals(on: "2026-01-01").protein), 17, accuracy: 0.000001)
+        XCTAssertTrue(preview.candidate.nutrition.foods.allSatisfy { $0.basisAmount == 1 })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("per 1 g/mL; each foods per item") })
+    }
+    func testPerGramCorrectionUsesExistingIdentitiesAndPreservesTombstones() throws {
+        var source = fixture()
+        source["foods"] = [["id":"oats", "name":"Synthetic gram food", "cal":4.0, "p":0.1, "c":0.6, "f":0.08, "unit":"g", "serving":"50 g"]]
+        let bytes = try data(source)
+        var state = try BackupImporter.preview(data: bytes, current: .empty, options: options).candidate
+        XCTAssertEqual(state.nutrition.logs.first?.calories, 2)
+        let keepCurrent = try BackupImporter.preview(data: bytes, current: state, options: .init(weightUnit: .kg, nutrientBasis: .perUnit))
+        XCTAssertFalse(keepCurrent.alreadyImported)
+        XCTAssertGreaterThan(keepCurrent.conflicts, 0)
+        XCTAssertEqual(keepCurrent.candidate.nutrition.logs.first?.calories, 2)
+        let corrected = try BackupImporter.preview(data: bytes, current: state, options: .init(weightUnit: .kg, nutrientBasis: .perUnit), useIncomingConflicts: true)
+        XCTAssertEqual(corrected.candidate.nutrition.logs.count, 1)
+        XCTAssertEqual(corrected.candidate.nutrition.logs.first?.id, state.nutrition.logs.first?.id)
+        XCTAssertEqual(corrected.candidate.nutrition.logs.first?.calories, 200)
+        XCTAssertEqual(corrected.mappedFoodCalories, 200)
+        let repeated = try BackupImporter.preview(data: bytes, current: corrected.candidate, options: .init(weightUnit: .kg, nutrientBasis: .perUnit))
+        XCTAssertTrue(repeated.alreadyImported)
+        state.nutrition.logs[0].deletedAt = .now
+        let deleted = try BackupImporter.preview(data: bytes, current: state, options: .init(weightUnit: .kg, nutrientBasis: .perUnit), useIncomingConflicts: true)
+        XCTAssertNotNil(deleted.candidate.nutrition.logs[0].deletedAt)
+    }
     @MainActor
     func testSafetyBackupPrecedesAtomicImportAndContainsOriginalState() throws {
         let repository = repository()

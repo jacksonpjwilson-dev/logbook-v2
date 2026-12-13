@@ -10,6 +10,11 @@ final class BackupImportUITests: XCTestCase {
         app.buttons["import-load-synthetic"].tap()
         reveal(app.buttons["Preview import"], in: app)
         app.buttons["Preview import"].tap()
+        let fileCalories = app.staticTexts["import-food-calories"]
+        reveal(fileCalories, in: app)
+        XCTAssertTrue(fileCalories.exists)
+        XCTAssertTrue(fileCalories.label.hasPrefix("200"), "50 g at 4 kcal/g must preview 200 kcal")
+        XCTAssertTrue(fileCalories.label.contains("kcal"))
         let apply = app.buttons["Import and preserve current data"]
         reveal(apply, in: app)
         XCTAssertTrue(apply.exists)
