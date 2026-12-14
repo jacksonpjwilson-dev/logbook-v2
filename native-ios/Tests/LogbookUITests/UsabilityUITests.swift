@@ -76,6 +76,7 @@ final class UsabilityUITests: XCTestCase {
             let field = app.textFields["manual-food-\(id)"]
             for _ in 0..<5 { if field.isHittable { break }; app.swipeUp() }
             field.tap(); field.typeText(value)
+            if app.buttons["keyboard-done"].exists { app.buttons["keyboard-done"].tap() }
         }
         if app.buttons["keyboard-done"].exists { app.buttons["keyboard-done"].tap() }
         app.buttons["manual-food-save"].tap()

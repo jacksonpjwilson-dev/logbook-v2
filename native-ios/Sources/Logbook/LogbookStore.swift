@@ -628,7 +628,7 @@ final class LogbookStore: ObservableObject {
         transact { $0.training.activeSession = session }
         guard state.training.activeSession?.id == session.id else { return }
         if publishesIntegrations { WorkoutActivityController.shared.start(session: session) }
-        WatchBridge.shared.send(state: state)
+        if publishesIntegrations { WatchBridge.shared.send(state: state) }
     }
 
     func startQuickWorkout() {
@@ -764,7 +764,7 @@ final class LogbookStore: ObservableObject {
             }
         }
         if publishesIntegrations { if let active = state.training.activeSession { WorkoutActivityController.shared.update(session: active) } }
-        WatchBridge.shared.send(state: state)
+        if publishesIntegrations { WatchBridge.shared.send(state: state) }
         return true
     }
 
@@ -856,7 +856,7 @@ final class LogbookStore: ObservableObject {
         }
         guard state.training.activeSession == nil else { return -2 }
         if publishesIntegrations { WorkoutActivityController.shared.finish(session: session) }
-        WatchBridge.shared.send(state: state)
+        if publishesIntegrations { WatchBridge.shared.send(state: state) }
         return -1
     }
 
@@ -920,7 +920,7 @@ final class LogbookStore: ObservableObject {
         guard state.training.activeSession != nil else { return }
         transact { $0.training.activeSession = nil }
         if publishesIntegrations { WorkoutActivityController.shared.cancel() }
-        WatchBridge.shared.send(state: state)
+        if publishesIntegrations { WatchBridge.shared.send(state: state) }
     }
 
     func pauseWorkout() {
