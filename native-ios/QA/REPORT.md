@@ -1,3 +1,10 @@
+## December 14 — usability and food update installed
+
+Source **`4e65faa0e2e5015bb3d9fde7b9a3ef39aeb77520`**: complete physical units **117 passed / 0 failed / 1 skipped**, seven targeted physical UI **7/0/0**, combined **124/0/1** on iPhone 16 Plus / iOS 27.2.1 (24B156). Host usability **10/0/0** and importer **13/0/0** overlap iOS units. Xcode 27.2 generic Simulator and signed-device builds passed. Installed via `ci/deploy-iphone.py` over actual **localNetwork Wi-Fi**; normal PID 41967 survived **15 seconds**. 120 app/resource +17 test inputs match source. No data reset/uninstall; unrelated working copies preserved.
+
+Full exact-source [CI #225](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/49388576273) is pending, not passed. Local Simulator runtime and 31 other full UI cases remain unexecuted. Actual SpringBoard water-button invocation, Watch/rest and broader visual acceptance remain gaps. [Full device/source/test/screenshot and prior-failure record](USABILITY_REPAIRS_2026-12-14.md). A subsequent QA-only `[skip ci]` checkpoint changes no app inputs.
+
+
 ## December 12 — Settings Nutrition Targets and supplement repairs
 
 Application `9b67268e2e50b9591cb107af79e99ba2275743a2` installed over actual wireless, normal launch survived 15 seconds. Physical iPhone 16 Plus / iOS 27.2.1: **19 passed, 0 failed, 0 skipped** (17 units + 2 UI); overlapping macOS host cases **12/0/0**. [Complete scope, source/OS, screenshots and limits](IMPORT_REPAIRS_2026-12-12.md). CI #223 queued; full suites on this source remain unexecuted locally. The newly reported History Training navigation crash and the user's expanded statistics/widget/calendar/weight-chart changes are a new IN PROGRESS scope, not covered by this checkpoint.
