@@ -3,9 +3,11 @@ import SwiftUI
 @main
 struct LogbookApp: App {
     @StateObject private var store = Self.makeStore()
-    @State private var path: [LogbookRoute] = []
+    @State private var path = NavigationPath()
+    @State private var selectedHomeRoutes: [LogbookRoute] = []
     @State private var showLaunchScreen = !Self.isUITesting || ProcessInfo.processInfo.arguments.contains("--qa-launch-video")
     @State private var showSetup = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private static var isUITesting: Bool {
         ProcessInfo.processInfo.arguments.contains("--ui-testing")
@@ -64,6 +66,7 @@ struct LogbookApp: App {
         }
         #if DEBUG
         store.installDefaultDailyQAFixture()
+        if ProcessInfo.processInfo.arguments.contains("--qa-usability") { store.installUsabilityQAFixture() }
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-profile-name=") }) {
             store.updateProfileName(String(argument.dropFirst("--qa-profile-name=".count)))
         }
@@ -73,6 +76,15 @@ struct LogbookApp: App {
         return store
     }
 
+    /// Home controls select a root route; the actual stack can also contain
+    /// view destinations and calendar session IDs without typed-path collisions.
+    private var homeRouteBinding: Binding<[LogbookRoute]> {
+        Binding(get: { selectedHomeRoutes }, set: { routes in
+            selectedHomeRoutes = routes
+            path = NavigationPath(routes)
+        })
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
@@ -80,11 +92,12 @@ struct LogbookApp: App {
                     Group {
                         #if DEBUG
                         if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
+                        else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-device-widgets") { DeviceWidgetPreviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-import-review") { BackupImportScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
-                        else { HomeScreen(path: $path) }
+                        else { HomeScreen(path: homeRouteBinding) }
                         #else
-                        HomeScreen(path: $path)
+                        HomeScreen(path: homeRouteBinding)
                         #endif
                     }
                         .navigationDestination(for: LogbookRoute.self) { route in
@@ -98,6 +111,7 @@ struct LogbookApp: App {
                             }
                         }
                 }
+                .onChange(of: path.count) { _, count in if count == 0 { selectedHomeRoutes = [] } }
                 .environmentObject(store)
                 .preferredColorScheme(store.state.home.theme.palette.light ? .light : .dark)
                 .tint(store.state.home.theme.palette.accentColor)
@@ -119,11 +133,11 @@ struct LogbookApp: App {
                 .onOpenURL { url in
                     guard url.scheme == "logbook" else { return }
                     switch url.host {
-                    case "training": path = [.training]
-                    case "food": path = [.food]
-                    case "history": path = [.history]
-                    case "checkins": path = [.checkins]
-                    case "settings": path = [.settings]
+                    case "training": homeRouteBinding.wrappedValue = [.training]
+                    case "food": homeRouteBinding.wrappedValue = [.food]
+                    case "history": homeRouteBinding.wrappedValue = [.history]
+                    case "checkins": homeRouteBinding.wrappedValue = [.checkins]
+                    case "settings": homeRouteBinding.wrappedValue = [.settings]
                     default: break
                     }
                 }
@@ -149,6 +163,7 @@ struct LogbookApp: App {
                     showSetup = true
                 }
             }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { store.consumeWidgetWaterActions() } }
             .onChange(of: showLaunchScreen) { _, showing in
                 if !showing && !Self.isUITesting && store.state.setup?.completed != true {
                     showSetup = true

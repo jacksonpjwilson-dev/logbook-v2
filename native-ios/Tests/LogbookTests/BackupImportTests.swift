@@ -21,6 +21,33 @@ final class BackupImportTests: XCTestCase {
     private func repository() -> LogbookRepository {
         LogbookRepository(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("state.json"))
     }
+    func testMealNameReconciliationAndRemovedMealStaysRemoved() throws {
+        var source = fixture(); source["meals"] = [["id": "breakfast", "label": "Meal 1"]]
+        let nativeMeal = LogbookState.empty.nutrition.meals[0]
+        var initial = LogbookState.empty; initial.nutrition.meals[0] = nativeMeal
+        let first = try BackupImporter.preview(data: data(source), current: initial, options: options).candidate
+        XCTAssertEqual(first.nutrition.meals.count, 3)
+        XCTAssertEqual(first.nutrition.logs.first?.mealID, nativeMeal.id)
+        var removedNative = first
+        removedNative.nutrition.meals.removeAll { $0.id == nativeMeal.id }
+        removedNative.nutrition.archivedMeals = [nativeMeal]
+        source["bodyweight"] = ["2026-01-01": 82]
+        let repeatedNative = try BackupImporter.preview(data: data(source), current: removedNative, options: options).candidate
+        XCTAssertEqual(repeatedNative.nutrition.meals.count, 2)
+        XCTAssertEqual(repeatedNative.nutrition.logs.first?.mealID, nativeMeal.id)
+        XCTAssertEqual(repeatedNative.nutrition.archivedMeals?.first?.id, nativeMeal.id)
+        // Import an independently named slot, remove it, then import a newer export.
+        source["meals"] = [["id": "breakfast", "label": "Breakfast"]]
+        var removed = try BackupImporter.preview(data: data(source), current: .empty, options: options).candidate
+        let imported = try XCTUnwrap(removed.nutrition.meals.first { $0.name == "Breakfast" })
+        removed.nutrition.meals.removeAll { $0.id == imported.id }; removed.nutrition.archivedMeals = [imported]
+        source["bodyweight"] = ["2026-01-01": 81]
+        let newer = try BackupImporter.preview(data: data(source), current: removed, options: options).candidate
+        XCTAssertFalse(newer.nutrition.meals.contains { $0.id == imported.id })
+        XCTAssertEqual(newer.nutrition.archivedMeals?.first?.id, imported.id)
+        XCTAssertEqual(newer.nutrition.logs.first?.mealID, imported.id)
+    }
+
     func testAllSectionsPreservedAndFaithfulNativeConversion() throws {
         let source = fixture()
         let preview = try BackupImporter.preview(data: data(source), current: .empty, options: options)

@@ -609,7 +609,7 @@ struct HistoryScreen: View {
         ScrollViewReader { proxy in
         List {
             Section("Category histories") {
-                NavigationLink("Training", destination: WorkoutCalendarScreen())
+                NavigationLink("Training", destination: WorkoutCalendarScreen(usesOwnNavigationStack: false))
                     .accessibilityIdentifier("history-category-training")
                     .logbookCardRow(store.state.home.theme.palette)
                 NavigationLink("Nutrition", destination: FoodHistoryScreen())
@@ -1108,8 +1108,10 @@ struct WorkoutCalendarScreen: View {
     @State private var month: Date
     @State private var selectedDate: Date
     @State private var historyPath: [UUID] = []
+    let usesOwnNavigationStack: Bool
 
-    init(initialDate: Date = .now) {
+    init(initialDate: Date = .now, usesOwnNavigationStack: Bool = true) {
+        self.usesOwnNavigationStack = usesOwnNavigationStack
         let calendar = Calendar.current
         _month = State(initialValue: calendar.date(from: calendar.dateComponents([.year, .month], from: initialDate)) ?? initialDate)
         _selectedDate = State(initialValue: calendar.startOfDay(for: initialDate))
@@ -1150,8 +1152,15 @@ struct WorkoutCalendarScreen: View {
         return ordered
     }
 
-    var body: some View {
-        NavigationStack(path: $historyPath) {
+    @ViewBuilder var body: some View {
+        if usesOwnNavigationStack {
+            NavigationStack(path: $historyPath) { calendarContent }
+        } else {
+            calendarContent
+        }
+    }
+
+    private var calendarContent: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
@@ -1217,12 +1226,15 @@ struct WorkoutCalendarScreen: View {
         .logbookPageStyle(.recovery)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { sessionID in
-                WorkoutHistoryDetailScreen(sessionID: sessionID) {
-                    if !historyPath.isEmpty { historyPath.removeLast() }
+                if usesOwnNavigationStack {
+                    WorkoutHistoryDetailScreen(sessionID: sessionID) {
+                        if !historyPath.isEmpty { historyPath.removeLast() }
+                    }
+                } else {
+                    WorkoutHistoryDetailScreen(sessionID: sessionID)
                 }
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
+            .toolbar { if usesOwnNavigationStack { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
     }
 
     private func calendarCell(_ date: Date) -> some View {

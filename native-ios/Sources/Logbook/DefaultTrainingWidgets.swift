@@ -241,6 +241,11 @@ struct DefaultTrainingWidgetView: View {
                         .accessibilityIdentifier("training-calendar-day-\(LocalDay.string(date))")
                 }
             }.frame(maxHeight: .infinity)
+            HStack(spacing: 6) {
+                ForEach(TrackedCategory.allCases) { category in
+                    Label(category.title, systemImage: category.symbol).lineLimit(1).minimumScaleFactor(0.65)
+                }
+            }.font(.system(size: 7)).foregroundStyle(palette.mutedColor)
             Button { selectedCalendarDate = month } label: {
                 HStack { Text("\(monthlySessions.count) completed this month"); Spacer(); Text("Full calendar"); Image(systemName: "chevron.right") }
                     .font(.system(size: 10, weight: .medium)).frame(minHeight: 16)
@@ -325,26 +330,25 @@ struct DefaultTrainingWidgetView: View {
 
     private func calendarDay(_ date: Date, height: CGFloat) -> some View {
         let daySessions = monthlySessions.filter { $0.localDate == LocalDay.string(date) }
+        let categories = state.trackedCategories(on: LocalDay.string(date))
         let calendar = Calendar.current
         let isToday = calendar.isDateInToday(date)
         let isCurrentWeek = calendar.isDate(date, equalTo: .now, toGranularity: .weekOfYear)
         return Button { selectedCalendarDate = date } label: {
             VStack(spacing: 1) {
-                Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: height >= 30 ? 14 : 11, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
-                    .lineLimit(1)
-                if let first = daySessions.first {
-                    Text(String(first.templateName.prefix(2)).uppercased())
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                HStack(spacing: 2) {
+                    Text(date.formatted(.dateTime.day()))
+                        .font(.system(size: height >= 30 ? 14 : 11, weight: isToday ? .bold : .medium, design: .rounded).monospacedDigit())
                         .lineLimit(1)
-                } else {
-                    Circle().fill(Color.clear).frame(width: 3, height: 3)
+                    if daySessions.count > 1 { Text("+\(daySessions.count - 1)").font(.system(size: 6, weight: .bold)) }
                 }
-                if daySessions.count > 1 {
-                    Text("+\(daySessions.count - 1)")
-                        .font(.system(size: 5, weight: .bold, design: .rounded))
-                        .lineLimit(1)
+                HStack(spacing: 1) {
+                    ForEach(categories) { category in
+                        Image(systemName: category.symbol).resizable().scaledToFit().frame(width: 7, height: 8)
+                    }
                 }
+                .frame(height: 8)
+                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background(isCurrentWeek ? palette.accentColor.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
@@ -352,7 +356,7 @@ struct DefaultTrainingWidgetView: View {
             .foregroundStyle(daySessions.isEmpty ? palette.textColor.opacity(0.8) : palette.accentColor)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(daySessions.count) workouts")
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(daySessions.count) workouts, tracked: \(categories.map(\.title).joined(separator: ", "))")
         .accessibilityIdentifier("training-calendar-day-\(LocalDay.string(date))")
     }
 }

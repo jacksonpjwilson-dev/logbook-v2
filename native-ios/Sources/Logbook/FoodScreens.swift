@@ -4,6 +4,7 @@ import SwiftUI
 private enum FoodEntryMode: String { case search, recent, personal, scan, manual }
 private enum FoodPresentedSheet: Identifiable {
     case addFood(mode: FoodEntryMode, meal: MealSlot, date: String)
+    case manageMeals
     case targets(date: String)
     case copyMeals(date: String)
     case recipeBuilder
@@ -14,6 +15,7 @@ private enum FoodPresentedSheet: Identifiable {
     var id: String {
         switch self {
         case .addFood(let mode, let meal, let date): "add-\(mode.rawValue)-\(meal.id)-\(date)"
+        case .manageMeals: "manage-meals"
         case .targets(let date): "targets-\(date)"
         case .copyMeals(let date): "copy-\(date)"
         case .recipeBuilder: "recipe-builder"
@@ -75,6 +77,7 @@ struct FoodScreen: View {
             List {
                 nutritionSummarySection
                 mealsSection
+                removedMealFoodSection
                 hydrationSection
                 nutritionTrendsSection
                 foodToolsSection
@@ -101,6 +104,7 @@ struct FoodScreen: View {
                     switch sheet {
                     case .addFood(let mode, let meal, let date):
                         FoodAddFlowScreen(mode: mode, meal: meal, date: date).presentationDetents([.large])
+                    case .manageMeals: MealManagementScreen()
                     case .targets(let date):
                         NutritionTargetsScreen(effectiveDate: date).presentationDetents([.medium, .large])
                     case .copyMeals(let date):
@@ -196,6 +200,10 @@ struct FoodScreen: View {
                 Text(dateKey).font(.caption).foregroundStyle(palette.mutedColor)
                     .id("food-date-key-\(dateKey)").accessibilityIdentifier("food-date-key")
             }.logbookCardRow(palette)
+            Button { presentFoodEntry(.manual) } label: {
+                Label("Create custom food", systemImage: "square.and.pencil")
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+            }.buttonStyle(.borderedProminent).accessibilityIdentifier("food-create-custom")
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { quickFoodActions }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { quickFoodActions }
@@ -230,7 +238,7 @@ struct FoodScreen: View {
             ForEach(store.state.nutrition.meals) { meal in
                 mealRow(meal)
             }
-            Button { store.addMeal(name: "Meal \(store.state.nutrition.meals.count + 1)") } label: {
+            Button { store.addMeal(name: store.nextMealName) } label: {
                 Label("Add meal", systemImage: "rectangle.stack.badge.plus")
             }
             Button {
@@ -238,12 +246,32 @@ struct FoodScreen: View {
                 addFoodMenu = true
             } label: { Label("Add Food", systemImage: "plus.circle.fill") }
                 .accessibilityIdentifier("food-add-food")
-        } header: { Text("Meals") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+        } header: {
+            HStack { Text("Meals"); Spacer(); Button("Manage") { presentedSheet = .manageMeals }.accessibilityIdentifier("food-manage-meals") }
+        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             .id("food-meals")
     }
 
+    @ViewBuilder private var removedMealFoodSection: some View {
+        let activeIDs = Set(store.state.nutrition.meals.map(\.id))
+        let retained = logs.filter { !activeIDs.contains($0.mealID) }
+        if !retained.isEmpty {
+            Section("Logged food from removed meals") {
+                ForEach(retained) { log in
+                    NavigationLink(destination: FoodLogEditorScreen(logID: log.id)) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(log.foodName).font(.headline)
+                            Text("\(log.mealName) · \(Int(log.calories)) kcal").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.accessibilityIdentifier("retained-meal-food-\(log.id.uuidString)")
+                }
+                Text("These foods still count in your totals and history. Removing a meal only hides its slot.").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private func mealRow(_ meal: MealSlot) -> some View {
-        let mealLogs = logs.filter { $0.mealID == meal.id || $0.mealName == meal.name }
+        let mealLogs = logs.filter { $0.mealID == meal.id }
         return DisclosureGroup(isExpanded: Binding(
             get: { expandedMealIDs.contains(meal.id) },
             set: { isExpanded in
@@ -399,7 +427,7 @@ struct FoodScreen: View {
     }
 
     private var currentMeal: MealSlot {
-        store.state.nutrition.meals.first(where: { $0.id == (selectedMealID ?? suggestedMealID) }) ?? store.state.nutrition.meals.first ?? MealSlot(name: "Meal 1")
+        store.state.nutrition.meals.first(where: { $0.id == (selectedMealID ?? suggestedMealID) }) ?? store.state.nutrition.meals.first ?? MealSlot(name: store.nextMealName)
     }
     private func presentFoodEntry(_ mode: FoodEntryMode) {
         presentedSheet = .addFood(mode: mode, meal: currentMeal, date: dateKey)
@@ -531,7 +559,13 @@ private struct FoodAddFlowScreen: View {
             .navigationTitle(mode == .personal ? "My Foods" : (mode == .recent ? "Recent Foods" : (mode == .scan ? "Scan Barcode" : "Search Foods")))
         .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("food-add-done") } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Create custom food", systemImage: "plus.circle") { showManual = true }
+                        .accessibilityIdentifier("food-library-create-custom")
+                }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("food-add-done") }
+            }
             .sheet(item: $selectedFood) { food in
                 FoodQuantityConfirmationScreen(food: food, meal: meal, date: date)
                     .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
@@ -614,7 +648,7 @@ private struct FoodSearchScreen: View {
                         Button { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil); onSelect(food) } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(food.name).font(.headline)
-                                Text("\(Int(food.calories)) kcal · \(Int(food.protein)) g protein per \(food.basisAmount.formatted()) \(food.basisUnit)")
+                                Text("\(food.calories.formatted(.number.precision(.fractionLength(0...2)))) kcal · \(food.protein.formatted(.number.precision(.fractionLength(0...2)))) g protein per \(food.basisAmount.formatted()) \(FoodPortionUnit.suffix(food.basisUnit))")
                                     .font(.caption).foregroundStyle(.secondary)
                                 Text(food.source).font(.caption2).foregroundStyle(.tertiary)
                                 if let sourceURL = food.sourceURL, let url = URL(string: sourceURL) {
@@ -694,7 +728,7 @@ private struct FoodQuantityConfirmationScreen: View {
         _unit = State(initialValue: initialUnit)
         let initialQuantity: Double
         switch initialUnit {
-        case "g": initialQuantity = food.basisAmount
+        case "g", "ml": initialQuantity = FoodPortionUnit.defaultAmount(initialUnit)
         case "oz": initialQuantity = food.basisAmount * 0.0352739619
         default: initialQuantity = 1
         }
@@ -718,7 +752,7 @@ private struct FoodQuantityConfirmationScreen: View {
                         TextField("Amount", value: $quantity, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.decimalPad).accessibilityIdentifier("food-quantity")
                         Picker("Unit", selection: $unit) {
-                            ForEach(Self.units(for: food), id: \.self) { Text($0).tag($0) }
+                            ForEach(Self.units(for: food), id: \.self) { Text(FoodPortionUnit.label($0)).tag($0) }
                         }
                         .pickerStyle(.menu).accessibilityIdentifier("food-quantity-unit")
                     }
@@ -767,10 +801,20 @@ private struct ManualFoodEntryScreen: View {
             Form {
                 Section("Food and serving") {
                     TextField("Name", text: $name).accessibilityIdentifier("manual-food-name")
-                    HStack { TextField("Nutrition basis amount", text: $basisAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "basis"); Picker("Unit", selection: $basisUnit) { ForEach(["g", "oz", "ml", "serving", "piece"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu) }
-                    HStack { Text("Amount to log"); Spacer(); TextField("Amount", text: $logAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "quantity").multilineTextAlignment(.trailing).frame(width: 100).accessibilityIdentifier("manual-food-quantity"); Text(basisUnit).foregroundStyle(.secondary) }
+                    Picker("Unit", selection: $basisUnit) {
+                        ForEach(["g", "ml", "each", "oz", "serving"], id: \.self) { Text(FoodPortionUnit.label($0)).tag($0) }
+                    }.pickerStyle(.menu).accessibilityIdentifier("manual-food-unit")
+                    if FoodPortionUnit.isWholeItem(basisUnit) {
+                        LabeledContent("Nutrition basis", value: "1 whole item")
+                            .accessibilityElement(children: .ignore).accessibilityLabel("Nutrition basis").accessibilityValue("1 item")
+                            .accessibilityIdentifier("manual-food-whole-item-basis")
+                        Text("Enter the total nutrition for one entire item, such as one sandwich.").font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        HStack { Text("Nutrition per"); TextField("Nutrition basis amount", text: $basisAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "basis").accessibilityIdentifier("manual-food-basis"); Text(FoodPortionUnit.suffix(basisUnit)) }
+                    }
+                    HStack { Text("Amount to log"); Spacer(); TextField("Amount", text: $logAmount).keyboardType(.decimalPad).focused($numericFieldFocused, equals: "quantity").multilineTextAlignment(.trailing).frame(width: 100).accessibilityIdentifier("manual-food-quantity"); Text(FoodPortionUnit.suffix(basisUnit)).foregroundStyle(.secondary) }
                 }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-                Section("Nutrition for the basis amount") {
+                Section(FoodPortionUnit.isWholeItem(basisUnit) ? "Nutrition per whole item" : "Nutrition for the basis amount") {
                     numeric("Calories", text: $calories, unit: "kcal")
                     numeric("Protein", text: $protein, unit: "g")
                     numeric("Carbohydrates", text: $carbs, unit: "g")
@@ -778,6 +822,10 @@ private struct ManualFoodEntryScreen: View {
                 }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 Text("Enter values from the label or a trusted source. Manual entries are saved only to your personal food library. Unknown barcodes are never linked automatically.")
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+            .onChange(of: basisUnit) { _, unit in
+                let amount = FoodPortionUnit.defaultAmount(unit)
+                basisAmount = String(Int(amount)); logAmount = String(Int(amount))
             }
             .navigationTitle("Manual Entry")
         .logbookPageStyle(.food)
@@ -797,8 +845,8 @@ private struct ManualFoodEntryScreen: View {
     }
     private var isValid: Bool {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let basis = Double(basisAmount), basis > 0,
-              let quantity = Double(logAmount), quantity > 0 else { return false }
+              let basis = Double(basisAmount), basis.isFinite, basis > 0,
+              let quantity = Double(logAmount), quantity.isFinite, quantity > 0 else { return false }
         return [calories, protein, carbs, fat].allSatisfy { value in Double(value).map { $0.isFinite && $0 >= 0 } ?? false }
     }
     private func numeric(_ title: String, text: Binding<String>, unit: String) -> some View {
@@ -834,13 +882,20 @@ private struct FoodLogEditorScreen: View {
     @State private var selectedMealID: UUID?
     @State private var date = Date.now
     private var original: FoodLog? { store.state.nutrition.logs.first { $0.id == logID && $0.deletedAt == nil } }
+    private var availableMeals: [MealSlot] {
+        var result = store.state.nutrition.meals
+        if let original, !result.contains(where: { $0.id == original.mealID }) {
+            result.append(store.state.nutrition.archivedMeals?.first(where: { $0.id == original.mealID }) ?? MealSlot(id: original.mealID, name: original.mealName))
+        }
+        return result
+    }
     var body: some View {
         Form {
             Section("Entry") {
                 TextField("Food name", text: $name)
                 HStack { TextField("Quantity", text: $quantity).keyboardType(.decimalPad); TextField("Unit", text: $unit).frame(width: 90) }
                 DatePicker("Date", selection: $date, displayedComponents: .date)
-                Picker("Meal", selection: $selectedMealID) { ForEach(store.state.nutrition.meals) { Text($0.name).tag(Optional($0.id)) } }
+                Picker("Meal", selection: $selectedMealID) { ForEach(availableMeals) { Text($0.name).tag(Optional($0.id)) } }
             }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             Section("Correct these logged values") {
                 field("Calories", text: $calories, unit: "kcal")
@@ -873,7 +928,7 @@ private struct FoodLogEditorScreen: View {
     private func save() {
         guard let log = original,
               let amount = Double(quantity), let cals = Double(calories), let p = Double(protein), let c = Double(carbs), let f = Double(fat),
-              let meal = store.state.nutrition.meals.first(where: { $0.id == selectedMealID }) ?? store.state.nutrition.meals.first else { return }
+              let meal = availableMeals.first(where: { $0.id == selectedMealID }) else { return }
         if store.updateFoodLog(log.id, foodName: name, mealID: meal.id, mealName: meal.name, quantity: amount, unit: unit, calories: cals, protein: p, carbohydrates: c, fat: f, date: LocalDay.string(date)) { dismiss() }
     }
 }

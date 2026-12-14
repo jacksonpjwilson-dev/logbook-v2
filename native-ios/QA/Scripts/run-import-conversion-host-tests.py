@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the twelve pure importer XCTest cases on macOS without starting a Simulator.
+"""Run the thirteen pure importer XCTest cases on macOS without starting a Simulator.
 
 Store transaction and UI tests still require iOS XCTest. Only synthetic data is used.
 """
@@ -16,7 +16,7 @@ libraries = platform / "usr/lib"
 source = (root / "native-ios/Tests/LogbookTests/BackupImportTests.swift").read_text()
 source = source.replace("@testable import Logbook", "")
 start = source.index("    private func repository()")
-end = source.index("    func testAllSections", start)
+end = source.index("    func testMealNameReconciliation", start)
 source = source[:start] + source[end:]
 source = source[:source.index("    @MainActor\n    func testSafetyBackupPrecedes")] + "}\n"
 with tempfile.TemporaryDirectory(prefix="logbook-import-host-") as folder:
@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix="logbook-import-host-") as folder:
     (temp / "main.swift").write_text("""import XCTest
 let suite = XCTestSuite(forTestCaseClass: BackupImportTests.self)
 suite.run()
-guard let result = suite.testRun, result.executionCount == 12, result.totalFailureCount == 0 else { exit(1) }
+guard let result = suite.testRun, result.executionCount == 13, result.totalFailureCount == 0 else { exit(1) }
 """)
     command = ["xcrun", "swiftc", "-module-cache-path", str(temp / "ModuleCache"),
                "-F", str(frameworks), "-L", str(libraries), "-I", str(libraries),

@@ -23,6 +23,10 @@ targets:
         buildPhase: resources
       - Shared/LogbookModels.swift
       - Shared/SharedStateFile.swift
+      - Shared/WidgetPresentation.swift
+      - Shared/WidgetWaterInbox.swift
+      - Shared/WidgetIntents.swift
+      - Shared/LogbookWidgetViews.swift
       - Shared/WatchSnapshot.swift
       - Shared/WorkoutActivityAttributes.swift
       - path: Resources/exercise-catalog.json
@@ -38,6 +42,10 @@ targets:
       path: Config/Logbook-Info.plist
       properties:
         CFBundleDisplayName: Logbook
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.logbook.navigation
+            CFBundleTypeRole: Editor
+            CFBundleURLSchemes: [logbook]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -62,6 +70,10 @@ targets:
       - Sources/LogbookWidgets
       - Shared/LogbookModels.swift
       - Shared/SharedStateFile.swift
+      - Shared/WidgetPresentation.swift
+      - Shared/WidgetWaterInbox.swift
+      - Shared/WidgetIntents.swift
+      - Shared/LogbookWidgetViews.swift
       - Shared/WorkoutActivityAttributes.swift
     entitlements:
       path: Config/LogbookWidgets.entitlements

@@ -663,10 +663,33 @@ private struct DefaultProgressHomeWidget: View {
                     Text(emptyMetricMessage).font(.system(size: availableHeight < 280 ? 11 : 14)).multilineTextAlignment(.center).foregroundStyle(palette.mutedColor)
                 }.padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityIdentifier("progress-empty-state")
             } else {
+                if selectedMetric == .weight {
+                    progressPlot
+                        .chartYScale(domain: WeightChartScale.domain(values: series.map(\.value), unit: unit))
+                        .chartYAxis {
+                            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                                AxisGridLine(); AxisTick()
+                                AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1)))
+                            }
+                        }
+                        .accessibilityValue("Weight range \(WeightChartScale.domain(values: series.map(\.value), unit: unit).lowerBound) to \(WeightChartScale.domain(values: series.map(\.value), unit: unit).upperBound) \(unit)")
+                } else {
+                    progressPlot
+                }
+            }
+            Button("View History", action: openHistory)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityIdentifier("progress-view-history")
+        }
+        .padding(10)
+    }
+
+    private var progressPlot: some View {
                 Chart(series) { point in
                     if let date = LocalDay.formatter.date(from: point.date) {
                         LineMark(x: .value("Date", date), y: .value(unit, point.value))
-                            .interpolationMethod(.catmullRom).foregroundStyle(palette.accentColor)
+                            .interpolationMethod(selectedMetric == .weight ? .linear : .catmullRom).foregroundStyle(palette.accentColor)
                         PointMark(x: .value("Date", date), y: .value(unit, point.value))
                             .foregroundStyle(palette.accentColor)
                     }
@@ -681,13 +704,6 @@ private struct DefaultProgressHomeWidget: View {
                 .chartYAxisLabel(unit)
                 .frame(maxHeight: .infinity)
                 .accessibilityIdentifier("progress-metric-chart")
-            }
-            Button("View History", action: openHistory)
-                .font(.system(size: 10, weight: .semibold))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .accessibilityIdentifier("progress-view-history")
-        }
-        .padding(10)
     }
 
     private var activityCalendar: Calendar { .current }

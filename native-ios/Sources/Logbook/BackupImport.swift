@@ -154,7 +154,19 @@ enum BackupImporter {
             templates.append(WorkoutTemplate(id: identity("template:" + id), name: try string(row,"name"), exercises: planned))
         }
         var meals: [MealSlot] = []
-        for row in try rows("meals") { meals.append(MealSlot(id: identity("meal:" + (try string(row,"id"))), name: try string(row,"label"))) }
+        var mealMapping: [String: MealSlot] = [:]
+        let archivedMeals = current.nutrition.archivedMeals ?? []
+        var importedMealIDs = current.nutrition.importedMealIDs ?? [:]
+        for row in try rows("meals") {
+            let key = try string(row, "id"), name = try string(row, "label")
+            let stableID = identity("meal:" + key)
+            let existing = (current.nutrition.meals + archivedMeals).first { $0.id == (importedMealIDs[stableID.uuidString] ?? stableID) }
+            let matches = current.nutrition.meals.filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame }
+            let meal = existing ?? (matches.count == 1 ? matches[0] : MealSlot(id: stableID, name: name))
+            mealMapping[key] = meal
+            importedMealIDs[stableID.uuidString] = meal.id
+            if !archivedMeals.contains(where: { $0.id == meal.id }) && !meals.contains(where: { $0.id == meal.id }) { meals.append(meal) }
+        }
         var foods: [FoodDefinition] = []
         var unconvertedFoods = 0
         for row in try rows("foods") {
@@ -181,7 +193,7 @@ enum BackupImporter {
                 let group = key + ":" + mealKey
                 let occurrence = occurrences[group, default: 0]; occurrences[group] = occurrence + 1
                 guard let food = foods.first(where: { $0.id == "web:" + key }),
-                      let meal = meals.first(where: { $0.id == identity("meal:" + mealKey) }),
+                      let meal = mealMapping[mealKey],
                       let multiplier = food.multiplier(for: quantity, unit: food.basisUnit) else { unresolvedFoodLogs += 1; continue }
                 guard [food.calories, food.protein, food.carbohydrates, food.fat].allSatisfy({ ($0 * multiplier).isFinite }) else { throw BackupImportError.invalid("A food entry exceeds the supported numeric range.") }
                 foodLogs.append(FoodLog(id: identity("foodlog:\(date):\(group):\(occurrence)"), foodID: food.id, foodName: food.name, mealID: meal.id, mealName: meal.name, date: date, quantity: quantity, unit: food.basisUnit, calories: food.calories * multiplier, protein: food.protein * multiplier, carbohydrates: food.carbohydrates * multiplier, fat: food.fat * multiplier, confirmedAt: try day(date)))
@@ -259,6 +271,7 @@ enum BackupImporter {
         }
         try merge(foods, into: &result.candidate.nutrition.foods)
         try merge(meals, into: &result.candidate.nutrition.meals)
+        result.candidate.nutrition.importedMealIDs = importedMealIDs
         try merge(foodLogs, into: &result.candidate.nutrition.logs, deleted: { $0.deletedAt != nil })
         try merge(weights.sorted { $0.date < $1.date }, into: &result.candidate.checkins.weights, deleted: { $0.deletedAt != nil })
         try merge(sleep.sorted { $0.wakeDate < $1.wakeDate }, into: &result.candidate.checkins.sleep, deleted: { $0.deletedAt != nil })

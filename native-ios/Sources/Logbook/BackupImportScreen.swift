@@ -54,8 +54,11 @@ struct BackupImportScreen: View {
                     if !preview.alreadyImported {
                         LabeledContent("Mapped food calories (file total)") {
                             Text(preview.mappedFoodCalories.formatted(.number.precision(.fractionLength(2))) + " kcal")
-                                .accessibilityIdentifier("import-food-calories")
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Mapped food calories (file total)")
+                        .accessibilityValue("\(preview.mappedFoodCalories) kcal")
+                        .accessibilityIdentifier("import-food-calories")
                         Text("This file total excludes archive-only food entries and does not include existing native records.").font(.footnote).foregroundStyle(.secondary)
                     }
                     LabeledContent("Conflicts", value: "\(preview.conflicts)")

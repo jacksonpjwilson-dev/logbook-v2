@@ -691,6 +691,13 @@ struct NutritionTargetSnapshot: Codable, Identifiable, Hashable {
     var targets: NutritionTargets
 }
 
+enum FoodPortionUnit {
+    static func isWholeItem(_ unit: String) -> Bool { ["each", "item", "items", "piece", "pieces", "whole item"].contains(unit.lowercased()) }
+    static func label(_ unit: String) -> String { isWholeItem(unit) ? "Whole item" : (unit.lowercased() == "ml" ? "mL" : unit) }
+    static func suffix(_ unit: String) -> String { isWholeItem(unit) ? "item" : (unit.lowercased() == "ml" ? "mL" : unit) }
+    static func defaultAmount(_ unit: String) -> Double { ["g", "ml"].contains(unit.lowercased()) ? 100 : 1 }
+}
+
 struct FoodDefinition: Codable, Identifiable, Hashable {
     var id: String
     var name: String
@@ -709,7 +716,7 @@ struct FoodDefinition: Codable, Identifiable, Hashable {
 
     func multiplier(for quantity: Double, unit: String) -> Double? {
         guard quantity.isFinite, quantity > 0, basisAmount.isFinite, basisAmount > 0 else { return nil }
-        if unit.caseInsensitiveCompare(basisUnit) == .orderedSame { return quantity / basisAmount }
+        if unit.caseInsensitiveCompare(basisUnit) == .orderedSame || (FoodPortionUnit.isWholeItem(unit) && FoodPortionUnit.isWholeItem(basisUnit)) { return quantity / basisAmount }
         guard basisUnit.caseInsensitiveCompare("g") == .orderedSame else { return nil }
         let grams: Double
         switch unit.lowercased() {
@@ -830,7 +837,11 @@ struct WaterLog: Codable, Identifiable, Hashable {
 struct NutritionState: Codable {
     var targets = NutritionTargets(calories: nil, protein: nil, carbohydrates: nil, fat: nil)
     var foods: [FoodDefinition] = []
+    // Three slots for a new plan; imported and user-created slots are preserved.
     var meals: [MealSlot] = [MealSlot(name: "Meal 1"), MealSlot(name: "Meal 2"), MealSlot(name: "Meal 3")]
+    var archivedMeals: [MealSlot]? = nil
+    /// Legacy meal identity to native slot; keeps renamed/removed reconciled slots stable.
+    var importedMealIDs: [String: UUID]? = nil
     var logs: [FoodLog] = []
     var water: [WaterLog] = []
     /// Optional for backwards-compatible decoding of existing App Group files.
@@ -1106,6 +1117,7 @@ struct LogbookState: Codable {
 
     func nutritionTotals(on date: String) -> NutritionTargets {
         let day = nutrition.logs.filter { $0.date == date && $0.deletedAt == nil }
+        guard !day.isEmpty else { return NutritionTargets(calories: nil, protein: nil, carbohydrates: nil, fat: nil) }
         return NutritionTargets(
             calories: day.reduce(0) { $0 + $1.calories },
             protein: day.reduce(0) { $0 + $1.protein },

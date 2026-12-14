@@ -92,6 +92,7 @@ final class LogbookStore: ObservableObject {
             canEdit = false
             lastSavedAt = nil
         }
+        if canEdit { consumeWidgetWaterActions() }
     }
 
     func saveSetupProgress(_ progress: SetupProgress) {
@@ -190,6 +191,22 @@ final class LogbookStore: ObservableObject {
     }
 
     #if DEBUG
+    func installUsabilityQAFixture() {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
+        let today = Calendar.current.startOfDay(for: .now)
+        guard let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today), let meal = state.nutrition.meals.first else { return }
+        transact(updateIntegrations: false) { state in
+            state.checkins.weights = [(-28, 85.0), (-14, 84.5), (-7, 83.2), (-1, 82.4), (0, 82.0)].compactMap { offset, value in
+                Calendar.current.date(byAdding: .day, value: offset, to: today).map { WeightLog(date: LocalDay.string($0), kilograms: value) }
+            }
+            state.nutrition.logs = [(yesterday, 250.0), (today, 750.0)].map { date, calories in
+                FoodLog(foodID: "qa-usability-food", foodName: "Synthetic meal", mealID: meal.id, mealName: meal.name, date: LocalDay.string(date), quantity: 1, unit: "each", calories: calories, protein: calories / 20, carbohydrates: calories / 10, fat: calories / 40, confirmedAt: date)
+            }
+            state.nutrition.water = [WaterLog(date: LocalDay.string(today), milliliters: 1000, createdAt: today)]
+            state.nutrition.waterGoalMilliliters = 3000
+        }
+    }
+
     /// Synthetic, isolated UI-test data. It is only installed in the temporary
     /// repository created for --ui-testing and never touches the App Group store.
     func installDefaultDailyQAFixture() {
@@ -610,7 +627,7 @@ final class LogbookStore: ObservableObject {
         )
         transact { $0.training.activeSession = session }
         guard state.training.activeSession?.id == session.id else { return }
-        WorkoutActivityController.shared.start(session: session)
+        if publishesIntegrations { WorkoutActivityController.shared.start(session: session) }
         WatchBridge.shared.send(state: state)
     }
 
@@ -619,7 +636,7 @@ final class LogbookStore: ObservableObject {
         let session = WorkoutSession(templateName: "Workout", templateVersion: 1, localDate: LocalDay.string(), startedAt: .now, exercises: [], restTimer: WorkoutRestTimer())
         transact { $0.training.activeSession = session }
         guard state.training.activeSession?.id == session.id else { return }
-        WorkoutActivityController.shared.start(session: session)
+        if publishesIntegrations { WorkoutActivityController.shared.start(session: session) }
     }
 
     func addExerciseToActive(_ exercise: ExerciseDefinition) {
@@ -746,7 +763,7 @@ final class LogbookStore: ObservableObject {
                 state.training.activeSession?.restTimer = timer
             }
         }
-        if let active = state.training.activeSession { WorkoutActivityController.shared.update(session: active) }
+        if publishesIntegrations { if let active = state.training.activeSession { WorkoutActivityController.shared.update(session: active) } }
         WatchBridge.shared.send(state: state)
         return true
     }
@@ -838,7 +855,7 @@ final class LogbookStore: ObservableObject {
             }
         }
         guard state.training.activeSession == nil else { return -2 }
-        WorkoutActivityController.shared.finish(session: session)
+        if publishesIntegrations { WorkoutActivityController.shared.finish(session: session) }
         WatchBridge.shared.send(state: state)
         return -1
     }
@@ -902,7 +919,7 @@ final class LogbookStore: ObservableObject {
     func discardWorkout() {
         guard state.training.activeSession != nil else { return }
         transact { $0.training.activeSession = nil }
-        WorkoutActivityController.shared.cancel()
+        if publishesIntegrations { WorkoutActivityController.shared.cancel() }
         WatchBridge.shared.send(state: state)
     }
 
@@ -914,7 +931,7 @@ final class LogbookStore: ObservableObject {
             timer.pause()
             state.training.activeSession?.restTimer = timer
         }
-        if let session = state.training.activeSession { WorkoutActivityController.shared.update(session: session) }
+        if publishesIntegrations { if let session = state.training.activeSession { WorkoutActivityController.shared.update(session: session) } }
     }
 
     func resumeWorkout() {
@@ -926,7 +943,7 @@ final class LogbookStore: ObservableObject {
             timer.resume()
             state.training.activeSession?.restTimer = timer
         }
-        if let session = state.training.activeSession { WorkoutActivityController.shared.update(session: session) }
+        if publishesIntegrations { if let session = state.training.activeSession { WorkoutActivityController.shared.update(session: session) } }
     }
 
     func addFoodDefinition(_ food: FoodDefinition) {
@@ -981,6 +998,9 @@ final class LogbookStore: ObservableObject {
             confirmedAt: .now
         )
         transact { state in
+            if !state.nutrition.meals.contains(where: { $0.id == meal.id }) && !(state.nutrition.archivedMeals ?? []).contains(where: { $0.id == meal.id }) {
+                state.nutrition.meals.append(meal)
+            }
             state.nutrition.logs.append(log)
             if !state.nutrition.foods.contains(where: { $0.id == food.id }) { state.nutrition.foods.append(food) }
         }
@@ -1012,6 +1032,31 @@ final class LogbookStore: ObservableObject {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
         transact { $0.nutrition.meals.append(MealSlot(name: clean)) }
+    }
+
+    var nextMealName: String {
+        let names = Set((state.nutrition.meals + (state.nutrition.archivedMeals ?? [])).map { $0.name.lowercased() })
+        var number = 1
+        while names.contains("meal \(number)") { number += 1 }
+        return "Meal \(number)"
+    }
+
+    func removeMeal(_ id: UUID) {
+        transact { state in
+            guard let meal = state.nutrition.meals.first(where: { $0.id == id }) else { return }
+            state.nutrition.meals.removeAll { $0.id == id }
+            if !(state.nutrition.archivedMeals ?? []).contains(where: { $0.id == id }) {
+                state.nutrition.archivedMeals = (state.nutrition.archivedMeals ?? []) + [meal]
+            }
+        }
+    }
+
+    func restoreMeal(_ id: UUID) {
+        transact { state in
+            guard let meal = state.nutrition.archivedMeals?.first(where: { $0.id == id }), !state.nutrition.meals.contains(where: { $0.id == id }) else { return }
+            state.nutrition.meals.append(meal)
+            state.nutrition.archivedMeals?.removeAll { $0.id == id }
+        }
     }
 
     func renameMeal(_ id: UUID, name: String) {
@@ -1108,6 +1153,23 @@ final class LogbookStore: ObservableObject {
             }
         }
         return sourceLogs.count
+    }
+
+    func consumeWidgetWaterActions() {
+        guard canEdit else { return }
+        let inbox = WidgetWaterInbox(directory: repository.url.deletingLastPathComponent().appendingPathComponent("WidgetWaterActions", isDirectory: true))
+        do {
+            let pending = try inbox.pending()
+            guard !pending.isEmpty else { return }
+            transact { state in state = WidgetWaterInbox.project(pending, onto: state) }
+            // A failed save never publishes candidate state, so its events remain recoverable.
+            for item in pending where state.nutrition.water.contains(where: { $0.id == item.log.id }) {
+                try inbox.acknowledge(item)
+            }
+            if publishesIntegrations { WidgetCenter.shared.reloadAllTimelines() }
+        } catch {
+            persistenceError = "Queued widget water could not be applied. Your existing records and unprocessed actions were preserved. \(error.localizedDescription)"
+        }
     }
 
     func addWater(_ milliliters: Int, date: String = LocalDay.string()) {
@@ -1656,7 +1718,7 @@ final class LogbookStore: ObservableObject {
                 refreshLocalReminders(for: candidate)
                 WidgetCenter.shared.reloadAllTimelines()
                 WatchBridge.shared.send(state: candidate)
-                if let active = candidate.training.activeSession { WorkoutActivityController.shared.update(session: active) }
+                if publishesIntegrations { if let active = candidate.training.activeSession { WorkoutActivityController.shared.update(session: active) } }
             }
         } catch {
             persistenceError = "Could not save this change. Your earlier saved data is still on this device. \(error.localizedDescription)"

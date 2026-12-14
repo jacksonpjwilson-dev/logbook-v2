@@ -1,0 +1,96 @@
+import XCTest
+
+final class UsabilityUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+    private func launch(extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-usability"] + extra
+        app.launch(); return app
+    }
+    func testUnloggedFoodDaysWeightScaleAndCalendarSymbols() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15))
+        app.buttons["Food tab"].tap()
+        let average = app.staticTexts["food-average-calories"]
+        for _ in 0..<12 { if average.exists && average.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(average.exists)
+        XCTAssertTrue(average.label.contains("500"), "Only two logged days (250 and 750 kcal) belong in the average")
+        capture(app, "Logged-days-average-excludes-five-unlogged-days")
+        app.navigationBars["Food"].buttons.firstMatch.tap()
+        app.buttons["Progress & History page"].tap()
+        let chart = app.otherElements["progress-metric-chart"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 8))
+        let range = chart.value as? String ?? ""
+        XCTAssertTrue(range.contains("81.4")); XCTAssertTrue(range.contains("85.6"))
+        capture(app, "Weight-30-day-recorded-range")
+        app.buttons["Training page"].tap()
+        let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "training-calendar-day-", "Workout, Food, Supplements, Weight, Sleep")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 8), "Calendar announces the five recorded categories")
+        let key = String(day.identifier.dropFirst("training-calendar-day-".count))
+        capture(app, "Calendar-recorded-category-symbols")
+        day.tap()
+        let selected = app.staticTexts["workout-calendar-selected-date"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 8))
+        XCTAssertEqual(selected.value as? String, key, "Symbols must retain exact-day routing")
+    }
+    func testNativeWidgetLayoutsAllIPhoneSizesAndWaterPreview() throws {
+        let app = launch(extra: ["--qa-device-widgets"])
+        let index = app.staticTexts["device-widget-preview-index"]
+        XCTAssertTrue(index.waitForExistence(timeout: 15))
+        for number in 1...6 {
+            XCTAssertEqual(index.label, "\(number) of 6")
+            if number <= 3 {
+                let water = app.staticTexts["device-widget-water-total"]
+                XCTAssertTrue(water.exists)
+                app.buttons["device-widget-add-water"].tap()
+                let consumed = String((water.label.components(separatedBy: "/").first ?? "").filter(\.isNumber))
+                XCTAssertEqual(Int(consumed), 1000 + number * 250, "Actual water label: \(water.label)")
+                XCTAssertTrue(app.staticTexts["Protein"].exists)
+                XCTAssertTrue(app.staticTexts["Carbs"].exists)
+                XCTAssertTrue(app.staticTexts["Fat"].exists)
+            } else {
+                XCTAssertTrue(app.staticTexts["Upper Body"].exists, "Widget must show the scheduled next template")
+            }
+            capture(app, "Native-widget-layout-\(number)")
+            app.buttons["device-widget-preview-next"].tap()
+        }
+    }
+    func testThreeMealDefaultWholeItemAndRemovalRetainFood() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-empty-home"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15)); app.buttons["Food tab"].tap()
+        let manage = app.buttons["food-manage-meals"]
+        for _ in 0..<8 { if manage.isHittable { break }; app.swipeUp() }
+        manage.tap()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "remove-meal-")).count, 3)
+        for name in ["Meal 1", "Meal 2", "Meal 3"] { app.buttons["Remove \(name)"].tap() }
+        app.navigationBars["Manage meals"].buttons["Done"].tap()
+        let custom = app.buttons["food-create-custom"]
+        for _ in 0..<8 { if custom.isHittable { break }; app.swipeDown() }
+        custom.tap()
+        app.buttons["manual-food-unit"].tap(); app.buttons["Whole item"].tap()
+        XCTAssertEqual(app.textFields["manual-food-quantity"].value as? String, "1")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "manual-food-whole-item-basis").firstMatch.value as? String, "1 item")
+        for (id, value) in [("name", "Synthetic sandwich"), ("calories", "500"), ("protein", "25"), ("carbohydrates", "55"), ("fat", "17")] {
+            let field = app.textFields["manual-food-\(id)"]
+            for _ in 0..<5 { if field.isHittable { break }; app.swipeUp() }
+            field.tap(); field.typeText(value)
+        }
+        if app.buttons["keyboard-done"].exists { app.buttons["keyboard-done"].tap() }
+        app.buttons["manual-food-save"].tap()
+        for _ in 0..<8 { if manage.isHittable { break }; app.swipeUp() }
+        manage.tap(); app.buttons["Remove Meal 4"].tap()
+        capture(app, "Removed-meals-remain-restorable")
+        app.navigationBars["Manage meals"].buttons["Done"].tap()
+        let retained = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "retained-meal-food-")).firstMatch
+        for _ in 0..<8 { if retained.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(retained.exists); retained.tap()
+        XCTAssertEqual(app.textFields["food-log-calories"].value as? String, "500.0")
+        capture(app, "Whole-item-nutrition-retained-after-meal-removal")
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot()); image.name = name; image.lifetime = .keepAlways; add(image)
+    }
+}

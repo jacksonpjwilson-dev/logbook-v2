@@ -10,11 +10,12 @@ final class BackupImportUITests: XCTestCase {
         app.buttons["import-load-synthetic"].tap()
         reveal(app.buttons["Preview import"], in: app)
         app.buttons["Preview import"].tap()
-        let fileCalories = app.staticTexts["import-food-calories"]
+        let fileCalories = app.descendants(matching: .any).matching(identifier: "import-food-calories").firstMatch
         reveal(fileCalories, in: app)
         XCTAssertTrue(fileCalories.exists)
-        XCTAssertTrue(fileCalories.label.hasPrefix("200"), "50 g at 4 kcal/g must preview 200 kcal")
-        XCTAssertTrue(fileCalories.label.contains("kcal"))
+        let caloriesValue = fileCalories.value as? String ?? ""
+        XCTAssertEqual(Double(caloriesValue.components(separatedBy: " ").first ?? ""), 200, "50 g at 4 kcal/g must preview 200 kcal")
+        XCTAssertTrue(caloriesValue.hasSuffix(" kcal"))
         let apply = app.buttons["Import and preserve current data"]
         reveal(apply, in: app)
         XCTAssertTrue(apply.exists)
@@ -47,6 +48,7 @@ final class BackupImportUITests: XCTestCase {
         app.navigationBars["Nutrition targets"].buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         for _ in 0..<2 {
+            reveal(app.buttons["settings-nutrition-targets"], in: app)
             app.buttons["settings-nutrition-targets"].tap()
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             XCTAssertEqual(field.value as? String, "2200")
@@ -79,7 +81,41 @@ final class BackupImportUITests: XCTestCase {
         XCTAssertTrue(widget.waitForExistence(timeout: 15))
         XCTAssertTrue(widget.label.contains("4 of 4 taken"), "Dose links and repaired schedules must persist")
     }
+    func testAllHistoryCategoriesAndSettingsDestinationsStayInNavigation() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)"]
+        app.launch()
+        XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 15))
+        app.buttons["History tab"].tap()
+        for (key, title) in [("training", "Workout Calendar"), ("nutrition", "Food History"), ("weight", "Weight History"), ("sleep", "Sleep History"), ("supplements", "Supplements History"), ("habits", "Habits History")] {
+            let link = app.buttons["history-category-" + key]
+            reveal(link, in: app)
+            link.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8), "History category \(key) must open without a navigation trap")
+            let image = XCTAttachment(screenshot: app.screenshot()); image.name = "Navigation-" + key; image.lifetime = .keepAlways; add(image)
+            app.navigationBars[title].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        }
+        app.navigationBars["History"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 5))
+        app.buttons["Settings tab"].tap()
+        for (label, title) in [("Your profile", "Your profile"), ("Training reminders", "Reminders"), ("Nutrition reminders", "Reminders"), ("Import JSON backup", "Import JSON")] {
+            let link = app.buttons[label]
+            reveal(link, in: app); link.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+            app.navigationBars[title].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        }
+        XCTAssertEqual(app.state, .runningForeground)
+    }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        if element.exists && element.isHittable { return }
+        // Sheets can restore a list's previous scroll offset on compact devices.
+        for _ in 0..<6 {
+            app.swipeDown()
+            if element.exists && element.isHittable { return }
+        }
         for _ in 0..<14 {
             if element.exists && element.isHittable { return }
             app.swipeUp()
