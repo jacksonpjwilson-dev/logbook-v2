@@ -1,3 +1,7 @@
+## Phase 4 entry — December 14
+
+Previous implementation is installed and checkpointed at `69c2be8` (app `4e65faa`). CI #225 completed: iPhone 16 full 155/0/1; SE full 154/1/1, with a Settings test scrolling failure; focused navigation timeout passed in the full iPhone 16 run. A bounded-list-drag test correction retains all assertions and awaits CI. Preserve those exact results and the older unrelated working copies. Automatically proceed with the approved Phase 4 package: remove only redundant Monthly Activity heatmaps, shared four-indicator/blue-workout calendars across themes, native Daily Check-In Lock Screen widget and noninterrupting silent launch playback. Internal-page redesign is explicitly deferred.
+
 ## December 14 — usability and food update installed; independent verification pending
 
 Application source **`4e65faa0e2e5015bb3d9fde7b9a3ef39aeb77520`**, tree `61ebf2e41b3debce1a195a949ee6b305644690fb`, on `codex/default-theme-gate1`, unmerged. Installed on **iPhone 16 Plus / iOS 27.2.1 (24B156)** using actual **localNetwork Wi-Fi**. Normal PID 41967 survived **15 seconds**. All 120 app/resource inputs and 17 test inputs match the published source and signed test/deployment copies, with only the approved signing-copy App Group substitution. A later QA-only checkpoint changes no application inputs.

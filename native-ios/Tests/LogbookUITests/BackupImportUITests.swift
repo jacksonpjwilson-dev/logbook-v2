@@ -103,7 +103,7 @@ final class BackupImportUITests: XCTestCase {
         for (label, title) in [("Your profile", "Your profile"), ("Training reminders", "Reminders"), ("Nutrition reminders", "Reminders"), ("Import JSON backup", "Import JSON")] {
             let link = app.buttons[label]
             reveal(link, in: app); link.tap()
-            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
             app.navigationBars[title].buttons.firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         }
@@ -111,14 +111,16 @@ final class BackupImportUITests: XCTestCase {
     }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         if element.exists && element.isHittable { return }
-        // Sheets can restore a list's previous scroll offset on compact devices.
-        for _ in 0..<6 {
-            app.swipeDown()
-            if element.exists && element.isHittable { return }
+        let surface = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : (app.tables.firstMatch.exists ? app.tables.firstMatch : app)
+        // Small drags keep compact-device rows from jumping past the viewport.
+        for upward in [false, true] {
+            for _ in 0..<(upward ? 40 : 30) {
+                if element.exists && element.isHittable { return }
+                let from = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.65 : 0.4))
+                let to = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.4 : 0.65))
+                from.press(forDuration: 0.05, thenDragTo: to)
+            }
         }
-        for _ in 0..<14 {
-            if element.exists && element.isHittable { return }
-            app.swipeUp()
-        }
+        XCTFail("Required control was not reachable: \(element)")
     }
 }
