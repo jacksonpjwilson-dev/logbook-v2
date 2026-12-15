@@ -132,6 +132,7 @@ struct LogbookDailyCheckInWidget: Widget {
                 .containerBackground(.clear, for: .widget)
                 .widgetURL(URL(string: "logbook://checkins"))
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("Daily Check-In")
         .description("Today's sleep, weight and supplement routine, plus your next workout.")
         .supportedFamilies([.accessoryRectangular])
