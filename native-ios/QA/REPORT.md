@@ -1,3 +1,9 @@
+## December 14 — Phase 4 checkpoint; four separate Lock Screen widgets
+
+Application source `47605d1036169faef97b0ec92ff3794dff7940bb` adds Sleep, Weight, Supplements and Next Workout — Small, retaining combined Daily Check-In. Larger calendar symbol boxes/no legend, heatmap retirement and ambient silent launch are implemented. Final signed device and generic Simulator test builds passed; host tests **6 passed / 0 failed / 0 skipped**. Final physical tests are **blocked/unexecuted**, because the paired iPhone is unavailable. [CI #229](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/49451007632) is pending, not passed.
+
+Previous source `37f71d3` is installed over Wi-Fi and launch-verified for 15 seconds; **the latest four-widget update is not yet installed**. The deployment script stopped safely on unavailable device. See [complete Phase 4 evidence](PHASE_4_2026-12-14.md) for per-candidate counts, prior failures/corrections, screenshots, actual audio observation and remaining manual checks. Next: reconnect/unlock, targeted four-widget UI/full units, install/launch, and finish independent CI. Preserve older QA/Xcode working copies; branch remains unmerged. Internal-page redesign and auth backend remain deferred; HealthKit disabled.
+
 ## December 14 — usability and food update installed
 
 Source **`4e65faa0e2e5015bb3d9fde7b9a3ef39aeb77520`**: complete physical units **117 passed / 0 failed / 1 skipped**, seven targeted physical UI **7/0/0**, combined **124/0/1** on iPhone 16 Plus / iOS 27.2.1 (24B156). Host usability **10/0/0** and importer **13/0/0** overlap iOS units. Xcode 27.2 generic Simulator and signed-device builds passed. Installed via `ci/deploy-iphone.py` over actual **localNetwork Wi-Fi**; normal PID 41967 survived **15 seconds**. 120 app/resource +17 test inputs match source. No data reset/uninstall; unrelated working copies preserved.

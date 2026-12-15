@@ -1,14 +1,14 @@
 # Requirements progress (generated)
 
-Source: `native-ios/QA/REQUIREMENTS_TRACEABILITY.csv`; requirements counted: **68**.
+Source: `native-ios/QA/REQUIREMENTS_TRACEABILITY.csv`; requirements counted: **71**.
 
 This is a count of tracker rows, not a completion percentage. `VERIFIED` reflects only the evidence recorded on that row; visual approval remains separately identified.
 
 | Status | Requirements |
 |---|---:|
-| VERIFIED | 19 |
+| VERIFIED | 18 |
 | IMPLEMENTED — UNVERIFIED | 11 |
-| IN PROGRESS | 20 |
+| IN PROGRESS | 24 |
 | NOT STARTED | 16 |
 | BLOCKED | 2 |
 
@@ -22,10 +22,11 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 | Food / Nutrition | 9 | 4 | 5 | 0 | 0 | 0 |
 | Home / Visuals | 9 | 1 | 2 | 6 | 0 | 0 |
 | Native Apple integrations | 5 | 0 | 0 | 3 | 1 | 1 |
+| Phase 4 | 3 | 0 | 0 | 3 | 0 | 0 |
 | Progress / History | 3 | 0 | 0 | 3 | 0 | 0 |
 | Quality / Release | 2 | 0 | 0 | 1 | 0 | 1 |
 | Settings / UX | 4 | 1 | 0 | 2 | 1 | 0 |
 | Sleep / Weight / Supplements / Habits | 5 | 0 | 4 | 1 | 0 | 0 |
-| Training | 14 | 13 | 0 | 1 | 0 | 0 |
+| Training | 14 | 12 | 0 | 2 | 0 | 0 |
 
 Review requirement-level evidence and next actions in the canonical tracker; do not infer completion from these counts.
