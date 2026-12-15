@@ -55,6 +55,7 @@ final class LogbookStore: ObservableObject {
             }
             let repairedSupplements = BackupImporter.repairImportedSupplementSchedules(in: &loaded)
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
+            let retiredHeatmaps = loaded.home.removeRetiredActivityHeatmaps()
             let migratedTrainingPrograms = Self.migrateLegacyPrograms(&loaded.training)
             let purgedWorkoutRecords = Self.purgeExpiredWorkoutRecords(&loaded.training, asOf: .now)
             let purgedFoodRecords = Self.purgeExpiredFoodRecords(&loaded.nutrition, asOf: .now)
@@ -63,7 +64,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if repairedSupplements > 0 || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if repairedSupplements > 0 || retiredHeatmaps || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
@@ -92,7 +93,7 @@ final class LogbookStore: ObservableObject {
             canEdit = false
             lastSavedAt = nil
         }
-        if canEdit { consumeWidgetWaterActions() }
+        if canEdit { consumeWidgetWaterActions(); publishDailyCheckInSnapshot() }
     }
 
     func saveSetupProgress(_ progress: SetupProgress) {
@@ -1155,6 +1156,18 @@ final class LogbookStore: ObservableObject {
         return sourceLogs.count
     }
 
+    func publishDailyCheckInSnapshot() {
+        guard publishesIntegrations else { return }
+        do {
+            try DailyCheckInSnapshot.save(.make(state: state), directory: repository.url.deletingLastPathComponent())
+            WidgetCenter.shared.reloadTimelines(ofKind: "LogbookDailyCheckInWidget")
+        } catch {
+            // The authoritative records were already saved; never roll them back
+            // or expose health details in a log because a derived snapshot failed.
+            persistenceError = "Daily Check-In widget could not refresh. Your records remain saved. Open Logbook to retry."
+        }
+    }
+
     func consumeWidgetWaterActions() {
         guard canEdit else { return }
         let inbox = WidgetWaterInbox(directory: repository.url.deletingLastPathComponent().appendingPathComponent("WidgetWaterActions", isDirectory: true))
@@ -1533,6 +1546,7 @@ final class LogbookStore: ObservableObject {
     }
 
     func addHomeWidget(_ kind: WidgetKind, size: WidgetSize, pageID: UUID, variant: String? = nil) -> Bool {
+        guard kind != .calendarHeatmap || variant == "Workout Calendar" else { return false }
         guard let pageIndex = state.home.pages.firstIndex(where: { $0.id == pageID }) else { return false }
         var page = state.home.pages[pageIndex]
         let columns = size == .small ? 1 : 2
@@ -1666,6 +1680,7 @@ final class LogbookStore: ObservableObject {
         lastSavedAt = candidate.lastModified
         persistenceError = nil
         if publishesIntegrations {
+            publishDailyCheckInSnapshot()
             refreshLocalReminders(for: candidate)
             WidgetCenter.shared.reloadAllTimelines()
             WatchBridge.shared.send(state: candidate)
@@ -1715,6 +1730,7 @@ final class LogbookStore: ObservableObject {
             persistenceError = nil
             lastSavedAt = .now
             if updateIntegrations && publishesIntegrations {
+                publishDailyCheckInSnapshot()
                 refreshLocalReminders(for: candidate)
                 WidgetCenter.shared.reloadAllTimelines()
                 WatchBridge.shared.send(state: candidate)

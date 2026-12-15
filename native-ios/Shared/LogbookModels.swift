@@ -324,7 +324,6 @@ struct HomeState: Codable {
             ]),
             HomePage(name: "Progress & History", widgets: [
                 HomeWidget(kind: .graph, size: .large, row: 0, column: 0),
-                HomeWidget(kind: .calendarHeatmap, size: .medium, row: 2, column: 0),
                 HomeWidget(kind: .personalRecords, size: .small, row: 3, column: 0),
                 HomeWidget(kind: .mealTiming, size: .small, row: 3, column: 1, variant: "Nutrition Adherence")
             ])
@@ -338,6 +337,23 @@ struct HomeState: Codable {
             HomeWidget(kind: .trainingStreak, size: .small, row: 3, column: 0, variant: "Habits Streak"),
             HomeWidget(kind: .vitals, size: .small, row: 3, column: 1, variant: "Daily Check-in")
         ])
+    }
+
+    /// Keep the legacy kind decodable: the primary calendar uses the same kind.
+    /// Remove only redundant activity variants; retain holes, IDs and undo safety.
+    @discardableResult
+    mutating func removeRetiredActivityHeatmaps() -> Bool {
+        var changed = false
+        for index in pages.indices {
+            let count = pages[index].widgets.count
+            pages[index].widgets.removeAll { $0.kind == .calendarHeatmap && $0.variant != "Workout Calendar" }
+            changed = changed || count != pages[index].widgets.count
+        }
+        if var undo = undoPages {
+            for index in undo.indices { undo[index].widgets.removeAll { $0.kind == .calendarHeatmap && $0.variant != "Workout Calendar" } }
+            if undo != undoPages { undoPages = undo; changed = true }
+        }
+        return changed
     }
 
     /// Migrates only the untouched previous Daily default. User-arranged pages are preserved.

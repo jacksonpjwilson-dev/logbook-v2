@@ -24,8 +24,8 @@ final class UsabilityUITests: XCTestCase {
         XCTAssertTrue(range.contains("81.4")); XCTAssertTrue(range.contains("85.6"))
         capture(app, "Weight-30-day-recorded-range")
         app.buttons["Training page"].tap()
-        let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "training-calendar-day-", "Workout, Food, Supplements, Weight, Sleep")).firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: 8), "Calendar announces the five recorded categories")
+        let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "training-calendar-day-", "Food: tracked, Supplements: complete, Weight: tracked, Sleep: tracked")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 8), "Calendar announces four fixed tracking states and completed workouts")
         let key = String(day.identifier.dropFirst("training-calendar-day-".count))
         capture(app, "Calendar-recorded-category-symbols")
         day.tap()

@@ -92,6 +92,7 @@ struct LogbookApp: App {
                     Group {
                         #if DEBUG
                         if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
+                        else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-phase4-review") { PhaseFourReviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-device-widgets") { DeviceWidgetPreviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-import-review") { BackupImportScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-widget-review") { WidgetReviewScreen() }
@@ -130,6 +131,11 @@ struct LogbookApp: App {
                         }
                     }
                 }
+                #if DEBUG
+                .overlay(alignment: .top) {
+                    if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-external-audio") { ExternalAudioObservationView() }
+                }
+                #endif
                 .onOpenURL { url in
                     guard url.scheme == "logbook" else { return }
                     switch url.host {
@@ -163,7 +169,8 @@ struct LogbookApp: App {
                     showSetup = true
                 }
             }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.consumeWidgetWaterActions() } }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.publishDailyCheckInSnapshot() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { store.consumeWidgetWaterActions(); store.publishDailyCheckInSnapshot() } }
             .onChange(of: showLaunchScreen) { _, showing in
                 if !showing && !Self.isUITesting && store.state.setup?.completed != true {
                     showSetup = true

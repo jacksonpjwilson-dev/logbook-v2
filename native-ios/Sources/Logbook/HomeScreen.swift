@@ -379,7 +379,7 @@ struct SharedHomeWidgetView: View {
     }
     @ViewBuilder
     var body: some View {
-        if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
+        if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.variant != "Workout Calendar" && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
             Button { open(route(for: widget.kind)) } label: {
                 HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state).frame(width: width, height: height)
             }.buttonStyle(.plain).disabled(editing)
@@ -1896,7 +1896,7 @@ struct WidgetGalleryScreen: View {
     @State private var size: WidgetSize = .medium
     @State private var errorMessage: String?
     private var matches: [WidgetKind] {
-        WidgetKind.allCases.filter { (family == "All" || $0.family == family) && (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)) }
+        WidgetKind.allCases.filter { $0 != .calendarHeatmap && (family == "All" || $0.family == family) && (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)) }
     }
     var body: some View {
         NavigationStack {

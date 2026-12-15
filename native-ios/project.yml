@@ -23,6 +23,8 @@ targets:
         buildPhase: resources
       - Shared/LogbookModels.swift
       - Shared/SharedStateFile.swift
+      - Shared/DayTracking.swift
+      - Shared/DailyCheckInWidgetView.swift
       - Shared/WidgetPresentation.swift
       - Shared/WidgetWaterInbox.swift
       - Shared/WidgetIntents.swift
@@ -70,6 +72,8 @@ targets:
       - Sources/LogbookWidgets
       - Shared/LogbookModels.swift
       - Shared/SharedStateFile.swift
+      - Shared/DayTracking.swift
+      - Shared/DailyCheckInWidgetView.swift
       - Shared/WidgetPresentation.swift
       - Shared/WidgetWaterInbox.swift
       - Shared/WidgetIntents.swift

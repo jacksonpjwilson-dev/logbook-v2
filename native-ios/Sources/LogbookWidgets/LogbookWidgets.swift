@@ -104,9 +104,44 @@ struct LogbookTrainingWidget: Widget {
     }
 }
 
+private struct DailyCheckInEntry: TimelineEntry {
+    let date: Date
+    let snapshot: DailyCheckInSnapshot
+}
+
+private struct DailyCheckInProvider: TimelineProvider {
+    private func load() -> DailyCheckInSnapshot {
+        // No full state, food logs, IDs or historical record collections are read.
+        (try? DailyCheckInSnapshot.load(directory: SharedStateFile.containerURL())) ?? DailyCheckInSnapshot(timeZoneIdentifier: TimeZone.current.identifier, days: [])
+    }
+    func placeholder(in context: Context) -> DailyCheckInEntry { DailyCheckInEntry(date: .now, snapshot: DailyCheckInSnapshot(timeZoneIdentifier: TimeZone.current.identifier, days: [])) }
+    func getSnapshot(in context: Context, completion: @escaping (DailyCheckInEntry) -> Void) { completion(DailyCheckInEntry(date: .now, snapshot: load())) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<DailyCheckInEntry>) -> Void) {
+        let now = Date.now, snapshot = load()
+        var entries = [DailyCheckInEntry(date: now, snapshot: snapshot)]
+        if let midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) { entries.append(DailyCheckInEntry(date: midnight, snapshot: snapshot)) }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
+    }
+}
+
+struct LogbookDailyCheckInWidget: Widget {
+    let kind = "LogbookDailyCheckInWidget"
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: DailyCheckInProvider()) { entry in
+            DailyCheckInWidgetView(snapshot: entry.snapshot, date: entry.date)
+                .containerBackground(.clear, for: .widget)
+                .widgetURL(URL(string: "logbook://checkins"))
+        }
+        .configurationDisplayName("Daily Check-In")
+        .description("Today's sleep, weight and supplement routine, plus your next workout.")
+        .supportedFamilies([.accessoryRectangular])
+    }
+}
+
 @main
 struct LogbookWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        LogbookDailyCheckInWidget()
         LogbookNutritionWidget()
         LogbookTrainingWidget()
         WorkoutLiveActivityWidget()

@@ -7,7 +7,9 @@ struct LaunchSplashView: View {
     var body: some View {
         LaunchVideoSurface(onComplete: onComplete)
             .ignoresSafeArea()
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Logbook is opening")
+            .accessibilityIdentifier("logbook-launch-animation")
             .task {
                 // A missing, stalled or interrupted asset must never lock launch.
                 try? await Task.sleep(for: .seconds(9))
@@ -35,6 +37,10 @@ private struct LaunchVideoSurface: UIViewRepresentable {
             DispatchQueue.main.async(execute: onComplete)
             return view
         }
+        // Ambient is nonexclusive and mixes automatically; never activate an
+        // exclusive playback session for this visual-only splash.
+        do { try LaunchAudioPolicy.configure() }
+        catch { DispatchQueue.main.async(execute: onComplete); return view }
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
         player.isMuted = true
@@ -83,3 +89,46 @@ private struct LaunchVideoSurface: UIViewRepresentable {
         deinit { stopObserving() }
     }
 }
+
+/// Ambient implicitly mixes with other apps and does not duck spoken audio.
+@MainActor
+enum LaunchAudioPolicy {
+    static func configure() throws {
+        #if DEBUG
+        ExternalAudioObservation.shared.beginIfRequested()
+        #endif
+        try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
+    }
+}
+
+#if DEBUG
+/// Opt-in observations only; never starts, pauses or modifies external playback.
+@MainActor
+final class ExternalAudioObservation: ObservableObject {
+    static let shared = ExternalAudioObservation()
+    @Published var beganPlaying: Bool?
+    @Published var total = 0
+    @Published var playing = 0
+    private var task: Task<Void, Never>?
+    func beginIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-testing"), ProcessInfo.processInfo.arguments.contains("--qa-external-audio"), beganPlaying == nil else { return }
+        beganPlaying = AVAudioSession.sharedInstance().isOtherAudioPlaying
+        task = Task {
+            for _ in 0..<240 {
+                total += 1
+                if AVAudioSession.sharedInstance().isOtherAudioPlaying { playing += 1 }
+                try? await Task.sleep(for: .milliseconds(250))
+                if Task.isCancelled { return }
+            }
+        }
+    }
+}
+struct ExternalAudioObservationView: View {
+    @ObservedObject private var observation = ExternalAudioObservation.shared
+    var body: some View {
+        Text("Audio verification")
+            .font(.caption2).accessibilityIdentifier("external-audio-observation")
+            .accessibilityValue("\(observation.beganPlaying == true ? "playing" : "absent")|\(observation.playing)|\(observation.total)")
+    }
+}
+#endif

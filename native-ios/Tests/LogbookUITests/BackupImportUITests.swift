@@ -95,7 +95,7 @@ final class BackupImportUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8), "History category \(key) must open without a navigation trap")
             let image = XCTAttachment(screenshot: app.screenshot()); image.name = "Navigation-" + key; image.lifetime = .keepAlways; add(image)
             app.navigationBars[title].buttons.firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 10), app.debugDescription)
         }
         app.navigationBars["History"].buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 5))
@@ -110,17 +110,20 @@ final class BackupImportUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        if element.exists && element.isHittable { return }
-        let surface = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : (app.tables.firstMatch.exists ? app.tables.firstMatch : app)
-        // Small drags keep compact-device rows from jumping past the viewport.
-        for upward in [false, true] {
-            for _ in 0..<(upward ? 40 : 30) {
-                if element.exists && element.isHittable { return }
-                let from = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.65 : 0.4))
-                let to = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: upward ? 0.4 : 0.65))
+        for attempt in 0..<24 {
+            let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
+            if element.exists && element.isHittable && element.frame.minY >= top && element.frame.maxY <= app.frame.maxY - 12 { return }
+            // Navigation retains underlying Lists. Target the last (foreground)
+            // list and reacquire it after every gesture, as the full UI suite does.
+            let lists = app.collectionViews
+            let list = lists.element(boundBy: max(0, lists.count - 1))
+            if lists.count > 0 && list.exists {
+                let towardTop = element.exists ? element.frame.midY < list.frame.midY : attempt < 12
+                let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.35 : 0.70))
+                let to = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.70 : 0.35))
                 from.press(forDuration: 0.05, thenDragTo: to)
-            }
+            } else { if attempt < 12 { app.swipeDown() } else { app.swipeUp() } }
         }
-        XCTFail("Required control was not reachable: \(element)")
+        XCTFail("Required control was not reachable: \(element)\n\(app.debugDescription)")
     }
 }

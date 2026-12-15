@@ -1528,7 +1528,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["Progress & History page"].tap()
 
         let metricPicker = app.segmentedControls["progress-metric-picker"]
-        XCTAssertTrue(metricPicker.waitForExistence(timeout: 5), "Progress Home exposes its five approved metrics")
+        XCTAssertTrue(metricPicker.waitForExistence(timeout: 5), "Progress Home exposes its five approved metrics: \(app.debugDescription)")
         for metric in ["Weight", "Strength", "Sleep", "Calories", "Protein"] {
             let button = metricPicker.buttons[metric]
             XCTAssertTrue(button.exists, "Missing \(metric) metric")
@@ -1545,25 +1545,24 @@ final class DailyHomeUITests: XCTestCase {
             }
         }
 
-        let activityMonthLabel = app.staticTexts["activity-month-label"]
-        XCTAssertTrue(activityMonthLabel.waitForExistence(timeout: 5), "The activity heatmap shows its displayed calendar month")
-        let startingActivityMonth = activityMonthLabel.label
-        app.buttons["activity-month-previous"].tap()
-        XCTAssertNotEqual(activityMonthLabel.label, startingActivityMonth, "Previous month changes the heatmap calendar")
-        app.buttons["activity-month-next"].tap()
-        XCTAssertEqual(activityMonthLabel.label, startingActivityMonth, "Next month returns the heatmap to the current month")
-        let expectedDaysInMonth = Calendar.current.range(of: .day, in: .month, for: .now)?.count ?? 0
-        let displayedMonthDays = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity-day-"))
-        XCTAssertEqual(displayedMonthDays.count, expectedDaysInMonth, "The complete current month remains visible in the fixed heatmap cell")
-
-        let activityDay = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "activity-day-")).firstMatch
-        XCTAssertTrue(activityDay.waitForExistence(timeout: 5), "The numbered activity heatmap should be tappable")
-        let dateKey = String(activityDay.identifier.dropFirst("activity-day-".count))
-        activityDay.tap()
-        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5), "Selecting a heatmap day navigates to History")
-        let selectedHistoryDate = app.descendants(matching: .any)["history-selected-day-date"]
-        XCTAssertTrue(selectedHistoryDate.waitForExistence(timeout: 5), "Heatmap selection opens and scrolls to that day in History")
-        XCTAssertEqual(selectedHistoryDate.label, dateKey)
+        XCTAssertFalse(app.staticTexts["activity-month-label"].exists, "The redundant Monthly Activity heatmap is retired")
+        app.buttons["Training page"].tap()
+        let month = app.staticTexts["training-calendar-month-label"]
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        let startingMonth = month.label
+        app.buttons["training-calendar-previous"].tap()
+        XCTAssertNotEqual(month.label, startingMonth)
+        app.buttons["training-calendar-next"].tap()
+        XCTAssertEqual(month.label, startingMonth)
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-calendar-day-"))
+        XCTAssertEqual(days.count, Calendar.current.range(of: .day, in: .month, for: .now)?.count ?? 0)
+        let day = days.firstMatch
+        let dateKey = String(day.identifier.dropFirst("training-calendar-day-".count))
+        day.tap()
+        XCTAssertTrue(app.navigationBars["Workout Calendar"].waitForExistence(timeout: 5))
+        let selected = app.staticTexts["workout-calendar-selected-date"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(selected.value as? String, dateKey, "Primary calendar preserves exact-date history routing")
         attachScreenshot(of: app, named: "Progress-Home-Candidate")
     }
 

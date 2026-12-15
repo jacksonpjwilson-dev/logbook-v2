@@ -1238,28 +1238,11 @@ struct WorkoutCalendarScreen: View {
     }
 
     private func calendarCell(_ date: Date) -> some View {
-        let daySessions = sessions.filter { $0.localDate == LocalDay.string(date) }.sorted { $0.startedAt < $1.startedAt }
-        let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
-        let isToday = calendar.isDateInToday(date)
-        let isCurrentWeek = calendar.isDate(date, equalTo: .now, toGranularity: .weekOfYear)
+        let status = DayTracking(state: store.state, date: date)
         return Button { selectedDate = date } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(date.formatted(.dateTime.day())).font(.caption.weight(isToday || isSelected ? .bold : .regular))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let first = daySessions.first {
-                    Text(String(first.templateName.prefix(5))).font(.system(size: 8, weight: .medium)).lineLimit(1)
-                    if daySessions.count > 1 { Text("+\(daySessions.count - 1)").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary) }
-                } else {
-                    Spacer(minLength: 0).frame(height: 12)
-                }
-            }
-            .padding(5)
-            .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .topLeading)
-            .background(isSelected ? store.state.home.theme.palette.accentColor.opacity(0.22) : (isCurrentWeek ? store.state.home.theme.palette.accentColor.opacity(0.06) : Color.clear), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(isToday ? store.state.home.theme.palette.accentColor : Color.clear, lineWidth: 1.4))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(daySessions.count) workouts")
+            TrackingCalendarCell(date: date, status: status, palette: store.state.home.theme.palette, height: 58, selected: calendar.isDate(date, inSameDayAs: selectedDate))
+        }.buttonStyle(.plain)
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(status.accessibilityDescription)")
         .accessibilityIdentifier("workout-calendar-\(LocalDay.string(date))")
     }
 

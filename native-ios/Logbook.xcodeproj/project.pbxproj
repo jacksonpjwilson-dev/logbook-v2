@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		03A53D4E466B32FD2E649287 /* LogbookStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EF3EBF6E51EFF7C6382A6E /* LogbookStoreTests.swift */; };
 		049EF6B80F772C3CD6861582 /* LogbookModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B072F009194A00FC8AB83AB6 /* LogbookModels.swift */; };
+		09D795F43B32DD872D305506 /* PhaseFourTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8303B11D4E41B94A0B03C3F3 /* PhaseFourTests.swift */; };
+		0BA330938855F03A133FD527 /* PhaseFourReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A469D5E1DF4C598956E6E539 /* PhaseFourReviewScreen.swift */; };
 		0CFFE5AB0F62A386C2BE2456 /* FoodCatalogServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F590FA8D26610B8D70BCDB95 /* FoodCatalogServiceTests.swift */; };
 		0D877BE206A5893F3C9E2210 /* BackupImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F395E031B74D925CBBF317 /* BackupImportTests.swift */; };
 		105CA0CDA349572C788AFE05 /* DailyHomeMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155933B10FD61C987C55AB53 /* DailyHomeMetrics.swift */; };
@@ -38,6 +40,7 @@
 		5B85E9D4CDC93FBE6C426AFC /* ReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39E1D175BFDFB76BB290D92 /* ReminderService.swift */; };
 		5D07A1BBC4D23A1BE3E9EDAB /* LogbookAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B05DC9992F5170ABFD27D072 /* LogbookAssets.xcassets */; };
 		61BC427CDE850C2BA66BEAE9 /* WidgetReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C93561E6879FFC26678984 /* WidgetReviewScreen.swift */; };
+		6785F322B74CD9288E7E6276 /* DailyCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */; };
 		7B01FC3710F8E2DBB5789DAE /* SharedStateFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */; };
 		7D3B7FF64ACCE6219A79A964 /* MidnightGlassWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AFAD4AB5F31831DD6477424 /* MidnightGlassWallpaper.swift */; };
 		81278095F25724614F2DD712 /* DefaultDailyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AE9D9573EAF689E28985129 /* DefaultDailyWidgets.swift */; };
@@ -48,9 +51,12 @@
 		8D7B3063F9379E6062C908EA /* DeviceWidgetPreviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA7ABE697B2EAE6550C9C8E /* DeviceWidgetPreviewScreen.swift */; };
 		9063C04458A798D5F0FA6F25 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 856100ACA15B96602A7781D0 /* WatchSnapshot.swift */; };
 		93F469684ADEF142DC143917 /* WidgetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF10F2926E3DF1D03EF0456B /* WidgetPresentation.swift */; };
+		946AD2217A343691B65635DB /* PhaseFourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A240F521B3C3E565FAC4B35A /* PhaseFourUITests.swift */; };
 		94CCB3DF441DF0CECEB0370B /* DatePersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30ABEA84B32618DF4114B18 /* DatePersistenceTests.swift */; };
 		999D72BAE3708313556BD5EC /* FoodBarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C3BED48082FE7357811EC9 /* FoodBarcodeScanner.swift */; };
+		9B18211AF32E22DA844A1E96 /* TrackingCalendarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C9F73D616A99C1B9F40953 /* TrackingCalendarViews.swift */; };
 		9B874B7DD8F6F51B2B726701 /* CoreScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C05CE8E1E6D633923697B61 /* CoreScreens.swift */; };
+		9FF33E049B7D5EB5FCED8203 /* DayTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B7682C66C65A873E12D5FB /* DayTracking.swift */; };
 		A0005FA5EDE4368F3AE44D19 /* LogbookLaunch.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = B97D04A9ADE625BB0B336FD8 /* LogbookLaunch.mp4 */; };
 		A4916B143D435336940EC253 /* LogbookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 353638D52BCBF0B6A2449B92 /* LogbookApp.swift */; };
 		A4EC8E95B985BB2F7A46F723 /* LogbookModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B072F009194A00FC8AB83AB6 /* LogbookModels.swift */; };
@@ -58,6 +64,7 @@
 		A917562132852690E2D1EDBF /* WorkoutActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA531ACABA69409EDCA59A7 /* WorkoutActivityController.swift */; };
 		AA4DD10385FC9F20409671CC /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 856100ACA15B96602A7781D0 /* WatchSnapshot.swift */; };
 		ABAA50C44AD4DA88FFE9929E /* DefaultTrainingWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3F5831FA983C2F7E4E44D1 /* DefaultTrainingWidgets.swift */; };
+		B12848420E64DF3441A1A85C /* DailyCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */; };
 		B4434459222B7AF959B71F5F /* DailyHomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5B18A0BAC80439C734A3ED /* DailyHomeUITests.swift */; };
 		BB671AE3CAC4E608EEF14302 /* exercise-catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 5D11DD51C8B369C6A7EE50C2 /* exercise-catalog.json */; };
 		BC0EAFB9F70CA960CA3D9F35 /* LogbookWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A81C807F561E7930166461 /* LogbookWidgetViews.swift */; };
@@ -70,6 +77,7 @@
 		D153F92ADACE0BE8ADF990B2 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA9FF8E8CCB64A2B6788EFB /* WorkoutActivityAttributes.swift */; };
 		D66FA480877FE57A4FDE9335 /* BackupImportScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DFF3771C1AF80BFD7B8CB2 /* BackupImportScreen.swift */; };
 		DA8C91E03259D6E0D0E700E5 /* LogbookModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B072F009194A00FC8AB83AB6 /* LogbookModels.swift */; };
+		E17EA4C9A9195C7FD428D0C9 /* DayTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B7682C66C65A873E12D5FB /* DayTracking.swift */; };
 		F21A72E39A65111B431D7B7E /* TrainingPhaseTwoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF202AC514F10AD63B66C593 /* TrainingPhaseTwoTests.swift */; };
 		F30C207E6329A495AD612EE1 /* SetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC922890A88B93D9D3664D5 /* SetupScreen.swift */; };
 		F956850456945FB4FF1FC246 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA9FF8E8CCB64A2B6788EFB /* WorkoutActivityAttributes.swift */; };
@@ -137,10 +145,13 @@
 		6E049F4BAFA0ED6D4BC5D950 /* LogbookUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LogbookUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E67739DBF289F05EADEB404 /* UsabilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsabilityUITests.swift; sourceTree = "<group>"; };
 		6FA7ABE697B2EAE6550C9C8E /* DeviceWidgetPreviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceWidgetPreviewScreen.swift; sourceTree = "<group>"; };
+		74B7682C66C65A873E12D5FB /* DayTracking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTracking.swift; sourceTree = "<group>"; };
 		7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStateFile.swift; sourceTree = "<group>"; };
 		7C4DF0EA3AC923382BDAAA1A /* LogbookDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookDesignSystem.swift; sourceTree = "<group>"; };
+		7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyCheckInWidgetView.swift; sourceTree = "<group>"; };
 		7F095921D382561E8DB167E8 /* AnatomyReviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnatomyReviewScreen.swift; sourceTree = "<group>"; };
 		7FA531ACABA69409EDCA59A7 /* WorkoutActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityController.swift; sourceTree = "<group>"; };
+		8303B11D4E41B94A0B03C3F3 /* PhaseFourTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseFourTests.swift; sourceTree = "<group>"; };
 		84FF955D7A0242DDC073D77D /* Logbook.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Logbook.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		856100ACA15B96602A7781D0 /* WatchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshot.swift; sourceTree = "<group>"; };
 		8AFAD4AB5F31831DD6477424 /* MidnightGlassWallpaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MidnightGlassWallpaper.swift; sourceTree = "<group>"; };
@@ -149,6 +160,8 @@
 		9CDC5F57F188ECA719B4A17C /* PhaseThreeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseThreeUITests.swift; sourceTree = "<group>"; };
 		9E7039DE36B56B803F40E04C /* PhaseTwoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseTwoUITests.swift; sourceTree = "<group>"; };
 		9F5944EAC2617578D1BFADC7 /* WorkoutMuscleMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutMuscleMap.swift; sourceTree = "<group>"; };
+		A240F521B3C3E565FAC4B35A /* PhaseFourUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseFourUITests.swift; sourceTree = "<group>"; };
+		A469D5E1DF4C598956E6E539 /* PhaseFourReviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseFourReviewScreen.swift; sourceTree = "<group>"; };
 		A6EF3EBF6E51EFF7C6382A6E /* LogbookStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookStoreTests.swift; sourceTree = "<group>"; };
 		AF202AC514F10AD63B66C593 /* TrainingPhaseTwoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingPhaseTwoTests.swift; sourceTree = "<group>"; };
 		B05DC9992F5170ABFD27D072 /* LogbookAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LogbookAssets.xcassets; sourceTree = "<group>"; };
@@ -157,6 +170,7 @@
 		B97D04A9ADE625BB0B336FD8 /* LogbookLaunch.mp4 */ = {isa = PBXFileReference; path = LogbookLaunch.mp4; sourceTree = "<group>"; };
 		BC5B18A0BAC80439C734A3ED /* DailyHomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyHomeUITests.swift; sourceTree = "<group>"; };
 		BD344BA6568B5C8E90D244F0 /* CheckInHistorySettingsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInHistorySettingsScreens.swift; sourceTree = "<group>"; };
+		D6C9F73D616A99C1B9F40953 /* TrackingCalendarViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingCalendarViews.swift; sourceTree = "<group>"; };
 		D6EEEA6CA75D0CF48DE3DBE3 /* DailyReminderPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyReminderPlannerTests.swift; sourceTree = "<group>"; };
 		D768DBB0C87D0B21E1A30A88 /* LogbookWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookWatchApp.swift; sourceTree = "<group>"; };
 		DD26BC7A308E917A82A7A8BD /* RefinementUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefinementUITests.swift; sourceTree = "<group>"; };
@@ -200,8 +214,10 @@
 				E53AF4C63550141DCFC86C18 /* LogbookStore.swift */,
 				DFBAE10381A59A0D44902F3C /* MealManagementScreen.swift */,
 				8AFAD4AB5F31831DD6477424 /* MidnightGlassWallpaper.swift */,
+				A469D5E1DF4C598956E6E539 /* PhaseFourReviewScreen.swift */,
 				B39E1D175BFDFB76BB290D92 /* ReminderService.swift */,
 				9AC922890A88B93D9D3664D5 /* SetupScreen.swift */,
+				D6C9F73D616A99C1B9F40953 /* TrackingCalendarViews.swift */,
 				F2B70F6228C3CA91357AA565 /* WatchBridge.swift */,
 				45C93561E6879FFC26678984 /* WidgetReviewScreen.swift */,
 				7FA531ACABA69409EDCA59A7 /* WorkoutActivityController.swift */,
@@ -253,6 +269,8 @@
 		CBEFA84B7EF53663171F6E17 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */,
+				74B7682C66C65A873E12D5FB /* DayTracking.swift */,
 				B072F009194A00FC8AB83AB6 /* LogbookModels.swift */,
 				40A81C807F561E7930166461 /* LogbookWidgetViews.swift */,
 				7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */,
@@ -282,6 +300,7 @@
 			children = (
 				EC4AE7F58D68B2041FCD5CE7 /* BackupImportUITests.swift */,
 				BC5B18A0BAC80439C734A3ED /* DailyHomeUITests.swift */,
+				A240F521B3C3E565FAC4B35A /* PhaseFourUITests.swift */,
 				9CDC5F57F188ECA719B4A17C /* PhaseThreeUITests.swift */,
 				9E7039DE36B56B803F40E04C /* PhaseTwoUITests.swift */,
 				DD26BC7A308E917A82A7A8BD /* RefinementUITests.swift */,
@@ -308,6 +327,7 @@
 				A6EF3EBF6E51EFF7C6382A6E /* LogbookStoreTests.swift */,
 				31312B1846CD464B17355B9B /* PaletteContrastTests.swift */,
 				E646748C0468B693804E89B9 /* PersonalizationAndCycleTests.swift */,
+				8303B11D4E41B94A0B03C3F3 /* PhaseFourTests.swift */,
 				E62C1FDE4B60758D70687470 /* SetupProgressTests.swift */,
 				AF202AC514F10AD63B66C593 /* TrainingPhaseTwoTests.swift */,
 				3B635D6F2DDAD88C05B52888 /* UsabilityTests.swift */,
@@ -502,7 +522,9 @@
 				D66FA480877FE57A4FDE9335 /* BackupImportScreen.swift in Sources */,
 				480672D540A045E5A85A64EA /* CheckInHistorySettingsScreens.swift in Sources */,
 				9B874B7DD8F6F51B2B726701 /* CoreScreens.swift in Sources */,
+				B12848420E64DF3441A1A85C /* DailyCheckInWidgetView.swift in Sources */,
 				105CA0CDA349572C788AFE05 /* DailyHomeMetrics.swift in Sources */,
+				E17EA4C9A9195C7FD428D0C9 /* DayTracking.swift in Sources */,
 				81278095F25724614F2DD712 /* DefaultDailyWidgets.swift in Sources */,
 				ABAA50C44AD4DA88FFE9929E /* DefaultTrainingWidgets.swift in Sources */,
 				8D7B3063F9379E6062C908EA /* DeviceWidgetPreviewScreen.swift in Sources */,
@@ -518,9 +540,11 @@
 				3E894E277303229E2544F599 /* LogbookWidgetViews.swift in Sources */,
 				81457248FEC8157CA83B88AB /* MealManagementScreen.swift in Sources */,
 				7D3B7FF64ACCE6219A79A964 /* MidnightGlassWallpaper.swift in Sources */,
+				0BA330938855F03A133FD527 /* PhaseFourReviewScreen.swift in Sources */,
 				5B85E9D4CDC93FBE6C426AFC /* ReminderService.swift in Sources */,
 				F30C207E6329A495AD612EE1 /* SetupScreen.swift in Sources */,
 				CC7E98ADB5CC37857127A5A7 /* SharedStateFile.swift in Sources */,
+				9B18211AF32E22DA844A1E96 /* TrackingCalendarViews.swift in Sources */,
 				38FE7A3DF61D60752A88CB41 /* WatchBridge.swift in Sources */,
 				9063C04458A798D5F0FA6F25 /* WatchSnapshot.swift in Sources */,
 				190A6FDE6F4F02ED8E9B4BE1 /* WidgetIntents.swift in Sources */,
@@ -544,6 +568,7 @@
 				03A53D4E466B32FD2E649287 /* LogbookStoreTests.swift in Sources */,
 				2BFBC1385EECD4F7DC39BD4A /* PaletteContrastTests.swift in Sources */,
 				4700B4EDB863821DDE851249 /* PersonalizationAndCycleTests.swift in Sources */,
+				09D795F43B32DD872D305506 /* PhaseFourTests.swift in Sources */,
 				26B31FCB3DCC7DE97A455A9D /* SetupProgressTests.swift in Sources */,
 				F21A72E39A65111B431D7B7E /* TrainingPhaseTwoTests.swift in Sources */,
 				C8464A3D401367447BD4D73A /* UsabilityTests.swift in Sources */,
@@ -557,6 +582,7 @@
 			files = (
 				46694FA91DF7C18337318EAC /* BackupImportUITests.swift in Sources */,
 				B4434459222B7AF959B71F5F /* DailyHomeUITests.swift in Sources */,
+				946AD2217A343691B65635DB /* PhaseFourUITests.swift in Sources */,
 				BCE97465FF19FA6EC007E2E7 /* PhaseThreeUITests.swift in Sources */,
 				5181C19897AA97E3297DE2FC /* PhaseTwoUITests.swift in Sources */,
 				41B0EF3AC42EB83F088EEC51 /* RefinementUITests.swift in Sources */,
@@ -568,6 +594,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6785F322B74CD9288E7E6276 /* DailyCheckInWidgetView.swift in Sources */,
+				9FF33E049B7D5EB5FCED8203 /* DayTracking.swift in Sources */,
 				DA8C91E03259D6E0D0E700E5 /* LogbookModels.swift in Sources */,
 				BC0EAFB9F70CA960CA3D9F35 /* LogbookWidgetViews.swift in Sources */,
 				428F5644E93243A421D3BBEE /* LogbookWidgets.swift in Sources */,
