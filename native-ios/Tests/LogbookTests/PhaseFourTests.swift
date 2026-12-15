@@ -89,6 +89,32 @@ final class PhaseFourTests: XCTestCase {
         XCTAssertEqual(Set(json.keys), Set(["timeZoneIdentifier", "days"]))
         XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("foodID"))
     }
+    func testSeparateMetricsUseCurrentDayUnitsAndDistinctRoutes() throws {
+        var state = LogbookState.empty; let key = DayTracking.key(today, calendar: calendar)
+        state.home.preferredWeightUnit = "lb"
+        state.checkins.weights = [WeightLog(date: key, kilograms: 82)]
+        state.checkins.sleep = [SleepLog(wakeDate: key, bedtime: today.addingTimeInterval(-495*60), wakeTime: today)]
+        let snapshot = DailyCheckInSnapshot.make(state: state, now: today, calendar: calendar)
+        XCTAssertEqual(LockScreenCheckInMetric.sleep.presentation(snapshot: snapshot, date: today, calendar: calendar).value, "8h15m")
+        let weight = LockScreenCheckInMetric.weight.presentation(snapshot: snapshot, date: today, calendar: calendar)
+        XCTAssertEqual(weight.value, "180.8"); XCTAssertEqual(weight.detail, "lb")
+        XCTAssertTrue(weight.complete)
+        XCTAssertFalse(LockScreenCheckInMetric.weight.presentation(snapshot: snapshot, date: today.addingTimeInterval(86400), calendar: calendar).complete)
+        XCTAssertEqual(Set(LockScreenCheckInMetric.allCases.map(\.widgetKind)).count, 4)
+        for metric in LockScreenCheckInMetric.allCases {
+            XCTAssertEqual(metric.deepLink.host, metric == .workout ? "training" : "checkins")
+            if metric != .workout { XCTAssertNotNil(CheckInSection(rawValue: metric.deepLink.lastPathComponent)) }
+        }
+    }
+
+    @MainActor
+    func testMinimalWidgetSnapshotKeepsAfterFirstUnlockProtection() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try DailyCheckInSnapshot.save(.make(state: .empty), directory: directory)
+        let attributes = try FileManager.default.attributesOfItem(atPath: directory.appendingPathComponent(DailyCheckInSnapshot.fileName).path)
+        XCTAssertEqual(attributes[.protectionKey] as? String, FileProtectionType.completeUntilFirstUserAuthentication.rawValue)
+    }
+
     @MainActor
     func testWidgetNextWorkoutFollowsManualSelectionAndCompletion() throws {
         let repo = LogbookRepository(url: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("state.json"))

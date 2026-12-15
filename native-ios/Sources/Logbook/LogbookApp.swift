@@ -142,7 +142,9 @@ struct LogbookApp: App {
                     case "training": homeRouteBinding.wrappedValue = [.training]
                     case "food": homeRouteBinding.wrappedValue = [.food]
                     case "history": homeRouteBinding.wrappedValue = [.history]
-                    case "checkins": homeRouteBinding.wrappedValue = [.checkins]
+                    case "checkins":
+                        if let section = CheckInSection(rawValue: String(url.path.dropFirst())) { store.focusCheckIn(section) }
+                        homeRouteBinding.wrappedValue = [.checkins]
                     case "settings": homeRouteBinding.wrappedValue = [.settings]
                     default: break
                     }

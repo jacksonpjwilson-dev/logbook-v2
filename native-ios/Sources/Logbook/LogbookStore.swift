@@ -1160,7 +1160,7 @@ final class LogbookStore: ObservableObject {
         guard publishesIntegrations else { return }
         do {
             try DailyCheckInSnapshot.save(.make(state: state), directory: repository.url.deletingLastPathComponent())
-            WidgetCenter.shared.reloadTimelines(ofKind: "LogbookDailyCheckInWidget")
+            for kind in ["LogbookDailyCheckInWidget"] + LockScreenCheckInMetric.allCases.map(\.widgetKind) { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
         } catch {
             // The authoritative records were already saved; never roll them back
             // or expose health details in a log because a derived snapshot failed.

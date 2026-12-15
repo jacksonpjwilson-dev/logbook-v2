@@ -69,9 +69,40 @@ struct DailyCheckInSnapshot: Codable {
     }
     static func save(_ snapshot: Self, directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try JSONEncoder.logbook.encode(snapshot).write(to: directory.appendingPathComponent(fileName), options: [.atomic, .completeFileProtectionUnlessOpen])
+        try JSONEncoder.logbook.encode(snapshot).write(to: directory.appendingPathComponent(fileName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
     static func load(directory: URL) throws -> Self {
         try JSONDecoder.logbook.decode(Self.self, from: Data(contentsOf: directory.appendingPathComponent(fileName)))
     }
+}
+
+enum LockScreenCheckInMetric: String, CaseIterable, Identifiable {
+    case sleep, weight, supplements, workout
+    var id: String { rawValue }
+    var title: String {
+        switch self { case .sleep: "Sleep"; case .weight: "Weight"; case .supplements: "Supplements"; case .workout: "Next Workout — Small" }
+    }
+    var symbol: String {
+        switch self { case .sleep: "moon"; case .weight: "scalemass"; case .supplements: "pills"; case .workout: "dumbbell" }
+    }
+    var widgetKind: String { "LogbookCheckIn-" + rawValue }
+    var deepLink: URL { URL(string: self == .workout ? "logbook://training" : "logbook://checkins/" + rawValue)! }
+    func presentation(snapshot: DailyCheckInSnapshot, date: Date, calendar: Calendar = .current) -> LockScreenMetricPresentation {
+        let day = snapshot.day(at: date, calendar: calendar)
+        switch self {
+        case .sleep:
+            return .init(value: day.sleepMinutes.map { "\($0 / 60)h\($0 % 60)m" } ?? "—", detail: day.sleepMinutes == nil ? "Sleep" : "Logged", complete: day.sleepMinutes != nil)
+        case .weight:
+            return .init(value: day.weight.map { String(format: "%.1f", $0) } ?? "—", detail: day.unit, complete: day.weight != nil)
+        case .supplements:
+            return .init(value: day.available && day.due > 0 ? "\(day.taken)/\(day.due)" : "—", detail: !day.available ? "Supplements" : day.due == 0 ? "None due" : "Taken", complete: day.due > 0 && day.taken == day.due)
+        case .workout:
+            return .init(value: snapshot.nextWorkout ?? "No plan", detail: "Next", complete: false)
+        }
+    }
+}
+struct LockScreenMetricPresentation {
+    let value: String
+    let detail: String
+    let complete: Bool
 }

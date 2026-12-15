@@ -12,7 +12,11 @@ struct PhaseFourReviewScreen: View {
         let offset = (c.component(.weekday, from: start) - c.firstWeekday + 7) % 7
         return Array(repeating: nil, count: offset) + c.range(of: .day, in: .month, for: start)!.map { c.date(byAdding: .day, value: $0-1, to: start) }
     }
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if ProcessInfo.processInfo.arguments.contains("--qa-individual-checkins") { IndividualCheckInReviewScreen() }
+        else { calendarReview }
+    }
+    private var calendarReview: some View {
         VStack(spacing: 12) {
             Text("\(index+1) / \(LogbookTheme.allCases.count): \(theme.rawValue)").accessibilityIdentifier("phase4-theme-index")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 7), spacing: 3) {
@@ -34,6 +38,35 @@ struct PhaseFourReviewScreen: View {
             Spacer(minLength: 0)
         }.padding(16).foregroundStyle(theme.palette.textColor)
             .background(ThemeBackdrop(theme: theme))
+    }
+}
+struct IndividualCheckInReviewScreen: View {
+    @EnvironmentObject private var store: LogbookStore
+    @State private var privacy = false
+    private var snapshot: DailyCheckInSnapshot {
+        var state = store.state
+        if ProcessInfo.processInfo.arguments.contains("--qa-checkins-pounds") { state.home.preferredWeightUnit = "lb" }
+        if ProcessInfo.processInfo.arguments.contains("--qa-individual-yesterday") {
+            let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date.now)!
+            state.checkins.weights = [WeightLog(date: LocalDay.string(yesterday), kilograms: 82)]
+            state.checkins.sleep = [SleepLog(wakeDate: LocalDay.string(yesterday), bedtime: yesterday.addingTimeInterval(-8*3600), wakeTime: yesterday)]
+        }
+        return .make(state: state)
+    }
+    var body: some View {
+        VStack(spacing: 24) {
+            Text("Four small Lock Screen widgets").font(.headline)
+            HStack(spacing: 10) {
+                ForEach(LockScreenCheckInMetric.allCases) { metric in
+                    IndividualCheckInWidgetView(metric: metric, snapshot: snapshot, date: .now)
+                        .frame(width: 64, height: 64)
+                        .background(Color.primary.opacity(0.08), in: Circle())
+                        .redacted(reason: privacy ? .privacy : [])
+                }
+            }
+            Toggle("Privacy", isOn: $privacy).accessibilityIdentifier("individual-checkins-private")
+            Text("Read-only shared-view preview; each circle is a separate native widget.").font(.caption)
+        }.padding(20)
     }
 }
 #endif

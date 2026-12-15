@@ -139,9 +139,37 @@ struct LogbookDailyCheckInWidget: Widget {
     }
 }
 
+private func individualCheckInConfiguration(_ metric: LockScreenCheckInMetric) -> some WidgetConfiguration {
+    StaticConfiguration(kind: metric.widgetKind, provider: DailyCheckInProvider()) { entry in
+        IndividualCheckInWidgetView(metric: metric, snapshot: entry.snapshot, date: entry.date)
+            .containerBackground(.clear, for: .widget)
+            .widgetURL(metric.deepLink)
+    }
+    .configurationDisplayName(Text(metric.title))
+    .description(Text(metric == .workout ? "The next workout in your current training cycle." : "Today's recorded " + metric.rawValue + "."))
+    .supportedFamilies([.accessoryCircular])
+    .contentMarginsDisabled()
+}
+struct LogbookSleepCheckInWidget: Widget {
+    var body: some WidgetConfiguration { individualCheckInConfiguration(.sleep) }
+}
+struct LogbookWeightCheckInWidget: Widget {
+    var body: some WidgetConfiguration { individualCheckInConfiguration(.weight) }
+}
+struct LogbookSupplementCheckInWidget: Widget {
+    var body: some WidgetConfiguration { individualCheckInConfiguration(.supplements) }
+}
+struct LogbookNextWorkoutCheckInWidget: Widget {
+    var body: some WidgetConfiguration { individualCheckInConfiguration(.workout) }
+}
+
 @main
 struct LogbookWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        LogbookSleepCheckInWidget()
+        LogbookWeightCheckInWidget()
+        LogbookSupplementCheckInWidget()
+        LogbookNextWorkoutCheckInWidget()
         LogbookDailyCheckInWidget()
         LogbookNutritionWidget()
         LogbookTrainingWidget()

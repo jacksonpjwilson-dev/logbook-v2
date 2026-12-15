@@ -25,6 +25,7 @@ targets:
       - Shared/SharedStateFile.swift
       - Shared/DayTracking.swift
       - Shared/DailyCheckInWidgetView.swift
+      - Shared/IndividualCheckInWidgetView.swift
       - Shared/WidgetPresentation.swift
       - Shared/WidgetWaterInbox.swift
       - Shared/WidgetIntents.swift
@@ -74,6 +75,7 @@ targets:
       - Shared/SharedStateFile.swift
       - Shared/DayTracking.swift
       - Shared/DailyCheckInWidgetView.swift
+      - Shared/IndividualCheckInWidgetView.swift
       - Shared/WidgetPresentation.swift
       - Shared/WidgetWaterInbox.swift
       - Shared/WidgetIntents.swift
