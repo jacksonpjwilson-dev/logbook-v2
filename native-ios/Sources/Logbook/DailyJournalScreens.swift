@@ -179,6 +179,7 @@ struct SleepJournalScreen: View {
     @State private var editing = false
     @State private var addingNap = false
     private var records: [SleepLog] { Dictionary(grouping: store.state.checkins.sleep.filter { $0.deletedAt == nil && !$0.isNap && $0.durationMinutes > 0 && $0.wakeDate <= LocalDay.string(date) }, by: \.wakeDate).compactMap { $0.value.max { $0.wakeTime < $1.wakeTime } }.sorted { $0.wakeDate < $1.wakeDate } }
+    private var weekKeys: [String] { DayTracking.weekKeys(ending: date) }
     private var week: [SleepLog] { let start = LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: date) ?? date); return records.filter { $0.wakeDate >= start } }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
@@ -194,9 +195,13 @@ struct SleepJournalScreen: View {
             }
             JournalCard(title: "Seven nights", symbol: "chart.bar.fill", area: .recovery) {
                 Chart {
-                    ForEach(week) { log in BarMark(x: .value("Night", LocalDay.formatter.date(from: log.wakeDate) ?? date), y: .value("Hours", Double(log.durationMinutes) / 60)).foregroundStyle(LogbookArea.recovery.accent(store.state.home.theme.palette)) }
+                    ForEach(week) { log in BarMark(x: .value("Night", log.wakeDate), y: .value("Hours", Double(log.durationMinutes) / 60)).foregroundStyle(LogbookArea.recovery.accent(store.state.home.theme.palette)) }
                     RuleMark(y: .value("Goal", Double(store.state.checkins.sleepGoalMinutes) / 60)).lineStyle(StrokeStyle(dash: [4])).foregroundStyle(store.state.home.theme.palette.mutedColor)
-                }.chartXScale(domain: (Calendar.current.date(byAdding: .day, value: -6, to: date) ?? date)...date).chartXAxis { AxisMarks(values: .stride(by: .day)) { AxisValueLabel(format: .dateTime.weekday(.narrow)) } }.frame(height: 190)
+                }.chartXScale(domain: weekKeys)
+                    .chartXAxis { AxisMarks(values: weekKeys) { value in
+                        AxisValueLabel { if let key = value.as(String.self), let day = LocalDay.formatter.date(from: key) { Text(day.formatted(.dateTime.weekday(.narrow))).foregroundStyle(store.state.home.theme.palette.mutedColor) } }
+                    } }
+                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 190)
                 Text(week.isEmpty ? "No recorded nights yet" : "Average \(String(format: "%.1f", Double(week.reduce(0) { $0 + $1.durationMinutes }) / Double(week.count) / 60)) hours · \(week.count) recorded nights")
             }
             NavigationLink("Sleep history", destination: CheckInCategoryHistoryScreen(category: .sleep))
@@ -226,7 +231,9 @@ struct WeightJournalScreen: View {
             }
             JournalCard(title: "Weight trend", symbol: "chart.xyaxis.line", area: .weight) {
                 let recent = Array(records.suffix(30)); let values = recent.map { amount($0.kilograms) }; let low = values.min() ?? 0; let high = values.max() ?? 1; let pad = max(0.5, (high - low) * 0.2)
-                Chart(recent) { log in LineMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))); PointMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))) }.chartYScale(domain: (low - pad)...(high + pad)).frame(height: 220)
+                Chart(recent) { log in LineMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))); PointMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))) }.chartYScale(domain: (low - pad)...(high + pad))
+                    .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }
+                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 220)
                 if recent.isEmpty { Text("Record a weigh-in to start your trend.") }
             }
             NavigationLink("All weigh-ins", destination: CheckInCategoryHistoryScreen(category: .weight))
@@ -352,7 +359,17 @@ struct HydrationJournalScreen: View {
         ScrollView { VStack(spacing: 18) {
             JournalCard(title: "Today's water", symbol: "drop.fill", area: .hydration) {
                 let total = entries.reduce(0) { $0 + $1.milliliters }; let goal = store.state.nutrition.waterGoalMilliliters ?? 3000
-                Gauge(value: Double(min(total, goal)), in: 0...Double(max(1, goal))) { Text("Water") } currentValueLabel: { Text("\(total) mL").font(.title.bold()) } minimumValueLabel: { Text("0") } maximumValueLabel: { Text("\(goal) mL") }.gaugeStyle(.accessoryLinearCapacity)
+                ZStack {
+                    Circle().stroke(store.state.home.theme.palette.trackColor, lineWidth: 12)
+                    Circle().trim(from: 0, to: Double(max(0, min(total, goal))) / Double(max(1, goal)))
+                        .stroke(LogbookArea.hydration.accent(store.state.home.theme.palette), style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
+                    VStack(spacing: 8) {
+                        Image(systemName: "drop.fill").font(.title2).foregroundStyle(LogbookArea.hydration.accent(store.state.home.theme.palette))
+                        Text("\(total) mL").font(.title.bold()).minimumScaleFactor(0.7)
+                        Text("of \(goal) mL").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                    }.padding(18)
+                }.frame(width: 180, height: 180).frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .accessibilityElement(children: .ignore).accessibilityLabel("Water, \(total) of \(goal) milliliters").accessibilityIdentifier("hydration-progress-ring")
                 HStack { ForEach(presets, id: \.self) { amount in Button("+\(amount)") { store.addWater(amount) }.buttonStyle(.bordered).frame(minHeight: 44) } }
                 HStack { TextField("Custom mL", text: $quantity).keyboardType(.numberPad).textFieldStyle(.roundedBorder); Button("Add") { if let amount = Int(quantity), (1...5000).contains(amount) { store.addWater(amount); quantity = "" } }.disabled(Int(quantity).map { !(1...5000).contains($0) } ?? true) }
             }
@@ -387,7 +404,9 @@ struct HistoryScreen: View {
                 Chart(weights) { record in
                     LineMark(x: .value("Date", LocalDay.formatter.date(from: record.date) ?? .now), y: .value("Weight", displayed(record.kilograms)))
                     PointMark(x: .value("Date", LocalDay.formatter.date(from: record.date) ?? .now), y: .value("Weight", displayed(record.kilograms)))
-                }.chartYScale(domain: (low - pad)...(high + pad)).frame(height: 200)
+                }.chartYScale(domain: (low - pad)...(high + pad))
+                    .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }
+                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 200)
                 if let latest = weights.last { Text("Latest \(displayed(latest.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)").font(.headline) } else { Text("No weigh-ins in this range") }
                 NavigationLink("Weight history", destination: CheckInCategoryHistoryScreen(category: .weight)).accessibilityIdentifier("history-category-weight")
             }

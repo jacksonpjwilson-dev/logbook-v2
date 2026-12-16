@@ -2,6 +2,10 @@ import Foundation
 
 /// Derived from existing records; never persists a second set of tracking data.
 struct DayTracking {
+    static func weekKeys(ending date: Date, calendar: Calendar = .current) -> [String] {
+        let start = calendar.startOfDay(for: date)
+        return (0..<7).compactMap { offset in calendar.date(byAdding: .day, value: offset - 6, to: start).map { key($0, calendar: calendar) } }
+    }
     static let indicatorNames = ["Food", "Supplements", "Weight", "Sleep"]
     let workoutCount: Int
     let food: Bool

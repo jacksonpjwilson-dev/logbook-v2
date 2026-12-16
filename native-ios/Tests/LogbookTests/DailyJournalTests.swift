@@ -36,6 +36,14 @@ final class DailyJournalTests: XCTestCase {
         let fluid = FoodDefinition(id: "milk", name: "Milk", basisAmount: 100, basisUnit: "ml", calories: 60, protein: 3, carbohydrates: 5, fat: 3)
         XCTAssertEqual(try XCTUnwrap(fluid.multiplier(for: 125.5, unit: "ml")) * fluid.calories, 75.3, accuracy: 0.00001)
     }
+    func testSevenNightWindowIncludesFirstAndLastLocalDaysAcrossDST() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 11, hour: 13)))
+        XCTAssertEqual(DayTracking.weekKeys(ending: date, calendar: calendar), ["2026-03-05", "2026-03-06", "2026-03-07", "2026-03-08", "2026-03-09", "2026-03-10", "2026-03-11"])
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Pacific/Chatham"))
+        XCTAssertEqual(DayTracking.weekKeys(ending: date, calendar: calendar), ["2026-03-06", "2026-03-07", "2026-03-08", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12"])
+    }
     @MainActor
     func testFirstOpenPersistsDismissalAcrossRelaunchAndRespectsDisabledPreference() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("daily-\(UUID()).json")
