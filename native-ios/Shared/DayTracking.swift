@@ -46,6 +46,7 @@ struct DailyCheckInSnapshot: Codable {
         var unit: String
         var due: Int
         var taken: Int
+        var trainingIntention: TrainingIntention? = nil
     }
     var timeZoneIdentifier: String
     var nextWorkout: String?
@@ -57,7 +58,7 @@ struct DailyCheckInSnapshot: Codable {
             // Evaluate tomorrow's records at tomorrow, without carrying today's completion.
             let status = DayTracking(state: state, date: date, now: date, calendar: calendar)
             let unit = state.home.preferredWeightUnit
-            return Day(key: DayTracking.key(date, calendar: calendar), sleepMinutes: status.sleepMinutes, weight: status.weightKilograms.map { unit == "lb" ? $0 * 2.2046226218 : $0 }, unit: unit, due: status.dueCount, taken: status.takenCount)
+            return Day(key: DayTracking.key(date, calendar: calendar), sleepMinutes: status.sleepMinutes, weight: status.weightKilograms.map { unit == "lb" ? $0 * 2.2046226218 : $0 }, unit: unit, due: status.dueCount, taken: status.takenCount, trainingIntention: status.workoutCount > 0 ? nil : state.dailyJournal?.plans[DayTracking.key(date, calendar: calendar)]?.intention)
         }
         return Self(timeZoneIdentifier: calendar.timeZone.identifier, nextWorkout: state.training.scheduledTemplate?.name, days: days)
     }
@@ -97,7 +98,7 @@ enum LockScreenCheckInMetric: String, CaseIterable, Identifiable {
         case .supplements:
             return .init(value: day.available && day.due > 0 ? "\(day.taken)/\(day.due)" : "—", detail: !day.available ? "Supplements" : day.due == 0 ? "None due" : "Taken", complete: day.due > 0 && day.taken == day.due)
         case .workout:
-            return .init(value: snapshot.nextWorkout ?? "No plan", detail: "Next", complete: false)
+            return .init(value: snapshot.nextWorkout ?? "No plan", detail: day.trainingIntention == .rest ? "Rest · Next" : day.trainingIntention == .training ? "Planned" : "Next", complete: false)
         }
     }
 }

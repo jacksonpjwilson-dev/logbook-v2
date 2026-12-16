@@ -27,7 +27,7 @@ struct DailyCheckInWidgetView: View {
                 metric("Supplements", symbol: "pills", value: !day.available ? "—" : day.due == 0 ? "None due" : day.taken == day.due ? "Taken" : day.taken == 0 ? "Pending" : "\(day.taken)/\(day.due)", complete: day.due > 0 && day.taken == day.due)
             }
             Divider()
-            Label(snapshot.nextWorkout.map { "Next: \($0)" } ?? "No workout planned", systemImage: "dumbbell.fill")
+            Label(snapshot.nextWorkout.map { "\(day.trainingIntention == .rest ? "Rest · Next" : day.trainingIntention == .training ? "Planned" : "Next"): \($0)" } ?? "No workout planned", systemImage: "dumbbell.fill")
                 .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.65)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

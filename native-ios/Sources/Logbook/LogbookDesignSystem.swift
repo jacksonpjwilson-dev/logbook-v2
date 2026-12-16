@@ -3,7 +3,7 @@ import UIKit
 
 // Semantic accents supplement each theme's palette; primary text stays theme-controlled.
 enum LogbookArea {
-    case training, food, progress, recovery, hydration
+    case training, food, progress, recovery, hydration, weight, supplements
     func accent(_ palette: ThemePalette) -> Color {
         return Color(hex: palette.readable(accentHex(light: palette.light)))
     }
@@ -15,6 +15,8 @@ enum LogbookArea {
     }
     func accentHex(light: Bool) -> String {
         switch self {
+        case .weight: light ? "#167476" : "#8BE0DC"
+        case .supplements: light ? "#8A5F13" : "#E8C77F"
         case .training: light ? "#2869A7" : "#A6CEFF"
         case .food: light ? "#167860" : "#8DE6CA"
         case .progress: light ? "#926A23" : "#E8CA87"

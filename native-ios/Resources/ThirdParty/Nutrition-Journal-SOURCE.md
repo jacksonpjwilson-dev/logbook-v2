@@ -1,0 +1,3 @@
+# Nutrition journal photograph
+
+`nutrition-journal.imageset/nutrition-journal.jpg` was generated December 14, 2026 using the imagegen skill/built-in image generation tool for this project. Prompt: realistic editorial food photography, roasted chicken/quinoa/greens/avocado on a stone counter, natural light, restrained colors, no text/UI. JPEG encoding preserves the generated composition. This is decorative artwork, never a logged food, measured portion or nutritional claim. Original generated PNG remains outside the repository under the user's generated_images directory. Existing photography, theme wallpapers and licensed anatomical assets were not replaced.

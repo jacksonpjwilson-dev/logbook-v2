@@ -7,6 +7,7 @@ struct LogbookApp: App {
     @State private var selectedHomeRoutes: [LogbookRoute] = []
     @State private var showLaunchScreen = !Self.isUITesting || ProcessInfo.processInfo.arguments.contains("--qa-launch-video")
     @State private var showSetup = false
+    @State private var showDailyCheckIn = false
     @Environment(\.scenePhase) private var scenePhase
 
     private static var isUITesting: Bool {
@@ -47,6 +48,7 @@ struct LogbookApp: App {
            let theme = LogbookTheme(rawValue: String(themeArgument.dropFirst("--qa-theme=".count))) {
             store.setTheme(theme)
         }
+        if ProcessInfo.processInfo.arguments.contains("--qa-daily-first-open") { { var progress = SetupProgress.existing(store.state); progress.completed = true; store.saveSetupProgress(progress) }() }
         if ProcessInfo.processInfo.arguments.contains("--qa-empty-home") { return store }
         store.setNutritionTargets(calories: 2_000, protein: 150, carbohydrates: 220, fat: 65)
         if let meal = store.state.nutrition.meals.first {
@@ -85,13 +87,22 @@ struct LogbookApp: App {
         })
     }
 
+    private func presentDailyIfNeeded() {
+        guard !showLaunchScreen, !showSetup, !showDailyCheckIn, store.state.setup?.completed == true,
+              (!Self.isUITesting || ProcessInfo.processInfo.arguments.contains("--qa-daily-first-open")), store.shouldPresentDailyCheckIn() else { return }
+        store.beginDailyCheckIn()
+        guard store.persistenceError == nil else { return }
+        showDailyCheckIn = true
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
                 NavigationStack(path: $path) {
                     Group {
                         #if DEBUG
-                        if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
+                        if Self.isUITesting, let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-phase5-page=") }) { PhaseFiveReviewScreen(page: String(argument.dropFirst("--qa-phase5-page=".count))) }
+                        else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-anatomy-review") { AnatomyReviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-phase4-review") { PhaseFourReviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-device-widgets") { DeviceWidgetPreviewScreen() }
                         else if Self.isUITesting && ProcessInfo.processInfo.arguments.contains("--qa-import-review") { BackupImportScreen() }
@@ -117,6 +128,7 @@ struct LogbookApp: App {
                 .preferredColorScheme(store.state.home.theme.palette.light ? .light : .dark)
                 .tint(store.state.home.theme.palette.accentColor)
                 .task {
+                    presentDailyIfNeeded()
                     WatchBridge.shared.activate()
                     WatchBridge.shared.send(state: store.state)
                     if let active = store.state.training.activeSession {
@@ -171,13 +183,15 @@ struct LogbookApp: App {
                     showSetup = true
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.publishDailyCheckInSnapshot() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.consumeWidgetWaterActions(); store.publishDailyCheckInSnapshot() } }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.publishDailyCheckInSnapshot(); presentDailyIfNeeded() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { store.consumeWidgetWaterActions(); store.publishDailyCheckInSnapshot(); presentDailyIfNeeded() } }
             .onChange(of: showLaunchScreen) { _, showing in
                 if !showing && !Self.isUITesting && store.state.setup?.completed != true {
                     showSetup = true
-                }
+                } else if !showing { presentDailyIfNeeded() }
             }
+            .onChange(of: showSetup) { _, showing in if !showing { presentDailyIfNeeded() } }
+            .fullScreenCover(isPresented: $showDailyCheckIn) { DailyFirstOpenScreen().environmentObject(store) }
             .sheet(isPresented: $showSetup) {
                 SetupScreen(progress: store.state.setup ?? SetupProgress.existing(store.state))
                     .environmentObject(store)

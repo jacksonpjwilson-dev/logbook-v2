@@ -72,7 +72,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(dailyPage.waitForExistence(timeout: 5))
         dailyPage.tap()
         app.buttons["home-widget-kcal"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Calories widget should open Food")
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Calories widget should open Food")
         tapBack(in: app)
         XCTAssertTrue(app.buttons["Food page"].waitForExistence(timeout: 5))
         app.buttons["Food page"].tap()
@@ -119,7 +119,7 @@ final class DailyHomeUITests: XCTestCase {
 
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "The Home hydration action persists to today's water log")
         tapBack(in: app)
@@ -129,18 +129,18 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(homeMeal.waitForExistence(timeout: 5))
         let mealID = String(homeMeal.identifier.dropFirst("food-home-meal-".count))
         homeMeal.tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["add-to-meal-\(mealID)"].waitForExistence(timeout: 5), "A Home meal row opens the corresponding meal expanded in Food")
         tapBack(in: app)
         app.buttons["Food page"].tap()
         app.buttons["food-home-all-meals"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-add-food"].waitForExistence(timeout: 5), "The All action opens the complete meal list in Food")
         tapBack(in: app)
         app.buttons["Food page"].tap()
 
         app.buttons["food-home-nutrition-streak"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.segmentedControls["food-trend-metric"].waitForExistence(timeout: 5), "The streak opens the Food adherence history")
         tapBack(in: app)
         app.buttons["Food page"].tap()
@@ -793,7 +793,7 @@ final class DailyHomeUITests: XCTestCase {
     func testFoodManualEntryOptionsHistoryCorrectionAndRecovery() throws {
         let app = launchApp()
         app.buttons["Food tab"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         let dateKey = app.staticTexts["food-date-key"]
         XCTAssertTrue(dateKey.waitForExistence(timeout: 5))
         let originalDate = dateKey.label
@@ -851,14 +851,14 @@ final class DailyHomeUITests: XCTestCase {
         let searchResult = app.buttons["food-search-result-qa-breakfast"]
         XCTAssertTrue(searchResult.waitForExistence(timeout: 5), "Search should show a saved local food before remote results arrive")
         searchResult.tap()
-        XCTAssertTrue(app.navigationBars["Review food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Choose quantity"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-confirm-log"].isEnabled, "The quantity step requires confirmation before adding a food")
         app.buttons["food-confirm-log"].tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5), "Search stays open so another item can be logged")
         dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         app.buttons["food-add-done"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Done returns to the selected Food day")
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Done returns to the selected Food day")
 
         scrollToElement(addFood, in: app)
         addFood.tap()
@@ -866,21 +866,18 @@ final class DailyHomeUITests: XCTestCase {
         app.sheets["Add Food"].buttons.matching(identifier: "food-option-manual").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Manual Entry"].waitForExistence(timeout: 5))
         replaceText(in: app.textFields["manual-food-name"], with: "QA Manual Oats")
-        let manualAmount = app.textFields["manual-food-quantity"]
-        manualAmount.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        let amountBeforeReplacement = manualAmount.value as? String ?? ""
-        if !amountBeforeReplacement.isEmpty {
-            manualAmount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: amountBeforeReplacement.count))
-        }
-        manualAmount.typeText("50")
-        XCTAssertEqual(manualAmount.value as? String, "50", "The manual serving amount must be replaced, not appended to its 100 g default")
         replaceText(in: app.textFields["manual-food-calories"], with: "380")
         replaceText(in: app.textFields["manual-food-protein"], with: "13")
         replaceText(in: app.textFields["manual-food-carbohydrates"], with: "68")
         replaceText(in: app.textFields["manual-food-fat"], with: "7")
         dismissKeyboard(in: app)
         app.buttons["manual-food-save"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Saving manual food returns to the selected Food day")
+        XCTAssertTrue(app.buttons["food-confirm-log"].waitForExistence(timeout: 5), "Creating a definition must still require consumed-quantity confirmation")
+        let manualAmount = app.textFields["food-quantity"]
+        replaceText(in: manualAmount, with: "50")
+        XCTAssertEqual(manualAmount.value as? String, "50", "Consumed quantity is replaced in the shared sheet, preserving the 100 g nutrition definition")
+        app.buttons["food-confirm-log"].tap()
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Saving manual food returns to the selected Food day")
 
         let foodTotal = app.staticTexts["food-calories-total"]
         scrollToElement(foodTotal, in: app, towardTop: true)
@@ -942,7 +939,7 @@ final class DailyHomeUITests: XCTestCase {
     func testFoodTargetsHydrationFavoritesRecentsAndRecipeWorkflow() throws {
         let app = launchApp()
         app.buttons["Food tab"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
 
         let metricPicker = app.segmentedControls["food-trend-metric"]
         scrollToElement(metricPicker, in: app)
@@ -961,16 +958,16 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: app.textFields["nutrition-target-protein"], with: "160")
         dismissKeyboard(in: app)
         app.navigationBars["Nutrition targets"].buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Saving targets returns to Food before hydration controls are used")
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Saving targets returns to Food before hydration controls are used")
 
-        let foodBack = app.navigationBars["Food"].buttons.firstMatch
+        let foodBack = app.navigationBars["Nutrition"].buttons.firstMatch
         XCTAssertTrue(foodBack.waitForExistence(timeout: 5))
         foodBack.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["Food page"].waitForExistence(timeout: 5))
         app.buttons["Food page"].tap()
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "Food Home quick logging routes into the persisted hydration history")
 
@@ -1022,7 +1019,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["recipe-save"].tap()
 
         let addFoodForRecipeSearch = app.buttons["food-add-food"]
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Saving a recipe returns to the Food log")
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Saving a recipe returns to the Food log")
         scrollToElement(addFoodForRecipeSearch, in: app, towardTop: true)
         addFoodForRecipeSearch.tap()
         app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
@@ -1039,7 +1036,7 @@ final class DailyHomeUITests: XCTestCase {
         dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
         app.buttons["food-add-done"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
 
         let caloriesTotal = app.staticTexts["food-calories-total"]
         scrollToElement(caloriesTotal, in: app, towardTop: true)
@@ -1093,7 +1090,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5), "Matching logged foods return when the query changes")
         attachScreenshot(of: app, named: "Food-Recipe-Hydration-Targets-Candidate")
         app.navigationBars["Recent Foods"].buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         let recipeRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "log-recipe-")).firstMatch
         scrollToElement(recipeRow, in: app)
         XCTAssertTrue(recipeRow.waitForExistence(timeout: 5))
@@ -1114,7 +1111,7 @@ final class DailyHomeUITests: XCTestCase {
     func testFoodCopyAddAndReplaceUsesSelectedDateAndMatchingMeal() throws {
         let app = launchApp()
         app.buttons["Food tab"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         let foodDate = app.staticTexts["food-date-key"]
         XCTAssertTrue(foodDate.waitForExistence(timeout: 5))
         let today = foodDate.label
@@ -1152,7 +1149,7 @@ final class DailyHomeUITests: XCTestCase {
             dismissKeyboard(in: app)
             if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
             app.buttons["food-add-done"].tap()
-            XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5), "Done closes Food search and returns to the selected log date")
+            XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Done closes Food search and returns to the selected log date")
         }
         logFixtureFoodIntoOpenMeal()
         scrollToElement(foodDate, in: app, towardTop: true)
@@ -1198,7 +1195,7 @@ final class DailyHomeUITests: XCTestCase {
         let app = launchApp()
         app.buttons["Food page"].tap()
         app.buttons["food-home-water-log"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         let customEntry = app.buttons["water-custom-entry"]
         scrollToElement(customEntry, in: app)
         customEntry.tap()
@@ -1206,7 +1203,7 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: app.textFields["water-entry-amount"], with: "375")
         dismissKeyboard(in: app)
         app.navigationBars["Add water"].buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Custom hydration amount is persisted to the selected log date")
         let quickAdd = app.buttons["water-quick-500"]
@@ -1220,7 +1217,7 @@ final class DailyHomeUITests: XCTestCase {
         waterEntry.tap()
         XCTAssertTrue(app.navigationBars["Edit water"].waitForExistence(timeout: 5))
         app.buttons["Delete water entry"].tap()
-        XCTAssertTrue(app.navigationBars["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Deleting a history entry removes only the selected amount")
 
@@ -1281,21 +1278,17 @@ final class DailyHomeUITests: XCTestCase {
                 let insideViewport = element.frame.minY >= visibleTop && element.frame.maxY <= app.frame.maxY - 12
                 if element.isHittable && aboveFooter && insideViewport { return }
             }
-            let lists = app.collectionViews
-            let list = lists.element(boundBy: max(0, lists.count - 1))
-            // Lazy List rows may not enter the accessibility tree until they are
-            // scrolled into view; avoid reading a missing element's frame first.
-            if lists.count > 0 && list.exists {
-                // Normal search advances down the list by moving its content up.
-                // The explicit towardTop mode reverses direction to scan earlier rows.
-                let searchUp = attempt < maxSwipes / 2 ? towardTop : !towardTop
-                let scrollDown = element.exists ? element.frame.midY < list.frame.midY : searchUp
-                let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollDown ? 0.35 : 0.70))
-                let finish = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollDown ? 0.70 : 0.35))
-                start.press(forDuration: 0.05, thenDragTo: finish)
-            } else {
-                if towardTop { app.swipeDown() } else { app.swipeUp() }
-            }
+            // Coordinates on the current app avoid stale indexed collection
+            // references during navigation, and support ScrollView journals.
+            let top = (app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY) + 12
+            let bottom = pinnedFooter.exists ? min(app.frame.maxY - 70, pinnedFooter.frame.minY - 12) : app.frame.maxY - 90
+            let height = max(80, bottom - top)
+            let searchingEarlier = attempt < maxSwipes / 2 ? towardTop : !towardTop
+            let scrollDown = element.exists ? element.frame.midY < top : searchingEarlier
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: app.frame.midX, dy: top + height * (scrollDown ? 0.3 : 0.75)))
+            let end = origin.withOffset(CGVector(dx: app.frame.midX, dy: top + height * (scrollDown ? 0.75 : 0.3)))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
     }
 

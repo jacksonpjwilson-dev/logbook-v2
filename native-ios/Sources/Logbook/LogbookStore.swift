@@ -453,6 +453,8 @@ final class LogbookStore: ObservableObject {
             guard let index = state.training.programs?.firstIndex(where: { $0.id == program.id }) else { return }
             state.training.programs?[index].rotationIndex = position
             state.training.rotationIndex = position
+            let key = LocalDay.string()
+            if state.dailyJournal?.plans[key]?.intention == .training { state.dailyJournal?.plans[key]?.templateID = templateID }
         }
         return state.training.scheduledTemplate?.id == templateID
     }
@@ -983,7 +985,7 @@ final class LogbookStore: ObservableObject {
 
     func logFood(_ food: FoodDefinition, meal: MealSlot, quantity: Double, unit: String, confirmed: Bool, date: String = LocalDay.string()) -> Bool {
         guard confirmed, let factor = food.multiplier(for: quantity, unit: unit),
-              [food.calories, food.protein, food.carbohydrates, food.fat].allSatisfy({ $0.isFinite && $0 >= 0 }) else { return false }
+              factor.isFinite, [food.calories, food.protein, food.carbohydrates, food.fat].allSatisfy({ $0.isFinite && $0 >= 0 && ($0 * factor).isFinite && $0 * factor < Double(Int.max) }) else { return false }
         let log = FoodLog(
             foodID: food.id,
             foodName: food.name,
@@ -1278,13 +1280,16 @@ final class LogbookStore: ObservableObject {
         manualMinutes: Int? = nil,
         isNap: Bool = false,
         qualityRating: Int? = nil,
-        confirmedReplace: Bool = false
+        confirmedReplace: Bool = false,
+        durationOnly: Bool = false
     ) -> Bool {
         guard wakeTime > bedtime,
+              !durationOnly || manualMinutes != nil,
               manualMinutes == nil || manualMinutes! > 0,
               qualityRating == nil || (1...5).contains(qualityRating!) else { return false }
         let key = LocalDay.string(wakeTime)
-        let log = SleepLog(wakeDate: key, bedtime: bedtime, wakeTime: wakeTime, manualMinutes: manualMinutes, isNap: isNap, qualityRating: qualityRating)
+        var log = SleepLog(wakeDate: key, bedtime: bedtime, wakeTime: wakeTime, manualMinutes: manualMinutes, isNap: isNap, qualityRating: qualityRating)
+        if durationOnly { log.durationOnly = true }
         let existingMain = state.checkins.sleep.first { $0.deletedAt == nil && !$0.isNap && $0.wakeDate == key }
         guard isNap || confirmedReplace || existingMain == nil else { return false }
         transact { state in
@@ -1710,6 +1715,37 @@ final class LogbookStore: ObservableObject {
         reminderRefreshTask?.cancel()
         ReminderService.scheduleTraining(at: trainingTime)
         reminderRefreshTask = Task { await ReminderService.refreshDailyReminders(for: snapshot) }
+    }
+
+    func shouldPresentDailyCheckIn(at date: Date = .now) -> Bool {
+        let journal = state.dailyJournal ?? DailyJournal()
+        return journal.enabled && !journal.presentedDays.contains(LocalDay.string(date))
+    }
+    func beginDailyCheckIn(at date: Date = .now) {
+        transact { state in
+            var journal = state.dailyJournal ?? DailyJournal()
+            journal.presentedDays.insert(LocalDay.string(date))
+            state.dailyJournal = journal
+        }
+    }
+    func setDailyCheckInEnabled(_ enabled: Bool) {
+        transact { state in
+            var journal = state.dailyJournal ?? DailyJournal(); journal.enabled = enabled; state.dailyJournal = journal
+        }
+    }
+    func dailyPlan(on date: Date = .now) -> DailyPlan {
+        state.dailyJournal?.plans[LocalDay.string(date)] ?? DailyPlan(intention: .undecided)
+    }
+    func setTrainingIntention(_ intention: TrainingIntention, on date: Date = .now) {
+        transact { state in
+            var journal = state.dailyJournal ?? DailyJournal()
+            journal.plans[LocalDay.string(date)] = DailyPlan(intention: intention, templateID: intention == .training ? state.training.scheduledTemplate?.id : nil)
+            state.dailyJournal = journal
+        }
+    }
+    func setSleepGoal(_ minutes: Int) {
+        guard (60...1440).contains(minutes) else { return }
+        transact { $0.checkins.sleepGoalMinutes = minutes }
     }
 
     private func transact(updateIntegrations: Bool = true, _ mutation: (inout LogbookState) -> Void) {

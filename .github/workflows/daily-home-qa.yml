@@ -66,6 +66,8 @@ jobs:
         if: steps.simulator.outputs.available == 'true'
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
+            -only-testing:LogbookTests/DailyJournalTests \
+            -only-testing:LogbookUITests/DailyJournalUITests \
             -only-testing:LogbookTests/PhaseFourTests \
             -only-testing:LogbookTests/UsabilityTests \
             -only-testing:LogbookUITests/IndividualCheckInUITests \

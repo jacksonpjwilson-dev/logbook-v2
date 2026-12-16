@@ -1,0 +1,40 @@
+name: Daily Journal QA
+on:
+  push:
+    branches: [codex/default-theme-gate1]
+    paths: ['native-ios/**', '.github/workflows/daily-journal-qa.yml']
+  workflow_dispatch:
+concurrency:
+  group: daily-journal-qa-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  focused:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone 16', 'iPhone SE (3rd generation)']
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+      - run: brew install xcodegen
+      - name: Complete unit suite
+        run: |
+          ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+            -only-testing:LogbookTests
+      - name: Targeted daily workflows and Phase 4 regressions
+        if: always()
+        run: |
+          ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+            -only-testing:LogbookUITests/DailyJournalUITests \
+            -only-testing:LogbookUITests/IndividualCheckInUITests \
+            -only-testing:LogbookUITests/PhaseFourUITests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-journal-${{ strategy.job-index }}
+          path: native-ios/QA/artifacts/daily-home-*/
+          retention-days: 14

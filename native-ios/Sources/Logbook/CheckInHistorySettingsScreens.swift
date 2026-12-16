@@ -8,7 +8,7 @@ private struct CheckInPermanentDelete: Identifiable {
     let id: UUID
 }
 
-struct CheckInScreen: View {
+struct CheckInEditorScreen: View {
     @EnvironmentObject private var store: LogbookStore
     private let initialFocusSection: CheckInSection?
     private let initialSleepID: UUID?
@@ -67,8 +67,8 @@ struct CheckInScreen: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("sleep-session-type")
-                    if let editingSleepID, store.state.checkins.sleep.first(where: { $0.id == editingSleepID })?.importedDurationOnly == true {
-                        Text("This imported record has no bed/wake times. The fields below are a draft; set the real times before updating. The original duration and quality remain in the legacy archive.").font(.footnote)
+                    if let editingSleepID, store.state.checkins.sleep.first(where: { $0.id == editingSleepID })?.isDurationOnly == true {
+                        Text("This duration-only record has no measured bed/wake times. The fields below are a draft; set the real times before updating. The original duration and quality remain in the legacy archive.").font(.footnote)
                     }
                     DatePicker("Bedtime", selection: $bedtime, displayedComponents: .hourAndMinute)
                     DatePicker("Wake time", selection: $wakeTime, displayedComponents: .hourAndMinute)
@@ -102,7 +102,7 @@ struct CheckInScreen: View {
                                 Button { editSleep(record) } label: {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(record.isNap ? "Nap" : "Overnight sleep").font(.headline)
-                                        Text("\(sleepDuration(record.durationMinutes)) · \(record.legacyQuality.flatMap { $0.isEmpty ? nil : $0 } ?? record.qualityRating.map { "\($0) of 5 stars" } ?? "not rated") · \(record.importedDurationOnly == true ? "times not recorded" : "wakes " + record.wakeTime.formatted(date: .omitted, time: .shortened))")
+                                        Text("\(sleepDuration(record.durationMinutes)) · \(record.legacyQuality.flatMap { $0.isEmpty ? nil : $0 } ?? record.qualityRating.map { "\($0) of 5 stars" } ?? "not rated") · \(record.isDurationOnly ? "times not recorded" : "wakes " + record.wakeTime.formatted(date: .omitted, time: .shortened))")
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -381,7 +381,7 @@ struct CheckInScreen: View {
     private func editSleep(_ record: SleepLog) {
         editingSleepID = record.id
         selectedDate = LocalDay.formatter.date(from: record.wakeDate) ?? selectedDate
-        if record.importedDurationOnly == true {
+        if record.isDurationOnly {
             bedtime = Calendar.current.date(bySettingHour: 22, minute: 30, second: 0, of: selectedDate) ?? selectedDate
             wakeTime = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: selectedDate) ?? selectedDate
         } else {
@@ -557,7 +557,7 @@ private struct SupplementEditorScreen: View {
     }
 }
 
-struct HistoryScreen: View {
+struct HistoryDetailScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @State private var range = 30
     @State private var showingWorkoutCalendar = false
@@ -826,12 +826,12 @@ struct HistoryScreen: View {
     private func displayedWeight(_ kg: Double) -> Double { store.state.home.preferredWeightUnit == "lb" ? kg * 2.2046226218 : kg }
 }
 
-private enum CheckInHistoryCategory: String {
+enum CheckInHistoryCategory: String {
     case sleep, weight, supplements, habits
     var title: String { rawValue.capitalized }
 }
 
-private struct CheckInCategoryHistoryScreen: View {
+struct CheckInCategoryHistoryScreen: View {
     @EnvironmentObject private var store: LogbookStore
     let category: CheckInHistoryCategory
 
@@ -1383,6 +1383,7 @@ struct SettingsScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Fitness & Nutrition") {
+                NavigationLink("Daily check-in, sleep and hydration preferences", destination: DailyPreferencesScreen())
                 Button("Nutrition targets") { showNutritionTargets = true }
                     .accessibilityIdentifier("settings-nutrition-targets")
                 Picker("Weight unit", selection: Binding(get: { store.state.home.preferredWeightUnit }, set: store.setWeightUnit)) {

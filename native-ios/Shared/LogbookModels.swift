@@ -877,11 +877,13 @@ struct SleepLog: Codable, Identifiable, Hashable {
     var isNap: Bool
     var qualityRating: Int?
     var deletedAt: Date?
+    var durationOnly: Bool? = nil
+    var isDurationOnly: Bool { durationOnly == true || importedDurationOnly == true }
     var importedDurationOnly: Bool? = nil
     var legacyQuality: String? = nil
     var durationMinutes: Int { manualMinutes ?? max(0, Int(wakeTime.timeIntervalSince(bedtime) / 60)) }
 
-    private enum CodingKeys: String, CodingKey { case id, wakeDate, bedtime, wakeTime, manualMinutes, isNap, qualityRating, deletedAt, importedDurationOnly, legacyQuality }
+    private enum CodingKeys: String, CodingKey { case id, wakeDate, bedtime, wakeTime, manualMinutes, isNap, qualityRating, deletedAt, importedDurationOnly, legacyQuality, durationOnly }
 
     init(id: UUID = UUID(), wakeDate: String, bedtime: Date, wakeTime: Date, manualMinutes: Int? = nil, isNap: Bool = false, qualityRating: Int? = nil, deletedAt: Date? = nil) {
         self.id = id
@@ -897,6 +899,7 @@ struct SleepLog: Codable, Identifiable, Hashable {
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        durationOnly = try values.decodeIfPresent(Bool.self, forKey: .durationOnly)
         importedDurationOnly = try values.decodeIfPresent(Bool.self, forKey: .importedDurationOnly)
         legacyQuality = try values.decodeIfPresent(String.self, forKey: .legacyQuality)
         wakeDate = try values.decode(String.self, forKey: .wakeDate)
@@ -1102,7 +1105,19 @@ struct LegacyImportArchive: Codable, Identifiable {
     var notes: [String]
 }
 
+enum TrainingIntention: String, Codable, CaseIterable { case undecided, training, rest }
+struct DailyPlan: Codable, Equatable {
+    var intention: TrainingIntention
+    var templateID: UUID?
+}
+struct DailyJournal: Codable {
+    var enabled = true
+    var presentedDays: Set<String> = []
+    var plans: [String: DailyPlan] = [:]
+}
+
 struct LogbookState: Codable {
+    var dailyJournal: DailyJournal? = nil
     var legacyImports: [LegacyImportArchive]? = nil
     var schemaVersion = 1
     var setup: SetupProgress? = nil
@@ -1207,14 +1222,14 @@ enum CheckInSection: String, Hashable {
 }
 
 enum LocalDay {
-    static let formatter: DateFormatter = {
+    static var formatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .iso8601)
         formatter.locale = Locale(identifier: "en_CA_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
-    }()
+    }
 
     static func string(_ date: Date = .now) -> String { formatter.string(from: date) }
 }

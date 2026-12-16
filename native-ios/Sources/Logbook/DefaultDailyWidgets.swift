@@ -41,7 +41,7 @@ struct DefaultDailyWidgetView: View {
                         HStack(alignment: .top, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Label(state.training.activeSession == nil ? "NEXT WORKOUT" : narrow ? "IN PROGRESS" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
+                                    Label(state.training.activeSession == nil ? (DayTracking(state: state, date: .now).workoutCount > 0 ? "COMPLETED TODAY · NEXT" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "REST DAY · UP NEXT" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .training ? "TRAINING PLANNED" : "NEXT WORKOUT") : narrow ? "IN PROGRESS" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
                                         .font(.system(size: narrow ? 9 : 10.5, weight: .semibold)).lineLimit(1)
                                     Spacer(minLength: 2)
                                     if !workout.position.isEmpty { Text(workout.position).font(.system(size: 10, weight: .medium)) }
@@ -89,11 +89,11 @@ struct DefaultDailyWidgetView: View {
                     .accessibilityLabel(workout.accessibilityLabel)
                     HStack(spacing: 8) {
                         Button {
-                            if state.training.activeSession != nil { openTraining() }
+                            if state.training.activeSession != nil || state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest { openTraining() }
                             else if let template = workout.template { startWorkout(template) }
                             else { openTraining() }
                         } label: {
-                            Text(state.training.activeSession != nil ? "Resume" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : (narrow ? "Start" : "Start Workout"))
+                            Text(state.training.activeSession != nil ? "Resume" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change Plan" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : (narrow ? "Start" : "Start Workout"))
                                 .font(.system(size: 12, weight: .bold))
                                 .padding(.horizontal, 13).padding(.vertical, 8)
                                 .foregroundStyle(palette.onAccentColor)
@@ -101,7 +101,7 @@ struct DefaultDailyWidgetView: View {
                                 .frame(minHeight: 38)
                         }
                         .buttonStyle(.plain).accessibilityIdentifier("start-next-workout")
-                        .accessibilityLabel(state.training.activeSession != nil ? "Resume active workout" : workout.template == nil ? "Plan workout" : "Start workout")
+                        .accessibilityLabel(state.training.activeSession != nil ? "Resume active workout" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change today's training plan" : workout.template == nil ? "Plan workout" : "Start workout")
                         Spacer(minLength: 0)
                         Button(action: openTraining) {
                             HStack(spacing: 4) { Text("View Workout"); Image(systemName: "chevron.right") }

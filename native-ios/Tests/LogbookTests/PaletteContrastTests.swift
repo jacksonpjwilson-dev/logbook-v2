@@ -9,7 +9,7 @@ final class PaletteContrastTests: XCTestCase {
                 for color in [palette.text, palette.muted, palette.accent] {
                     XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.readable(color), surface), 4.5, "\(theme.rawValue): \(color) over \(surface)")
                 }
-                for area in [LogbookArea.training, .food, .progress, .recovery, .hydration] {
+                for area in [LogbookArea.training, .food, .progress, .recovery, .hydration, .weight, .supplements] {
                     XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.readable(area.accentHex(light: palette.light)), surface), 4.5, theme.rawValue)
                     XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(area.onAccentHex(palette), palette.readable(area.accentHex(light: palette.light))), 4.5, "\(theme.rawValue): semantic primary-button text")
                 }

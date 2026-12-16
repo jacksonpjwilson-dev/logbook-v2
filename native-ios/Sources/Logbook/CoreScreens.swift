@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-struct TrainingScreen: View {
+struct ManageTrainingScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @State private var showCreate = false
     @State private var creatingProgram = false

@@ -11,12 +11,15 @@ final class UsabilityUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15))
         app.buttons["Food tab"].tap()
+        let tools = app.buttons["Food library, recipes and tools"]
+        for _ in 0..<10 { if tools.isHittable { break }; app.swipeUp() }
+        if tools.isHittable { tools.tap() }
         let average = app.staticTexts["food-average-calories"]
         for _ in 0..<12 { if average.exists && average.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(average.exists)
         XCTAssertTrue(average.label.contains("500"), "Only two logged days (250 and 750 kcal) belong in the average")
         capture(app, "Logged-days-average-excludes-five-unlogged-days")
-        app.navigationBars["Food"].buttons.firstMatch.tap()
+        app.navigationBars["Nutrition"].buttons.firstMatch.tap()
         app.buttons["Progress & History page"].tap()
         let chart = app.otherElements["progress-metric-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 8))
@@ -70,7 +73,6 @@ final class UsabilityUITests: XCTestCase {
         for _ in 0..<8 { if custom.isHittable { break }; app.swipeDown() }
         custom.tap()
         app.buttons["manual-food-unit"].tap(); app.buttons["Whole item"].tap()
-        XCTAssertEqual(app.textFields["manual-food-quantity"].value as? String, "1")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "manual-food-whole-item-basis").firstMatch.value as? String, "1 item")
         for (id, value) in [("name", "Synthetic sandwich"), ("calories", "500"), ("protein", "25"), ("carbohydrates", "55"), ("fat", "17")] {
             let field = app.textFields["manual-food-\(id)"]
@@ -80,6 +82,9 @@ final class UsabilityUITests: XCTestCase {
         }
         if app.buttons["keyboard-done"].exists { app.buttons["keyboard-done"].tap() }
         app.buttons["manual-food-save"].tap()
+        XCTAssertTrue(app.buttons["food-confirm-log"].waitForExistence(timeout: 5), "Creating a definition must still require consumed-quantity confirmation")
+        XCTAssertEqual(app.textFields["food-quantity"].value as? String, "1", "A whole item starts at one, not 100")
+        app.buttons["food-confirm-log"].tap()
         for _ in 0..<8 { if manage.isHittable { break }; app.swipeUp() }
         manage.tap(); app.buttons["Remove Meal 4"].tap()
         capture(app, "Removed-meals-remain-restorable")
