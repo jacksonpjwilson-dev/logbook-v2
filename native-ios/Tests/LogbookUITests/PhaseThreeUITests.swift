@@ -87,11 +87,11 @@ final class PhaseThreeUITests: XCTestCase {
                 let app = launch(extra: ["--qa-theme=\(theme)"] + (empty ? ["--qa-empty-home"] : []))
                 XCTAssertTrue(app.buttons["Sleep tab"].waitForExistence(timeout: 15))
                 app.buttons["Sleep tab"].tap()
-                let date = app.descendants(matching: .any)["checkin-date-picker"].firstMatch
+                let date = app.staticTexts["sleep-journal-date"]
                 XCTAssertTrue(date.waitForExistence(timeout: 8))
-                XCTAssertGreaterThanOrEqual(date.frame.minY, app.navigationBars["Sleep & Check-ins"].frame.maxY, "The date must remain below the safe navigation header")
+                XCTAssertGreaterThanOrEqual(date.frame.minY, app.navigationBars["Sleep"].frame.maxY, "The date must remain below the safe navigation header")
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Sleep")
-                back(from: "Sleep & Check-ins", in: app)
+                back(from: "Sleep", in: app)
                 XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 8)); app.buttons["Food tab"].tap()
                 XCTAssertTrue(app.staticTexts["food-calories-total"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Food")

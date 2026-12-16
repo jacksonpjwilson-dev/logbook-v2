@@ -50,7 +50,7 @@ struct DailyFirstOpenScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView { VStack(alignment: .leading, spacing: 24) {
-                Text(store.state.profileFirstName.map { "Hello, \($0)" } ?? "Your day, at a glance").font(.title3).foregroundStyle(.secondary)
+                Text(store.state.profileFirstName.map { "Hello, \($0)" } ?? "Your day, at a glance").font(.title3).foregroundStyle(store.state.home.theme.palette.mutedColor)
                 HStack { ForEach(0..<3) { index in Capsule().fill(index <= stage ? LogbookArea.recovery.accent(store.state.home.theme.palette) : Color.secondary.opacity(0.2)).frame(height: 5) } }
                 Text(title).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -69,7 +69,7 @@ struct DailyFirstOpenScreen: View {
                     else {
                         HStack { TextField("Weight", text: $weight).keyboardType(.decimalPad).font(.system(size: 42, weight: .semibold, design: .rounded)).accessibilityIdentifier("daily-weight-input"); Text(store.state.home.preferredWeightUnit) }
                         if let previous = store.state.checkins.weights.filter({ $0.deletedAt == nil && $0.date < LocalDay.string(date) }).max(by: { $0.date < $1.date }) {
-                            Text("Previous: \(displayWeight(previous.kilograms)) \(store.state.home.preferredWeightUnit) · \(previous.date)").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Previous: \(displayWeight(previous.kilograms)) \(store.state.home.preferredWeightUnit) · \(previous.date)").font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor)
                         }
                     }
                 } else {
@@ -123,13 +123,28 @@ struct CheckInScreen: View {
     let sleepID: UUID?
     @State private var destination: CheckInSection?
     @State private var showEditor = false
-    @State private var showFocused = false
+    @State private var focusedJournal: CheckInSection?
     @State private var handledInitialFocus = false
     init(initialDate: Date = .now, focusSection: CheckInSection? = nil, sleepID: UUID? = nil) { self.initialDate = initialDate; self.focusSection = focusSection; self.sleepID = sleepID }
     var body: some View {
+        Group {
+            if sleepID != nil { CheckInEditorScreen(initialDate: initialDate, focusSection: focusSection, sleepID: sleepID) }
+            else {
+                switch focusedJournal {
+                case .sleep: SleepJournalScreen(date: initialDate)
+                case .weight: WeightJournalScreen(date: initialDate)
+                case .supplements: SupplementJournalScreen(date: initialDate)
+                default: dailyOverview
+                }
+            }
+        }
+        .onAppear { if !handledInitialFocus { handledInitialFocus = true; openRequestedSection(focusSection ?? store.focusedCheckInSection) } }
+        .onChange(of: store.focusedCheckInSection) { _, focus in openRequestedSection(focus) }
+    }
+    private var dailyOverview: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(initialDate.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text(initialDate.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink { SleepJournalScreen(date: initialDate) } label: { overview("Sleep", value: sleepValue, action: "Log or edit sleep", symbol: "moon.fill", area: .recovery) }.buttonStyle(.plain)
                 NavigationLink { WeightJournalScreen(date: initialDate) } label: { overview("Weight", value: weightValue, action: "Log or edit weight", symbol: "scalemass.fill", area: .weight) }.buttonStyle(.plain)
                 NavigationLink { SupplementJournalScreen(date: initialDate) } label: { overview("Supplements", value: "\(status.takenCount)/\(status.dueCount) taken", action: "Today's checklist", symbol: "pills.fill", area: .supplements) }.buttonStyle(.plain)
@@ -143,21 +158,11 @@ struct CheckInScreen: View {
             }.padding(16)
         }.navigationTitle("Daily Check-In").logbookPageStyle(.recovery)
             .sheet(isPresented: $showEditor) { NavigationStack { CheckInEditorScreen(initialDate: initialDate, focusSection: destination, sleepID: sleepID).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showEditor = false } } } } }
-            .navigationDestination(isPresented: $showFocused) {
-                switch destination {
-                case .sleep: SleepJournalScreen(date: initialDate)
-                case .weight: WeightJournalScreen(date: initialDate)
-                case .supplements: SupplementJournalScreen(date: initialDate)
-                default: EmptyView()
-                }
-            }
-            .onAppear { if !handledInitialFocus { handledInitialFocus = true; openRequestedSection(focusSection ?? store.focusedCheckInSection) } }
-            .onChange(of: store.focusedCheckInSection) { _, focus in openRequestedSection(focus) }
+
     }
     private func openRequestedSection(_ focus: CheckInSection?) {
         guard let focus else { return }
-        destination = focus
-        if sleepID != nil { showEditor = true } else { showFocused = true }
+        focusedJournal = focus
         store.clearCheckInFocus()
     }
     private var status: DayTracking { .init(state: store.state, date: initialDate) }
@@ -172,28 +177,32 @@ struct SleepJournalScreen: View {
     @EnvironmentObject private var store: LogbookStore
     var date: Date = .now
     @State private var editing = false
+    @State private var addingNap = false
     private var records: [SleepLog] { Dictionary(grouping: store.state.checkins.sleep.filter { $0.deletedAt == nil && !$0.isNap && $0.durationMinutes > 0 && $0.wakeDate <= LocalDay.string(date) }, by: \.wakeDate).compactMap { $0.value.max { $0.wakeTime < $1.wakeTime } }.sorted { $0.wakeDate < $1.wakeDate } }
     private var week: [SleepLog] { let start = LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: date) ?? date); return records.filter { $0.wakeDate >= start } }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
+            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sleep-journal-date")
             JournalCard(title: "Last night's sleep", symbol: "moon.stars.fill", area: .recovery) {
                 let today = records.last { $0.wakeDate == LocalDay.string(date) }
                 Text(today.map { "\($0.durationMinutes / 60)h \($0.durationMinutes % 60)m" } ?? "Ready when you are").font(.largeTitle.bold())
                 ProgressView(value: Double(today?.durationMinutes ?? 0), total: Double(max(1, store.state.checkins.sleepGoalMinutes)))
                 Text("Goal \(store.state.checkins.sleepGoalMinutes / 60)h \(store.state.checkins.sleepGoalMinutes % 60)m").font(.subheadline)
-                if let today, !today.isDurationOnly { Text("\(today.bedtime.formatted(date: .omitted, time: .shortened)) – \(today.wakeTime.formatted(date: .omitted, time: .shortened))").foregroundStyle(.secondary) }
-                Button(today == nil ? "Log Sleep" : "Edit Sleep") { editing = true }.journalPrimary(.recovery)
+                if let today, !today.isDurationOnly { Text("\(today.bedtime.formatted(date: .omitted, time: .shortened)) – \(today.wakeTime.formatted(date: .omitted, time: .shortened))").foregroundStyle(store.state.home.theme.palette.mutedColor) }
+                Button(today == nil ? "Log Sleep" : "Edit Sleep") { editing = true }.journalPrimary(.recovery).accessibilityIdentifier("sleep-journal-log")
+                Button("Log a nap") { addingNap = true }.buttonStyle(.bordered).accessibilityIdentifier("sleep-journal-nap")
             }
             JournalCard(title: "Seven nights", symbol: "chart.bar.fill", area: .recovery) {
                 Chart {
                     ForEach(week) { log in BarMark(x: .value("Night", LocalDay.formatter.date(from: log.wakeDate) ?? date), y: .value("Hours", Double(log.durationMinutes) / 60)).foregroundStyle(LogbookArea.recovery.accent(store.state.home.theme.palette)) }
-                    RuleMark(y: .value("Goal", Double(store.state.checkins.sleepGoalMinutes) / 60)).lineStyle(StrokeStyle(dash: [4])).foregroundStyle(.secondary)
+                    RuleMark(y: .value("Goal", Double(store.state.checkins.sleepGoalMinutes) / 60)).lineStyle(StrokeStyle(dash: [4])).foregroundStyle(store.state.home.theme.palette.mutedColor)
                 }.chartXScale(domain: (Calendar.current.date(byAdding: .day, value: -6, to: date) ?? date)...date).chartXAxis { AxisMarks(values: .stride(by: .day)) { AxisValueLabel(format: .dateTime.weekday(.narrow)) } }.frame(height: 190)
                 Text(week.isEmpty ? "No recorded nights yet" : "Average \(String(format: "%.1f", Double(week.reduce(0) { $0 + $1.durationMinutes }) / Double(week.count) / 60)) hours · \(week.count) recorded nights")
             }
             NavigationLink("Sleep history", destination: CheckInCategoryHistoryScreen(category: .sleep))
             NavigationLink("Sleep preferences", destination: DailyPreferencesScreen())
         }.padding(16) }.navigationTitle("Sleep").logbookPageStyle(.recovery)
+            .sheet(isPresented: $addingNap) { NavigationStack { CheckInEditorScreen(initialDate: date, focusSection: .sleep, startWithNap: true).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { addingNap = false } } } } }
             .sheet(isPresented: $editing) { NavigationStack { CheckInEditorScreen(initialDate: date, focusSection: .sleep, sleepID: records.last { $0.wakeDate == LocalDay.string(date) }?.id).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { editing = false } } } } }
     }
 }
@@ -209,10 +218,10 @@ struct WeightJournalScreen: View {
         ScrollView { VStack(spacing: 18) {
             JournalCard(title: "Latest weigh-in", symbol: "scalemass.fill", area: .weight) {
                 Text(records.last.map { "\(amount($0.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)" } ?? "Your next starting point").font(.largeTitle.bold())
-                if let last = records.last { Text(last.date).foregroundStyle(.secondary) }
+                if let last = records.last { Text(last.date).foregroundStyle(store.state.home.theme.palette.mutedColor) }
                 if records.count > 1 { Text("\(amount(records[records.count - 1].kilograms - records[records.count - 2].kilograms).formatted(.number.sign(strategy: .always()).precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit) since previous weigh-in") }
                 HStack { TextField("Today's weight", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder).accessibilityIdentifier("journal-weight-input"); Text(store.state.home.preferredWeightUnit) }
-                Button("Log Weight") { if let number = Double(value), store.addWeight(number, unit: store.state.home.preferredWeightUnit, date: date, confirmedReplace: false) { value = "" } else { error = true } }.journalPrimary(.weight)
+                Button("Log Weight") { if let number = Double(value), store.addWeight(number, unit: store.state.home.preferredWeightUnit, date: date, confirmedReplace: false) { value = "" } else { error = true } }.journalPrimary(.weight).accessibilityIdentifier("journal-weight-save")
                 if records.contains(where: { $0.date == LocalDay.string(date) }) { NavigationLink("Edit today's weight", destination: CheckInEditorScreen(initialDate: date, focusSection: .weight)) }
             }
             JournalCard(title: "Weight trend", symbol: "chart.xyaxis.line", area: .weight) {
@@ -240,12 +249,12 @@ struct SupplementJournalScreen: View {
                     let taken = store.state.checkins.doses.contains { $0.supplementID == supplement.id && $0.date == LocalDay.string(date) && $0.deletedAt == nil && $0.taken && $0.explicitlyMarked }
                     Button { store.markSupplement(supplement, taken: !taken, on: date) } label: {
                         HStack { Image(systemName: taken ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(taken ? Color(hex: store.state.home.theme.palette.readable(store.state.home.theme.palette.light ? "#258467" : "#85DBB7")) : store.state.home.theme.palette.mutedColor); VStack(alignment: .leading) { Text(supplement.name).font(.headline); if let dose = supplement.doseDescription { Text(dose).font(.caption) } }; Spacer() }.frame(minHeight: 52)
-                    }.buttonStyle(.plain).accessibilityIdentifier("routine-toggle-\(supplement.id)")
+                    }.buttonStyle(.plain).accessibilityLabel(taken ? "Undo \(supplement.name)" : "Mark \(supplement.name) taken").accessibilityValue(taken ? "Taken" : "Pending").accessibilityIdentifier("routine-toggle-\(supplement.id)")
                 }
                 if due.isEmpty { Text("No supplements scheduled for this date.") }
                 Button("Mark All Taken") { for supplement in due { store.markSupplement(supplement, taken: true, on: date) } }.journalPrimary(.supplements).disabled(due.isEmpty || status.takenCount == status.dueCount)
             }
-            NavigationLink("Manage routine", destination: CheckInEditorScreen(initialDate: date, focusSection: .supplements))
+            NavigationLink("Manage routine", destination: CheckInEditorScreen(initialDate: date, focusSection: .supplements)).accessibilityIdentifier("supplement-manage")
             NavigationLink("Supplement history", destination: CheckInCategoryHistoryScreen(category: .supplements))
         }.padding(16) }.navigationTitle("Supplements").logbookPageStyle(.supplements)
     }
@@ -277,7 +286,7 @@ struct TrainingScreen: View {
                 if let next {
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(store.dailyPlan().intention == .rest ? "Up next" : "Next workout").font(.caption.bold()).foregroundStyle(.secondary)
+                            Text(store.dailyPlan().intention == .rest ? "Up next" : "Next workout").font(.caption.bold()).foregroundStyle(store.state.home.theme.palette.mutedColor)
                             Text(next.name).font(.title.bold())
                             Text("\(next.exercises.count) exercises · \(next.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").font(.subheadline)
                             if let program = store.state.training.activeProgram, let position = program.templateIDs.firstIndex(of: next.id) { Text("Workout \(position + 1) of \(program.templateIDs.count)").font(.caption) }
@@ -292,7 +301,7 @@ struct TrainingScreen: View {
                 TrainingIntentionControl()
             }
             JournalCard(title: "Your training cycle", symbol: "arrow.triangle.2.circlepath", area: .training) {
-                Text("Choose a workout to preview. Hold a card to set it next.").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("training-workouts-heading")
+                Text("Choose a workout to preview. Hold a card to set it next.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor).accessibilityIdentifier("training-workouts-heading")
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(templates) { template in
                         NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
@@ -312,7 +321,7 @@ struct TrainingScreen: View {
                     VStack(spacing: 8) { Text(date.formatted(.dateTime.weekday(.narrow))).font(.caption); Image(systemName: count > 0 ? "checkmark" : "minus").frame(maxWidth: .infinity, minHeight: 34).background(count > 0 ? Color.blue : Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 9)).foregroundStyle(count > 0 ? .white : store.state.home.theme.palette.textColor) }.accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(count) completed workouts")
                 } }
                 Text("\(store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil && $0.localDate >= LocalDay.string(week.first ?? .now) }.count) completed workouts this week").font(.headline)
-                Text("Planned sessions are never counted as completed.").font(.caption).foregroundStyle(.secondary)
+                Text("Planned sessions are never counted as completed.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
             }
             NavigationLink("Training history", destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)).accessibilityIdentifier("training-history")
             Button("Manage Program") { managing = true }.accessibilityIdentifier("training-manage-program")
@@ -349,7 +358,7 @@ struct HydrationJournalScreen: View {
             }
             JournalCard(title: "Today's entries", symbol: "clock", area: .hydration) {
                 if entries.isEmpty { Text("No water recorded yet.") }
-                ForEach(entries) { log in HStack { Text("\(log.milliliters) mL"); Spacer(); Text(log.createdAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary); Button(role: .destructive) { store.removeWater(log.id); undoWater = log.id } label: { Image(systemName: "trash").frame(width: 44, height: 44) }.accessibilityLabel("Remove \(log.milliliters) mL") } }
+                ForEach(entries) { log in HStack { Text("\(log.milliliters) mL"); Spacer(); Text(log.createdAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(store.state.home.theme.palette.mutedColor); Button(role: .destructive) { store.removeWater(log.id); undoWater = log.id } label: { Image(systemName: "trash").frame(width: 44, height: 44) }.accessibilityLabel("Remove \(log.milliliters) mL") } }
                 if let id = undoWater { Button("Undo removal") { _ = store.restoreDeletedWaterLog(id); undoWater = nil } }
             }
             NavigationLink("Hydration preferences", destination: DailyPreferencesScreen())
@@ -388,7 +397,7 @@ struct HistoryScreen: View {
                 let onTarget = targetDays.filter { store.state.nutritionAdherence(on: $0) == .onTarget }.count
                 Text(targetDays.isEmpty ? "No target days yet" : "\(onTarget) of \(targetDays.count) logged days on target").font(.title2.bold())
                 ProgressView(value: Double(onTarget), total: Double(max(1, targetDays.count)))
-                Text("\(days.count) recorded days. Unlogged days are excluded.").font(.caption).foregroundStyle(.secondary)
+                Text("\(days.count) recorded days. Unlogged days are excluded.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
                 NavigationLink("Nutrition history", destination: FoodHistoryScreen()).accessibilityIdentifier("history-category-nutrition")
             }
             JournalCard(title: "Training and achievements", symbol: "trophy.fill", area: .progress) {
@@ -396,7 +405,7 @@ struct HistoryScreen: View {
                 Text("\(sessions.count) completed workouts").font(.title2.bold())
                 Text("\(store.state.training.personalRecordEvents.filter { $0.date >= start }.count) personal records").font(.headline)
                 NavigationLink("Training", destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)).accessibilityIdentifier("history-category-training")
-                NavigationLink("Exercise progress and detailed reports", destination: HistoryDetailScreen())
+                NavigationLink("Exercise progress and detailed reports", destination: HistoryDetailScreen()).accessibilityIdentifier("history-detailed-reports")
             }
             JournalCard(title: "Tracking consistency", symbol: "checkmark.circle", area: .recovery) {
                 NavigationLink("Sleep", destination: CheckInCategoryHistoryScreen(category: .sleep)).accessibilityIdentifier("history-category-sleep")

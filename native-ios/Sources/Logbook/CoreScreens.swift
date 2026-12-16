@@ -160,7 +160,7 @@ struct ManageTrainingScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
         }
-        .navigationTitle("Training")
+        .navigationTitle("Manage Program")
         .logbookPageStyle(.training)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { EditButton() }

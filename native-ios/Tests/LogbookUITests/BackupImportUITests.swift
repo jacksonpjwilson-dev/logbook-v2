@@ -73,7 +73,7 @@ final class BackupImportUITests: XCTestCase {
             take.tap()
             XCTAssertTrue(app.buttons["Undo \(name)"].exists)
         }
-        app.navigationBars["Sleep & Check-ins"].buttons.firstMatch.tap()
+        app.navigationBars["Supplements"].buttons.firstMatch.tap()
         XCTAssertTrue(widget.waitForExistence(timeout: 5))
         XCTAssertTrue(widget.label.contains("4 of 4 taken"))
         let image = XCTAttachment(screenshot: app.screenshot()); image.name = "Imported-supplements-widget-four-of-four"; image.lifetime = .keepAlways; add(image)
@@ -95,9 +95,9 @@ final class BackupImportUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8), "History category \(key) must open without a navigation trap")
             let image = XCTAttachment(screenshot: app.screenshot()); image.name = "Navigation-" + key; image.lifetime = .keepAlways; add(image)
             app.navigationBars[title].buttons.firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(app.navigationBars["Progress & History"].waitForExistence(timeout: 10), app.debugDescription)
         }
-        app.navigationBars["History"].buttons.firstMatch.tap()
+        app.navigationBars["Progress & History"].buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 5))
         app.buttons["Settings tab"].tap()
         for (label, title) in [("Your profile", "Your profile"), ("Training reminders", "Reminders"), ("Nutrition reminders", "Reminders"), ("Import JSON backup", "Import JSON")] {

@@ -14,7 +14,12 @@ struct CheckInEditorScreen: View {
     private let initialSleepID: UUID?
     @State private var selectedDate: Date
 
-    init(initialDate: Date = .now, focusSection: CheckInSection? = nil, sleepID: UUID? = nil) {
+    init(initialDate: Date = .now, focusSection: CheckInSection? = nil, sleepID: UUID? = nil, startWithNap: Bool = false) {
+        _sleepIsNap = State(initialValue: startWithNap)
+        if startWithNap {
+            _wakeTime = State(initialValue: .now)
+            _bedtime = State(initialValue: Date.now.addingTimeInterval(-1800))
+        }
         _selectedDate = State(initialValue: Calendar.current.startOfDay(for: initialDate))
         initialFocusSection = focusSection
         initialSleepID = sleepID
@@ -68,7 +73,7 @@ struct CheckInEditorScreen: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("sleep-session-type")
                     if let editingSleepID, store.state.checkins.sleep.first(where: { $0.id == editingSleepID })?.isDurationOnly == true {
-                        Text("This duration-only record has no measured bed/wake times. The fields below are a draft; set the real times before updating. The original duration and quality remain in the legacy archive.").font(.footnote)
+                        Text("This duration-only record has no measured bed/wake times. The fields below are a draft; set the real times before updating. The saved duration and quality stay unchanged until you update this record.").font(.footnote)
                     }
                     DatePicker("Bedtime", selection: $bedtime, displayedComponents: .hourAndMinute)
                     DatePicker("Wake time", selection: $wakeTime, displayedComponents: .hourAndMinute)
@@ -858,7 +863,7 @@ struct CheckInCategoryHistoryScreen: View {
                     if sleepRecords.isEmpty { ContentUnavailableView("No sleep history", systemImage: "moon.zzz", description: Text("Recorded overnight sleep and naps appear here.")) }
                     ForEach(sleepRecords) { record in
                         if let date = LocalDay.formatter.date(from: record.wakeDate) {
-                            NavigationLink(destination: CheckInScreen(initialDate: date, focusSection: .sleep, sleepID: record.id)) {
+                            NavigationLink(destination: CheckInEditorScreen(initialDate: date, focusSection: .sleep, sleepID: record.id)) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(record.isNap ? "Nap" : "Overnight sleep").font(.headline)
                                     let quality = record.qualityRating.map { "\($0)/5 stars" } ?? "not rated"
@@ -876,7 +881,7 @@ struct CheckInCategoryHistoryScreen: View {
                     if weightRecords.isEmpty { ContentUnavailableView("No weight history", systemImage: "scalemass", description: Text("Daily weight entries appear here.")) }
                     ForEach(weightRecords) { record in
                         if let date = LocalDay.formatter.date(from: record.date) {
-                            NavigationLink(destination: CheckInScreen(initialDate: date, focusSection: .weight)) {
+                            NavigationLink(destination: CheckInEditorScreen(initialDate: date, focusSection: .weight)) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("\(record.date) · \(displayedWeight(record.kilograms)) \(store.state.home.preferredWeightUnit)")
                                     Text("Tap to inspect or edit this measurement").font(.caption).foregroundStyle(.secondary)
@@ -892,7 +897,7 @@ struct CheckInCategoryHistoryScreen: View {
                     if supplementRecords.isEmpty { ContentUnavailableView("No supplement history", systemImage: "pills", description: Text("Taken and undone doses appear here.")) }
                     ForEach(supplementRecords) { record in
                         if let date = LocalDay.formatter.date(from: record.date) {
-                            NavigationLink(destination: CheckInScreen(initialDate: date, focusSection: .supplements)) {
+                            NavigationLink(destination: CheckInEditorScreen(initialDate: date, focusSection: .supplements)) {
                                 LabeledContent(record.supplementName, value: "\(record.date) · \(record.taken ? "Taken" : "Not taken")")
                             }
                             .accessibilityIdentifier("history-supplement-\(record.id.uuidString)")
@@ -922,7 +927,7 @@ struct CheckInCategoryHistoryScreen: View {
                     ForEach(habitDates, id: \.self) { key in
                         if let date = LocalDay.formatter.date(from: key) {
                             let metrics = DailyHomeMetrics(state: store.state, date: date)
-                            NavigationLink(destination: CheckInScreen(initialDate: date, focusSection: .sleep)) {
+                            NavigationLink(destination: CheckInEditorScreen(initialDate: date, focusSection: .sleep)) {
                                 LabeledContent(key, value: "\(metrics.completedCount)/\(metrics.eligibleCount) · streak \(metrics.perfectDayStreak)")
                             }
                             .accessibilityIdentifier("history-habit-day-\(key)")

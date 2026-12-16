@@ -153,41 +153,31 @@ final class DailyHomeUITests: XCTestCase {
 
     func testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections() throws {
         let app = launchApp()
-        let habitSleep = app.buttons["habit-sleep"]
-        XCTAssertTrue(habitSleep.waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(habitSleep.frame.height, 20, "Habit rows need a reliable touch target")
-        habitSleep.tap()
-        XCTAssertTrue(app.buttons["sleep-save"].waitForExistence(timeout: 5), "Habits Sleep region must open Sleep controls")
-        tapBack(in: app)
-
-        app.buttons["habit-weight"].tap()
-        XCTAssertTrue(app.buttons["weight-save"].waitForExistence(timeout: 5), "Habits Weight region must open Weight controls")
-        tapBack(in: app)
-
-        app.buttons["habit-supplements"].tap()
-        XCTAssertTrue(app.buttons["supplement-add"].waitForExistence(timeout: 5), "Habits Supplements region must open supplement controls")
-        tapBack(in: app)
-
-        app.buttons["checkin-sleep"].tap()
-        XCTAssertTrue(app.buttons["sleep-save"].waitForExistence(timeout: 5), "Daily Check-in Sleep value must open Sleep controls")
-        tapBack(in: app)
-
-        app.buttons["checkin-weight"].tap()
-        XCTAssertTrue(app.buttons["weight-save"].waitForExistence(timeout: 5), "Daily Check-in Weight value must open Weight controls")
-        tapBack(in: app)
-
-        app.buttons["checkin-supplements"].tap()
-        XCTAssertTrue(app.buttons["supplement-add"].waitForExistence(timeout: 5), "Daily Check-in Supplements must open supplement controls")
-        tapBack(in: app)
-
-        app.buttons["checkin-checklist"].tap()
-        XCTAssertTrue(app.buttons["supplement-add"].waitForExistence(timeout: 5), "Checklist icon must open the supplement checklist")
+        for id in ["habit-sleep", "habit-weight", "habit-supplements", "checkin-sleep", "checkin-weight", "checkin-supplements", "checkin-checklist"] {
+            let shortcut = app.buttons[id]
+            XCTAssertTrue(shortcut.waitForExistence(timeout: 10))
+            XCTAssertGreaterThanOrEqual(shortcut.frame.height, 20)
+            shortcut.tap()
+            if id.contains("sleep") {
+                XCTAssertTrue(app.buttons["sleep-journal-log"].waitForExistence(timeout: 5), "Sleep shortcut opens the real Log/Edit action")
+                XCTAssertTrue(app.staticTexts["sleep-journal-date"].exists)
+            } else if id.contains("weight") {
+                XCTAssertTrue(app.buttons["journal-weight-save"].waitForExistence(timeout: 5))
+                XCTAssertTrue(app.textFields["journal-weight-input"].exists)
+            } else {
+                XCTAssertTrue(app.buttons["Mark All Taken"].waitForExistence(timeout: 5))
+                XCTAssertTrue(app.buttons["supplement-manage"].exists)
+                XCTAssertGreaterThan(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "routine-toggle-")).count, 0)
+            }
+            tapBack(in: app)
+            XCTAssertTrue(shortcut.waitForExistence(timeout: 5), "One Back returns from the journal to Home")
+        }
     }
 
     func testNextWorkoutStartActionCreatesAnActiveWorkout() throws {
         let app = launchApp()
         app.buttons["view-next-workout"].tap()
-        XCTAssertTrue(app.buttons["New workout"].waitForExistence(timeout: 5), "View Workout must open the Training screen")
+        XCTAssertTrue(app.buttons["training-start-next"].waitForExistence(timeout: 5), "View Workout opens the daily Training page with its primary action")
         tapBack(in: app)
 
         app.buttons["start-next-workout"].tap()
@@ -312,6 +302,7 @@ final class DailyHomeUITests: XCTestCase {
         let app = launchApp()
         app.buttons["Training tab"].tap()
 
+        openProgramManagement(in: app)
         let newWorkout = app.buttons["New workout"]
         XCTAssertTrue(newWorkout.waitForExistence(timeout: 5))
         newWorkout.tap()
@@ -584,6 +575,9 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 5))
 
         app.buttons["History tab"].tap()
+        let reports = app.buttons["history-detailed-reports"]
+        scrollToElement(reports, in: app); reports.tap()
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
         let historyRows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "history-workout-"))
         let historyList = app.collectionViews.firstMatch
         for _ in 0..<12 where historyRows.count < 2 { historyList.swipeUp() }
@@ -718,6 +712,7 @@ final class DailyHomeUITests: XCTestCase {
     func testProgramSwitchingPreservesIndependentRotationAndSkipAdvancesOnlyScheduledProgram() throws {
         let app = launchApp(trainingPrograms: true)
         app.buttons["Training tab"].tap()
+        openProgramManagement(in: app)
 
         let programA = app.buttons.matching(NSPredicate(format: "label CONTAINS[cd] %@", "Program A")).firstMatch
         let programB = app.buttons.matching(NSPredicate(format: "label CONTAINS[cd] %@", "Program B")).firstMatch
@@ -1046,6 +1041,9 @@ final class DailyHomeUITests: XCTestCase {
         scrollToElement(logRecipe, in: app)
         XCTAssertTrue(logRecipe.waitForExistence(timeout: 5))
         logRecipe.tap()
+        XCTAssertTrue(app.buttons["food-confirm-log"].waitForExistence(timeout: 5), "Recipes use the same explicit portion confirmation")
+        XCTAssertEqual(app.textFields["food-quantity"].value as? String, "1")
+        app.buttons["food-confirm-log"].tap()
         scrollToElement(caloriesTotal, in: app, towardTop: true)
         XCTAssertTrue(caloriesTotal.waitForExistence(timeout: 5))
         let expectedRecipeTotal = String(caloriesBeforeRecipe + 450)
@@ -1247,7 +1245,7 @@ final class DailyHomeUITests: XCTestCase {
     }
 
     private func tapBack(in app: XCUIApplication, expectingTitle: String? = nil) {
-        let currentBar = app.navigationBars.firstMatch
+        let currentBar = app.navigationBars.allElementsBoundByIndex.last(where: { $0.isHittable }) ?? app.navigationBars.firstMatch
         let currentTitle = currentBar.identifier
         let backButton = currentBar.buttons.element(boundBy: 0)
         XCTAssertTrue(backButton.waitForExistence(timeout: 5), "The current screen has a back button")
@@ -1261,12 +1259,32 @@ final class DailyHomeUITests: XCTestCase {
             !app.navigationBars[currentTitle].exists
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [departed], timeout: 10), .completed, "Back leaves \(currentTitle) before the next interaction")
+        if currentTitle == "Sleep & Check-ins", expectingTitle == nil, app.navigationBars["Sleep"].exists {
+            app.navigationBars["Sleep"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 5))
+        }
         if let expectingTitle {
             XCTAssertTrue(app.navigationBars[expectingTitle].waitForExistence(timeout: 5), "Back navigation returns to \(expectingTitle)")
         }
     }
 
+    private func openProgramManagement(in app: XCUIApplication) {
+        let manage = app.buttons["training-manage-program"]
+        scrollToElement(manage, in: app)
+        XCTAssertTrue(manage.isHittable)
+        manage.tap()
+        XCTAssertTrue(app.navigationBars["Manage Program"].waitForExistence(timeout: 5))
+    }
+
     private func scrollToElement(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, maxSwipes: Int = 20) {
+        let toolIDs = ["food-copy-meals", "food-create-recipe", "food-recently-deleted-link"]
+        if toolIDs.contains(element.identifier), !element.exists {
+            let tools = app.buttons["Food library, recipes and tools"]
+            scrollToElement(tools, in: app)
+            XCTAssertTrue(tools.isHittable)
+            tools.tap()
+        }
+        if element.identifier == "food-targets", !element.exists { app.buttons["Nutrition options"].tap() }
         // Reacquire the visible list on each pass: navigation, sheets, and
         // List virtualization can replace its accessibility element while a
         // workflow is running.
@@ -1321,6 +1339,8 @@ final class DailyHomeUITests: XCTestCase {
     func testCheckInSleepNapWeightAndSupplementWorkflow() throws {
         let app = launchApp()
         app.buttons["Sleep tab"].tap()
+        XCTAssertTrue(app.buttons["sleep-journal-nap"].waitForExistence(timeout: 5))
+        app.buttons["sleep-journal-nap"].tap()
 
         let sessionType = app.segmentedControls["sleep-session-type"]
         XCTAssertTrue(sessionType.waitForExistence(timeout: 5))
@@ -1332,6 +1352,7 @@ final class DailyHomeUITests: XCTestCase {
         let sleepRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "sleep-edit-", "Nap")).firstMatch
         scrollToElement(sleepRow, in: app)
         XCTAssertTrue(sleepRow.waitForExistence(timeout: 5), "A nap is saved as a separate check-in record")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "sleep-edit-", "Overnight sleep")).firstMatch.exists, "Logging a nap preserves the overnight record")
         let sleepID = String(sleepRow.identifier.dropFirst("sleep-edit-".count))
         app.buttons["sleep-delete-\(sleepID)"].tap()
         let restoreSleep = app.buttons["restore-sleep-\(sleepID)"]
@@ -1402,6 +1423,8 @@ final class DailyHomeUITests: XCTestCase {
     func testCategoryHistoryNavigationAndEditableCheckInRecords() throws {
         let app = launchApp()
         app.buttons["Sleep tab"].tap()
+        XCTAssertTrue(app.buttons["sleep-journal-nap"].waitForExistence(timeout: 5))
+        app.buttons["sleep-journal-nap"].tap()
 
         let sessionType = app.segmentedControls["sleep-session-type"]
         XCTAssertTrue(sessionType.waitForExistence(timeout: 5))
@@ -1442,7 +1465,7 @@ final class DailyHomeUITests: XCTestCase {
         tapBack(in: app)
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 5))
         app.buttons["History tab"].tap()
-        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Progress & History"].waitForExistence(timeout: 5))
         let categoryIDs = [
             "history-category-training", "history-category-nutrition", "history-category-weight",
             "history-category-sleep", "history-category-supplements", "history-category-habits"
@@ -1506,7 +1529,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["history-supplement-\(doseID)"].waitForExistence(timeout: 5), "Restoring a dose returns it to dated supplement history")
         XCTAssertFalse(app.buttons["Delete Permanently"].exists,
                        "Restore must not activate the neighbouring permanent-delete action")
-        tapBack(in: app, expectingTitle: "History")
+        tapBack(in: app, expectingTitle: "Progress & History")
 
         let habitsCategory = app.buttons["history-category-habits"]
         scrollToElement(habitsCategory, in: app, towardTop: true)

@@ -95,12 +95,16 @@ struct FoodScreen: View {
             }
             .navigationTitle("Nutrition")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu {
-                Button("Nutrition targets") { presentedSheet = .targets(date: dateKey) }
+                Button("Nutrition targets") { presentedSheet = .targets(date: dateKey) }.accessibilityIdentifier("food-targets")
                 Button("Manage meals") { presentedSheet = .manageMeals }
                 Button("Copy previous meals") { presentedSheet = .copyMeals(date: dateKey) }
                 Button("Create custom food") { presentFoodEntry(.manual) }
             } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Nutrition options") } }
-            .onChange(of: logs.count) { old, new in if new > old { undoFoodID = logs.max { $0.confirmedAt < $1.confirmedAt }?.id } }
+            .onChange(of: store.state.nutrition.logs.filter { $0.deletedAt == nil }.map(\.id)) { old, new in
+                let added = Set(new).subtracting(old)
+                if let log = logs.filter({ added.contains($0.id) }).max(by: { $0.confirmedAt < $1.confirmedAt }) { undoFoodID = log.id }
+            }
+            .onChange(of: selectedDate) { _, _ in undoFoodID = nil }
             .safeAreaInset(edge: .bottom) { if let id = undoFoodID { HStack { Text("Food added"); Spacer(); Button("Undo") { store.deleteFoodLog(id); undoFoodID = nil }; Button("Dismiss", systemImage: "xmark") { undoFoodID = nil }.labelStyle(.iconOnly) }.padding().background(.regularMaterial) } }
         .logbookPageStyle(.food)
             .navigationDestination(isPresented: $showingFoodHistory) { FoodHistoryScreen() }
@@ -168,6 +172,7 @@ struct FoodScreen: View {
             selectedDate = Calendar.current.startOfDay(for: .now)
             showingHydration = true
         case .adherence:
+            showTools = true
             DispatchQueue.main.async { withAnimation { proxy.scrollTo("food-trends", anchor: .center) } }
         case .targets:
             selectedDate = Calendar.current.startOfDay(for: .now)
@@ -811,23 +816,26 @@ private struct FoodQuantityConfirmationScreen: View {
                     HStack { ForEach(unit.lowercased() == "g" || unit.lowercased() == "ml" ? [50.0, 100.0, 200.0] : [0.5, 1.0, 2.0], id: \.self) { amount in Button(amount.formatted()) { quantity = amount }.buttonStyle(.bordered) } }
                     Text("\(date) · \(food.source)").font(.caption).foregroundStyle(.secondary)
                 }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-                Section("Nutrition preview") {
-                    LabeledContent("Calories", value: "\(Int(food.calories * multiplier)) kcal")
-                    LabeledContent("Protein", value: "\(Int(food.protein * multiplier)) g")
-                    LabeledContent("Carbohydrates", value: "\(Int(food.carbohydrates * multiplier)) g")
-                    LabeledContent("Fat", value: "\(Int(food.fat * multiplier)) g")
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+
             }
             .task {
                 if let last = store.state.nutrition.logs.filter({ $0.foodID == food.id && $0.deletedAt == nil }).max(by: { $0.confirmedAt < $1.confirmedAt }), Self.units(for: food).contains(last.unit), last.quantity.isFinite, last.quantity > 0 { unit = last.unit; quantity = last.quantity }
                 quantityFocused = true
             }
             .safeAreaInset(edge: .bottom) {
-                Button("Add \(quantity.formatted()) \(FoodPortionUnit.suffix(unit)) to \(meal.name)") {
-                    if store.logFood(food, meal: meal, quantity: quantity, unit: unit, confirmed: true, date: date) { dismiss() }
-                    else { saveError = store.persistenceError ?? "The food could not be saved. Check the amount and try again." }
-                }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(LogbookArea.food.onAccent(store.state.home.theme.palette)).frame(maxWidth: .infinity).padding().background(.regularMaterial)
-                    .disabled(!quantity.isFinite || quantity <= 0 || multiplier <= 0).accessibilityIdentifier("food-confirm-log")
+                VStack(spacing: 10) {
+                    Text("\(Int(food.calories * multiplier)) kcal").font(.title3.bold())
+                        .accessibilityIdentifier("food-quantity-calories-preview")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 16) { quantityMacros }
+                        VStack(alignment: .leading, spacing: 4) { quantityMacros }
+                    }.font(.subheadline)
+                    Button("Add \(quantity.formatted()) \(FoodPortionUnit.suffix(unit)) to \(meal.name)") {
+                        if store.logFood(food, meal: meal, quantity: quantity, unit: unit, confirmed: true, date: date) { dismiss() }
+                        else { saveError = store.persistenceError ?? "The food could not be saved. Check the amount and try again." }
+                    }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(LogbookArea.food.onAccent(store.state.home.theme.palette)).frame(maxWidth: .infinity)
+                        .disabled(!quantity.isFinite || quantity <= 0 || multiplier <= 0).accessibilityIdentifier("food-confirm-log")
+                }.padding().frame(maxWidth: .infinity).background(.regularMaterial)
             }
             .alert("Food not saved", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) { Button("OK", role: .cancel) { saveError = nil } } message: { Text(saveError ?? "") }
             .navigationTitle("Choose quantity")
@@ -839,6 +847,12 @@ private struct FoodQuantityConfirmationScreen: View {
             }
         }
     }
+    @ViewBuilder private var quantityMacros: some View {
+        Text("Protein \(Int(food.protein * multiplier)) g")
+        Text("Carbs \(Int(food.carbohydrates * multiplier)) g")
+        Text("Fat \(Int(food.fat * multiplier)) g")
+    }
+
 }
 
 private struct ManualFoodEntryScreen: View {

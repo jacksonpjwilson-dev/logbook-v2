@@ -12,6 +12,7 @@ struct DefaultTrainingWidgetView: View {
     @State private var actionTemplate: WorkoutTemplate?
     @State private var selectedTemplate: WorkoutTemplate?
     @State private var selectedCalendarDate: Date?
+    @State private var managingProgram = false
 
     var body: some View {
         Group {
@@ -34,6 +35,9 @@ struct DefaultTrainingWidgetView: View {
                 }
             }
             Button("Cancel", role: .cancel) { actionTemplate = nil }
+        }
+        .sheet(isPresented: $managingProgram) {
+            NavigationStack { ManageTrainingScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { managingProgram = false } } } }
         }
         .sheet(item: $selectedTemplate) { template in
             NavigationStack { WorkoutTemplateScreen(templateID: template.id) }
@@ -118,7 +122,7 @@ struct DefaultTrainingWidgetView: View {
                 .frame(maxHeight: .infinity)
             }
 
-            Button(action: openTraining) {
+            Button { managingProgram = true } label: {
                 HStack(spacing: 3) {
                     Text("Edit Full Split")
                     Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold))
