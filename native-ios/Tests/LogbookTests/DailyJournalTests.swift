@@ -85,7 +85,7 @@ final class DailyJournalTests: XCTestCase {
         XCTAssertEqual(log.calories, 346, accuracy: 0.001); XCTAssertEqual(log.quantity, 173)
         store.deleteFoodLog(log.id)
         XCTAssertNil(store.state.nutritionTotals(on: LocalDay.string()).calories)
-        XCTAssertEqual(store.state.nutrition.foods.first?.basisAmount, 100)
+        XCTAssertEqual(store.state.nutrition.foods.first { $0.id == food.id }?.basisAmount, 100)
         XCTAssertFalse(store.logFood(food, meal: meal, quantity: Double.greatestFiniteMagnitude, unit: "g", confirmed: true))
     }
     @MainActor

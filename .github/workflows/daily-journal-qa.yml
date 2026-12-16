@@ -19,13 +19,29 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
       - run: brew install xcodegen
+      - name: Prepare exact simulator on ephemeral runner
+        id: simulator
+        run: |
+          mkdir -p native-ios/QA/artifacts
+          python3 ci/ensure-test-simulator.py '${{ matrix.device }}' > native-ios/QA/artifacts/journal-runner-device.json
+          cat native-ios/QA/artifacts/journal-runner-device.json
+          python3 - <<'PYDEVICE'
+          import json, os, sys
+          device = json.load(open('native-ios/QA/artifacts/journal-runner-device.json'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('available=' + str(device['available']).lower() + '\n')
+          if not device['available']:
+              sys.exit('Requested device/runtime unavailable; no tests executed.')
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('LOGBOOK_TEST_SIMULATOR_ID=' + device['device_id'] + '\n')
+          PYDEVICE
       - name: Complete unit suite
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
             -only-testing:LogbookTests
       - name: Targeted daily workflows and Phase 4 regressions
-        if: always()
+        if: always() && steps.simulator.outputs.available == 'true'
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
@@ -36,5 +52,5 @@ jobs:
         if: always()
         with:
           name: daily-journal-${{ strategy.job-index }}
-          path: native-ios/QA/artifacts/daily-home-*/
+          path: native-ios/QA/artifacts/
           retention-days: 14
