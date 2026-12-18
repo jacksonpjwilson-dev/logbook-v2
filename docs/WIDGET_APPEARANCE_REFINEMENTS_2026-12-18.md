@@ -1,0 +1,9 @@
+# Widget appearance refinements — December 18, 2026
+
+The user's latest request supersedes the earlier category-background and stronger-tint requests for this scope. Category colours are accents only; each theme owns widget materials, surface opacity, borders, shadows and primary typography. Preserve all grid footprints, content, navigation, customization and stored data.
+
+Use jade Nutrition, sapphire Training, amethyst Sleep, champagne Habits/achievements, teal Weight, cyan Hydration and slate-blue History/analytics. Adapt chroma centrally for neutral/monochromatic versus colourful themes and brightness for dark themes. Completed tracking is green regardless of category; Daily Check-In uses each metric's identity when incomplete, with neutral labels and values.
+
+Empty progress uses neutral tracks; no coloured empty calorie stroke. Actual progress retains accurate values and distinct protein/carbohydrate/fat accents. Calendar retains its date cells, four fixed-position food/supplement/weight/sleep icons, blue completed-workout dates, counts, month navigation, today highlight and date selection. Remove only the individual icon boxes, borders and fills. Icons become green/grey/subdued-grey for complete/missing/future, with sufficient contrast on blue. Optional legend must not crowd the calendar; existing named icons and accessibility descriptions identify each metric.
+
+Verification: all four Home pages and every existing theme; empty and populated progress, theme materials, neutral appearance, uncluttered calendar, original layout and user flows. Compile and run targeted visual/functional checks; record exact-source limits without treating unexecuted checks as passes. Finish and checkpoint this scope before the subsequently queued Dashboard Polish and Dynamic Widgets package.

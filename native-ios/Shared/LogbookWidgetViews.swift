@@ -8,7 +8,7 @@ struct NutritionDeviceWidgetContent: View {
     let family: WidgetFamily
     var previewWaterAction: (() -> Void)? = nil
     private var snapshot: WidgetNutritionSnapshot { WidgetNutritionSnapshot(state: state, date: date) }
-    private var palette: ThemePalette { state.home.theme.palette.tinted(for: .food) }
+    private var palette: ThemePalette { state.home.theme.palette.accented(for: .food) }
     private var small: Bool { family == .systemSmall }
     private var large: Bool { family == .systemLarge }
 
@@ -41,7 +41,7 @@ struct NutritionDeviceWidgetContent: View {
             Circle().stroke(palette.trackColor, lineWidth: small ? 5 : 10)
             Circle().trim(from: 0, to: calorieProgress)
                 .stroke(palette.accentColor, style: StrokeStyle(lineWidth: small ? 5 : 10, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+                .rotationEffect(.degrees(-90)).opacity(calorieProgress > 0 ? 1 : 0)
             VStack(spacing: 0) {
                 Text(snapshot.caloriesRemaining.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
                     .font(.system(size: small ? 20 : large ? 36 : 27, weight: .bold, design: .rounded))
@@ -62,13 +62,13 @@ struct NutritionDeviceWidgetContent: View {
 
     private var macroBars: some View {
         VStack(spacing: small ? 3 : large ? 9 : 6) {
-            macro("Protein", symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
-            macro("Carbs", symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
-            macro("Fat", symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
+            macro("Protein", color: palette.semanticColor(.food), symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
+            macro("Carbs", color: palette.semanticColor(.hydration), symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
+            macro("Fat", color: palette.semanticColor(.sleep), symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
         }.frame(maxWidth: .infinity)
     }
 
-    private func macro(_ title: String, symbol: String, goal: Double?, consumed: Double?) -> some View {
+    private func macro(_ title: String, color: Color, symbol: String, goal: Double?, consumed: Double?) -> some View {
         VStack(spacing: small ? 1 : 3) {
             HStack {
                 Label(title, systemImage: symbol)
@@ -78,15 +78,15 @@ struct NutritionDeviceWidgetContent: View {
             }.font(.system(size: small ? 8 : 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             GeometryReader { geometry in
                 Capsule().fill(palette.trackColor)
-                Capsule().fill(palette.accentColor)
-                    .frame(width: geometry.size.width * min(1, max(0, (consumed ?? 0) / max(1, goal ?? 1))))
+                Capsule().fill(color)
+                    .frame(width: geometry.size.width * WidgetProgress.fraction(consumed ?? 0, goal: goal))
             }.frame(height: small ? 3 : 5)
         }
     }
 
     private var water: some View {
         HStack(spacing: 4) {
-            Image(systemName: "drop.fill").foregroundStyle(palette.accentColor)
+            Image(systemName: "drop.fill").foregroundStyle(palette.semanticColor(.hydration))
             Text(snapshot.waterGoal.map { "\(snapshot.waterMilliliters)/\($0) mL" } ?? "\(snapshot.waterMilliliters) mL")
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityIdentifier("device-widget-water-total")
@@ -109,8 +109,8 @@ struct NutritionDeviceWidgetContent: View {
     private var waterButtonLabel: some View {
         Text("+250").font(.system(size: small ? 10 : 12, weight: .bold))
             .padding(.horizontal, small ? 5 : 10).padding(.vertical, small ? 5 : 7)
-            .foregroundStyle(palette.onAccentColor)
-            .background(palette.accentColor, in: Capsule())
+            .foregroundStyle(Color(hex: PaletteContrast.foreground(palette.onAccent, on: [palette.semanticHex(.hydration)])))
+            .background(palette.semanticColor(.hydration), in: Capsule())
     }
 }
 
@@ -118,7 +118,7 @@ struct NextWorkoutDeviceWidgetContent: View {
     let state: LogbookState
     let date: Date
     let family: WidgetFamily
-    private var palette: ThemePalette { state.home.theme.palette.tinted(for: .training) }
+    private var palette: ThemePalette { state.home.theme.palette.accented(for: .training) }
     private var template: WorkoutTemplate? { state.training.scheduledTemplate }
     private var active: WorkoutSession? { state.training.activeSession }
     private var title: String { active?.templateName ?? template?.name ?? "No workout planned" }

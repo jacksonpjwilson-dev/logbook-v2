@@ -11,7 +11,7 @@ final class PaletteContrastTests: XCTestCase {
                 }
                 for area in [LogbookArea.training, .food, .progress, .recovery, .hydration, .weight, .supplements] {
                     XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.readable(area.accentHex(light: palette.light)), surface), 4.5, theme.rawValue)
-                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(area.onAccentHex(palette), palette.readable(palette.tinted(for: area.section).accent)), 4.5, "\(theme.rawValue): semantic primary-button text")
+                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(area.onAccentHex(palette), palette.readable(palette.accented(for: area.section).accent)), 4.5, "\(theme.rawValue): semantic primary-button text")
                 }
                 let track = palette.trackHex
                 XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(track, surface), 3, theme.rawValue)
@@ -20,13 +20,17 @@ final class PaletteContrastTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(PaletteContrast.foreground(palette.onAccent, on: [action]), action), 4.5, theme.rawValue)
         }
     }
-    func testSectionTintsKeepExistingAndDerivedLabelsReadableForEveryTheme() {
+    func testSectionAccentsPreserveThemeMaterialsAndReadableLabelsForEveryTheme() {
         for theme in LogbookTheme.allCases {
             for section in LogbookSection.allCases {
                 let original = theme.palette
-                let tinted = original.tinted(for: section)
-                XCTAssertNotEqual(tinted.surface, original.surface, "\(theme): \(section)")
-                XCTAssertEqual(tinted.tinted(for: section).surface, tinted.surface, "Tint must not compound in nested panels")
+                let tinted = original.accented(for: section)
+                XCTAssertEqual(tinted.surface, original.surface, "\(theme): \(section)")
+                XCTAssertEqual(tinted.text, original.text)
+                XCTAssertEqual(tinted.muted, original.muted)
+                XCTAssertEqual(tinted.trackHex, original.trackHex)
+                XCTAssertEqual(tinted.materialAccent, original.accent)
+                XCTAssertEqual(tinted.accented(for: section).surface, tinted.surface, "Materials must not compound in nested panels")
                 for surface in tinted.protectedSurfaces {
                     for text in [tinted.readable(tinted.text), tinted.readable(tinted.muted), tinted.readable(tinted.accent), original.readable(original.text), original.readable(original.muted)] {
                         XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(text, surface), 4.5, "\(theme): \(section), \(text) on \(surface)")
@@ -36,13 +40,33 @@ final class PaletteContrastTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(PaletteContrast.foreground(tinted.onAccent, on: [tinted.readable(tinted.accent)]), tinted.readable(tinted.accent)), 4.5)
             }
         }
-        XCTAssertNotEqual(LogbookTheme.midnightLuxe.palette.tinted(for: .sleep).surface, LogbookTheme.midnightGlass.palette.tinted(for: .sleep).surface)
-        XCTAssertNotEqual(LogbookTheme.defaultTheme.palette.tinted(for: .sleep).surface, LogbookTheme.defaultTheme.palette.tinted(for: .training).surface)
+        XCTAssertNotEqual(LogbookTheme.midnightLuxe.palette.accented(for: .sleep).surface, LogbookTheme.midnightGlass.palette.accented(for: .sleep).surface)
+        XCTAssertNotEqual(LogbookTheme.defaultTheme.palette.semanticHex(.sleep), LogbookTheme.defaultTheme.palette.semanticHex(.training))
         let pages = HomeState.defaultPages
         XCTAssertNil(pages[0].visualSection, "Daily combines section colours")
         XCTAssertEqual(pages[1].visualSection, .training)
         XCTAssertEqual(pages[2].visualSection, .food)
-        XCTAssertEqual(pages[3].visualSection, .progress)
+        XCTAssertNil(pages[3].visualSection, "History mixes analytics, achievements and nutrition accents")
+    }
+
+    func testEmptyProgressAndCalendarStatesRemainDistinct() {
+        XCTAssertEqual(WidgetProgress.fraction(0, goal: 2000), 0)
+        XCTAssertEqual(WidgetProgress.fraction(450, goal: 2000), 0.225)
+        XCTAssertEqual(WidgetProgress.fraction(2500, goal: 2000), 1)
+        XCTAssertEqual(WidgetProgress.fraction(450, goal: nil), 0)
+        XCTAssertEqual(WidgetProgress.fraction(-10, goal: 2000), 0)
+        XCTAssertEqual(WidgetProgress.fraction(10, goal: 0), 0)
+        for theme in LogbookTheme.allCases {
+            let palette = theme.palette
+            for completed in [false, true] {
+                let color = palette.trackingIconHex(completed: completed, future: false, workoutCompleted: true)
+                XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(color, "#215CB2"), 3)
+            }
+            XCTAssertNotEqual(palette.trackingIconHex(completed: false, future: false, workoutCompleted: false), palette.trackingIconHex(completed: false, future: true, workoutCompleted: false))
+            XCTAssertNotEqual(palette.semanticHex(.food), palette.semanticHex(.hydration))
+            XCTAssertNotEqual(palette.semanticHex(.food), palette.semanticHex(.sleep))
+        }
+        XCTAssertLessThan(LogbookTheme.monochrome.palette.semanticChroma, LogbookTheme.neonGradient.palette.semanticChroma)
     }
 
     func testReferenceContrastAndExistingReadableColor() {

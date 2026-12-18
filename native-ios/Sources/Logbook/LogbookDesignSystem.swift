@@ -15,10 +15,10 @@ enum LogbookArea {
         case .supplements: .supplements
         }
     }
-    func accent(_ palette: ThemePalette) -> Color { Color(hex: palette.readable(palette.tinted(for: section).accent)) }
+    func accent(_ palette: ThemePalette) -> Color { Color(hex: palette.readable(palette.accented(for: section).accent)) }
     func onAccent(_ palette: ThemePalette) -> Color { Color(hex: onAccentHex(palette)) }
     func onAccentHex(_ palette: ThemePalette) -> String {
-        let tinted = palette.tinted(for: section)
+        let tinted = palette.accented(for: section)
         return PaletteContrast.foreground(tinted.onAccent, on: [palette.readable(tinted.accent)])
     }
     func accentHex(light: Bool) -> String { section.seed(light: light) }
@@ -38,7 +38,7 @@ struct LogbookPanel: View {
     let palette: ThemePalette
     var radius: CGFloat = 22
     var body: some View {
-        let palette = pageSection.map { self.palette.tinted(for: $0) } ?? self.palette
+        let palette = pageSection.map { self.palette.accented(for: $0) } ?? self.palette
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)

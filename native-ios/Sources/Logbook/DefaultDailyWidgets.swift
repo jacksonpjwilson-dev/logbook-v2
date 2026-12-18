@@ -210,9 +210,9 @@ private struct NutritionRemainingContent: View {
         VStack(spacing: 4) {
             ZStack {
                 Circle().stroke(palette.trackColor, lineWidth: diameter > 80 ? 9 : 5)
-                Circle().trim(from: 0, to: goals.calories.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0)
+                Circle().trim(from: 0, to: WidgetProgress.fraction(consumed, goal: goals.calories))
                     .stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 80 ? 9 : 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+                    .rotationEffect(.degrees(-90)).opacity(WidgetProgress.fraction(consumed, goal: goals.calories) > 0 ? 1 : 0)
                 VStack(spacing: 1) {
                     Text(goals.calories == nil ? "—" : remaining.formatted())
                         .font(.system(size: diameter * 0.24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
@@ -306,7 +306,7 @@ private struct HabitsContent: View {
         Button { openCheckIn(section) } label: {
             HStack(spacing: 6) {
                 Image(systemName: neutral ? "minus.circle" : complete ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: compact ? 10 : 12)).foregroundStyle(complete && !neutral ? (palette.light ? Color(hex: "#258467") : Color(hex: "#85DBB7")) : palette.mutedColor)
+                    .font(.system(size: compact ? 10 : 12)).foregroundStyle(complete && !neutral ? palette.completionColor : palette.mutedColor)
                 Text(title).font(.system(size: compact ? 10 : 12, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 2)
                 Text(value).font(.system(size: compact ? 9 : 11)).foregroundStyle(palette.mutedColor).lineLimit(1)
@@ -342,7 +342,7 @@ private struct CheckInContent: View {
                     }.frame(maxHeight: .infinity)
                     Button { openCheckIn(.supplements) } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: "pills.fill").foregroundStyle(palette.accentColor)
+                            Image(systemName: "pills.fill").foregroundStyle(metrics.supplementsComplete ? palette.completionColor : palette.semanticColor(.supplements))
                             Text("Supplements").font(.system(size: compact ? 10 : 11, weight: .medium)).lineLimit(1).layoutPriority(1)
                             Spacer(minLength: 0)
                             Text(metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)")
@@ -357,7 +357,9 @@ private struct CheckInContent: View {
     private func value(_ section: CheckInSection, title: String, symbol: String, value: String, compact: Bool) -> some View {
         Button { openCheckIn(section) } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Label(title, systemImage: symbol).font(.system(size: compact ? 10 : 11, weight: .medium)).foregroundStyle(LogbookArea.recovery.accent(palette))
+                Label { Text(title).foregroundStyle(palette.mutedColor) } icon: {
+                    Image(systemName: symbol).foregroundStyle((section == .sleep ? metrics.sleep != nil : metrics.weight != nil) ? palette.completionColor : palette.semanticColor(section == .sleep ? .sleep : .weight))
+                }.font(.system(size: compact ? 10 : 11, weight: .medium))
                 Text(value).font(.system(size: compact ? 18 : 24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
             }.frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("checkin-\(section.rawValue)")

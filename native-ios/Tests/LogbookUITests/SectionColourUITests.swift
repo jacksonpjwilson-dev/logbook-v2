@@ -4,6 +4,7 @@ final class SectionColourUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     func testEmptyWeeklySummaryUsesVacantRowAndOpensHistory() {
         let app = launch(theme: "default", empty: true)
+        capture(app, "Theme-materials-empty-Default-Daily")
         app.buttons["Progress & History page"].tap()
         let summary = app.buttons["home-weekly-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 8))
@@ -16,11 +17,14 @@ final class SectionColourUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Progress & History"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.state, .runningForeground)
     }
-    func testSectionTintCandidatesAcrossDefaultGoldAndDarkHomePages() {
-        for theme in ["default", "midnight-luxe", "midnight-glass"] {
+    func testThemeMaterialsAndSemanticAccentsAcrossEveryHomeTheme() {
+        executionTimeAllowance = 600
+        for theme in ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"] {
             let app = launch(theme: theme, empty: false)
             for title in ["Daily", "Training", "Food", "Progress & History"] {
                 app.buttons["\(title) page"].tap()
+                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: app.staticTexts["home-current-page"])
+                waitForExpectations(timeout: 5)
                 if title == "Progress & History" { XCTAssertTrue(app.buttons["home-weekly-summary"].waitForExistence(timeout: 5)) }
                 capture(app, "Section-colours-\(theme)-\(title)")
             }

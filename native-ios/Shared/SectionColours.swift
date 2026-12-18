@@ -1,14 +1,16 @@
 import Foundation
+import SwiftUI
 
 /// Presentation only: section colours never alter persisted themes or records.
 enum LogbookSection: String, CaseIterable {
-    case training, food, progress, sleep, hydration, weight, supplements
+    case training, food, progress, achievements, sleep, hydration, weight, supplements
 
     func seed(light: Bool) -> String {
         switch self {
         case .training: light ? "#245EC1" : "#A7CBFF"
         case .food: light ? "#117B4D" : "#8DE6B8"
-        case .progress: light ? "#A96E12" : "#E8CA87"
+        case .progress: light ? "#4E6689" : "#ACC0DC"
+        case .achievements: light ? "#8A691F" : "#E8CF94"
         case .sleep: light ? "#7A36B0" : "#D2B3F4"
         case .hydration: light ? "#087D99" : "#72D8ED"
         case .weight: light ? "#167476" : "#8BE0DC"
@@ -42,25 +44,37 @@ final class PaletteRenderCache: @unchecked Sendable {
 }
 
 extension ThemePalette {
-    var renderKey: String { [surface, text, muted, accent, onAccent, light ? "light" : "dark", sectionIdentity?.rawValue ?? "theme"].joined(separator: "|") }
-    func sectionSurface(for section: LogbookSection) -> String {
-        let hue = PaletteContrast.composite(accent, over: section.seed(light: true), opacity: 0.08)
-        let pigment = light ? PaletteContrast.composite(hue, over: "#FFFFFF", opacity: 0.38)
-                            : PaletteContrast.composite("#000000", over: hue, opacity: 0.48)
-        return PaletteContrast.composite(pigment, over: surface, opacity: 0.92)
+    var renderKey: String { [surface, text, muted, accent, onAccent, light ? "light" : "dark", sectionIdentity?.rawValue ?? "theme", materialAccent ?? accent, String(semanticChroma)].joined(separator: "|") }
+    /// Category affects accents only. Materials and typography belong to the theme.
+    func semanticHex(_ section: LogbookSection) -> String {
+        let seed = section.seed(light: light)
+        let neutral = light ? "#53606B" : "#BDCAD2"
+        let desaturated = PaletteContrast.composite(seed, over: neutral, opacity: semanticChroma)
+        let adapted = PaletteContrast.composite(materialAccent ?? accent, over: desaturated, opacity: 0.08)
+        return readable(adapted)
     }
-    func tinted(for section: LogbookSection) -> ThemePalette {
+    func semanticColor(_ section: LogbookSection) -> Color { Color(hex: semanticHex(section)) }
+    var completionColor: Color { Color(hex: completionHex) }
+    var completionHex: String { readable(light ? "#237455" : "#8ADCB2") }
+    func trackingIconHex(completed: Bool, future: Bool, workoutCompleted: Bool) -> String {
+        if workoutCompleted {
+            return completed ? "#A2F1C6" : future ? "#A3B0C2" : "#D9E1EA"
+        }
+        return completed ? completionHex : future ? PaletteContrast.composite(readable(muted), over: surface, opacity: 0.55) : readable(muted)
+    }
+    func accented(for section: LogbookSection) -> ThemePalette {
         if sectionIdentity == section { return self }
         return PaletteRenderCache.shared.palette(renderKey + "|" + section.rawValue) {
-            let sectionAccent = PaletteContrast.composite(accent, over: section.seed(light: light), opacity: 0.08)
-            var result = ThemePalette(surface: sectionSurface(for: section), text: text, muted: muted, accent: sectionAccent, onAccent: onAccent, light: light)
+            var result = ThemePalette(surface: surface, text: text, muted: muted, accent: semanticHex(section), onAccent: onAccent, light: light)
+            result.materialAccent = materialAccent ?? accent
+            result.semanticChroma = semanticChroma
             result.sectionIdentity = section
             return result
         }
     }
     func prepareSectionColours() {
         for section in LogbookSection.allCases {
-            let palette = tinted(for: section)
+            let palette = accented(for: section)
             _ = palette.textColor; _ = palette.mutedColor; _ = palette.accentColor
             _ = palette.trackColor; _ = palette.onAccentColor
         }
@@ -70,14 +84,14 @@ extension ThemePalette {
 extension HomeWidget {
     var visualSection: LogbookSection {
         if kind == .calendarHeatmap { return variant == "Workout Calendar" ? .training : .progress }
-        if kind == .trainingStreak && variant == "Habits Streak" { return .progress }
-        if kind == .mealTiming && variant == "Nutrition Adherence" { return .progress }
+        if kind == .trainingStreak { return .achievements }
+        if kind == .mealTiming && variant == "Nutrition Adherence" { return .food }
         switch kind {
         case .lastNight, .sleepChart, .sleepConsistency, .bedtimeTarget, .vitals: return .sleep
         case .weight, .weightTrend, .measurements: return .weight
         case .supplements: return .supplements
         case .water: return .hydration
-        case .personalRecords: return .progress
+        case .personalRecords: return .achievements
         default:
             switch kind.family {
             case "Training": return .training
@@ -96,5 +110,13 @@ extension HomePage {
         if sections.count == 1 { return sections.first }
         if !sections.isEmpty && sections.isSubset(of: [.food, .hydration]) { return .food }
         return nil
+    }
+}
+
+/// Presentation fraction only; persisted intake, targets and remaining values are unchanged.
+enum WidgetProgress {
+    static func fraction(_ consumed: Double, goal: Double?) -> Double {
+        guard consumed.isFinite, let goal, goal.isFinite, goal > 0 else { return 0 }
+        return min(1, max(0, consumed / goal))
     }
 }

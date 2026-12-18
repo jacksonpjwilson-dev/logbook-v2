@@ -44,7 +44,7 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
     }
 
     var palette: ThemePalette {
-        switch self {
+        var palette: ThemePalette = switch self {
         // Provisional starter values from the v2 handoff manifest. They remain
         // explicitly subject to visual review; the reference is conceptual.
         case .defaultTheme: .init(surface: "#D6E4F5", text: "#25456E", muted: "#426487", accent: "#2869A7", onAccent: "#FFFFFF", light: true)
@@ -65,6 +65,12 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .neonGradient: .init(surface: "#131235", text: "#FBF7FF", muted: "#DED4FF", accent: "#D7AAFF", onAccent: "#3A145A", light: false)
         case .tealCoral: .init(surface: "#073D45", text: "#F6FFFE", muted: "#CBE8E8", accent: "#FFB3A2", onAccent: "#542A24", light: false)
         }
+        switch self {
+        case .monochrome, .monochromePro, .slateGlass, .midnightLuxe, .coastalMinimal: palette.semanticChroma = 0.34
+        case .defaultTheme, .softPastel, .arcticMountain, .premiumGlass, .midnightGlass: palette.semanticChroma = 0.55
+        default: palette.semanticChroma = 0.78
+        }
+        return palette
     }
 
     /// Shared semantic theme values used by the native Home surfaces. Existing
@@ -132,29 +138,27 @@ struct ThemePalette {
     let onAccent: String
     let light: Bool
     var sectionIdentity: LogbookSection? = nil
+    var materialAccent: String? = nil
+    var semanticChroma: Double = 0.55
 
     var cardOpacity: Double { light ? 0.86 : 0.78 }
     var surfaceColor: Color { Color(hex: surface) }
+    var borderColor: Color { Color(hex: readable(materialAccent ?? accent)) }
     var textColor: Color { Color(hex: readable(text)) }
     var mutedColor: Color { Color(hex: readable(muted)) }
     var accentColor: Color { Color(hex: readable(accent)) }
     var onAccentColor: Color { Color(hex: PaletteContrast.foreground(onAccent, on: [readable(accent)])) }
     var trackHex: String {
         PaletteRenderCache.shared.colour("track|" + renderKey) {
-            let resting = PaletteContrast.composite(muted, over: surface, opacity: 0.18)
+            let resting = PaletteContrast.composite(light ? "#71808C" : "#8B939D", over: surface, opacity: 0.18)
             return PaletteContrast.foreground(resting, on: protectedSurfaces, minimum: 3)
         }
     }
     var trackColor: Color { Color(hex: trackHex) }
     var protectedSurfaces: [String] {
         PaletteRenderCache.shared.surfaces(renderKey) {
-            // Legacy labels that explicitly use the base theme must also remain
-            // readable on every stronger section surface in that theme.
-            let backgrounds = [surface] + (sectionIdentity == nil ? LogbookSection.allCases.map { sectionSurface(for: $0) } : [])
-            return backgrounds.flatMap {
-                [PaletteContrast.composite($0, over: "#000000", opacity: cardOpacity),
-                 PaletteContrast.composite($0, over: "#FFFFFF", opacity: cardOpacity)]
-            }
+            [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
+             PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
         }
     }
     func readable(_ hex: String) -> String { PaletteContrast.foreground(hex, on: protectedSurfaces) }

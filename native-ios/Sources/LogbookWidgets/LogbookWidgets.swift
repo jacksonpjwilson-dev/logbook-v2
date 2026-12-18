@@ -53,7 +53,7 @@ private struct NutritionWidgetView: View {
                 NutritionDeviceWidgetContent(state: entry.state, date: entry.date, family: family)
             }
         }
-        .containerBackground(for: .widget) { entry.state.home.theme.palette.tinted(for: .food).surfaceColor }
+        .containerBackground(for: .widget) { entry.state.home.theme.palette.accented(for: .food).surfaceColor }
         .widgetURL(URL(string: "logbook://food"))
     }
     private var progress: Double {
@@ -77,7 +77,7 @@ private struct TrainingWidgetView: View {
             default: NextWorkoutDeviceWidgetContent(state: entry.state, date: entry.date, family: family)
             }
         }
-        .containerBackground(for: .widget) { entry.state.home.theme.palette.tinted(for: .training).surfaceColor }
+        .containerBackground(for: .widget) { entry.state.home.theme.palette.accented(for: .training).surfaceColor }
         .widgetURL(URL(string: "logbook://training"))
     }
 }

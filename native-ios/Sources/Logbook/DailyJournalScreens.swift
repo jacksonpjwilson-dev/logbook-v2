@@ -10,7 +10,7 @@ struct JournalCard<Content: View>: View {
     let area: LogbookArea
     @ViewBuilder var content: Content
     var body: some View {
-        let palette = store.state.home.theme.palette.tinted(for: pageSection ?? area.section)
+        let palette = store.state.home.theme.palette.accented(for: pageSection ?? area.section)
         VStack(alignment: .leading, spacing: 16) {
             Label(title, systemImage: symbol).font(.headline).foregroundStyle(area.accent(store.state.home.theme.palette))
             content

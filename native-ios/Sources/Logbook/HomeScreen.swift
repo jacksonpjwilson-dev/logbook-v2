@@ -372,7 +372,7 @@ struct SharedHomeWidgetView: View {
     let width: CGFloat
     let height: CGFloat
     var sectionOverride: LogbookSection? = nil
-    private var palette: ThemePalette { store.state.home.theme.palette.tinted(for: sectionOverride ?? widget.visualSection) }
+    private var palette: ThemePalette { store.state.home.theme.palette.accented(for: widget.visualSection) }
     var editing = false
     var open: (LogbookRoute) -> Void = { _ in }
     var openCheckIn: (CheckInSection) -> Void = { _ in }
@@ -616,7 +616,7 @@ private struct DefaultProgressHomeWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
+        .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
         .onAppear {
@@ -666,18 +666,18 @@ private struct DefaultProgressHomeWidget: View {
             VStack(alignment: .leading, spacing: compact ? 5 : 10) {
                 Label("THIS WEEK", systemImage: "calendar").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).foregroundStyle(palette.mutedColor)
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: compact ? 6 : 10) {
-                    weeklyMetric("Workouts", value: String(summary.workouts), symbol: "dumbbell.fill", compact: compact)
-                    weeklyMetric("Food", value: summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged", symbol: "fork.knife", compact: compact)
-                    weeklyMetric("Sleep", value: sleep, symbol: "moon.fill", compact: compact)
-                    weeklyMetric("Weight", value: weight, symbol: "scalemass.fill", compact: compact)
+                    weeklyMetric("Workouts", value: String(summary.workouts), symbol: "dumbbell.fill", section: .training, compact: compact)
+                    weeklyMetric("Food", value: summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged", symbol: "fork.knife", section: .food, compact: compact)
+                    weeklyMetric("Sleep", value: sleep, symbol: "moon.fill", section: .sleep, compact: compact)
+                    weeklyMetric("Weight", value: weight, symbol: "scalemass.fill", section: .weight, compact: compact)
                 }.frame(maxHeight: .infinity)
             }.padding(compact ? 10 : 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("home-weekly-summary")
             .accessibilityLabel("This week: \(summary.workouts) completed workouts. Food: \(summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged"). Sleep: \(sleep). Weight: \(weight). Open History.")
     }
-    private func weeklyMetric(_ title: String, value: String, symbol: String, compact: Bool) -> some View {
+    private func weeklyMetric(_ title: String, value: String, symbol: String, section: LogbookSection, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: symbol).font(.system(size: compact ? 8 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
+            Label { Text(title).foregroundStyle(palette.mutedColor) } icon: { Image(systemName: symbol).foregroundStyle(palette.semanticColor(section)) }.font(.system(size: compact ? 8 : 10, weight: .medium))
             Text(value).font(.system(size: compact ? 11 : widget.size == .large ? 21 : 15, weight: .semibold, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.85).foregroundStyle(palette.textColor)
         }
@@ -741,9 +741,9 @@ private struct DefaultProgressHomeWidget: View {
                 Chart(series) { point in
                     if let date = LocalDay.formatter.date(from: point.date) {
                         LineMark(x: .value("Date", date), y: .value(unit, point.value))
-                            .interpolationMethod(selectedMetric == .weight ? .linear : .catmullRom).foregroundStyle(palette.accentColor)
+                            .interpolationMethod(selectedMetric == .weight ? .linear : .catmullRom).foregroundStyle(palette.semanticColor(selectedMetric == .weight ? .weight : selectedMetric == .sleep ? .sleep : selectedMetric == .strength ? .training : .food))
                         PointMark(x: .value("Date", date), y: .value(unit, point.value))
-                            .foregroundStyle(palette.accentColor)
+                            .foregroundStyle(palette.semanticColor(selectedMetric == .weight ? .weight : selectedMetric == .sleep ? .sleep : selectedMetric == .strength ? .training : .food))
                     }
                 }
                 .chartXAxis {
@@ -933,8 +933,8 @@ private struct DefaultProgressHomeWidget: View {
     }
     private func adherenceRing(_ percentage: Double, hasData: Bool, diameter: CGFloat) -> some View {
         ZStack {
-            Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: diameter > 90 ? 10 : 5)
-            Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 90 ? 10 : 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().stroke(palette.trackColor, lineWidth: diameter > 90 ? 10 : 5)
+            Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 90 ? 10 : 5, lineCap: .round)).rotationEffect(.degrees(-90)).opacity(percentage > 0 ? 1 : 0)
             Text(hasData ? "\(Int(percentage * 100))%" : "—").font(.system(size: diameter * 0.23, weight: .bold, design: .rounded))
         }.frame(width: diameter, height: diameter)
     }
@@ -1166,8 +1166,8 @@ private struct HomeWidgetCard: View {
             let goal = state.nutrition.waterGoalMilliliters
             HStack(spacing: 20) {
                 ZStack {
-                    Circle().stroke(LogbookArea.hydration.accent(palette).opacity(0.2), lineWidth: 9)
-                    Circle().trim(from: 0, to: goal.map { $0 > 0 ? min(1, Double(amount) / Double($0)) : 0 } ?? 0).stroke(LogbookArea.hydration.accent(palette), style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Circle().stroke(palette.trackColor, lineWidth: 9)
+                    Circle().trim(from: 0, to: WidgetProgress.fraction(Double(amount), goal: goal.map(Double.init))).stroke(LogbookArea.hydration.accent(palette), style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90)).opacity(amount > 0 && (goal ?? 0) > 0 ? 1 : 0)
                     Image(systemName: "drop.fill").font(.system(size: widget.size == .large ? 44 : 24)).foregroundStyle(LogbookArea.hydration.accent(palette))
                 }.frame(width: widget.size == .large ? 130 : 54, height: widget.size == .large ? 130 : 54)
                 Text(goal.map { "Daily goal\n\($0.formatted()) mL" } ?? "Set a hydration goal in Food").font(.system(size: widget.size == .large ? 18 : 11, weight: .semibold))
@@ -1443,7 +1443,7 @@ private struct DefaultFoodHomeWidgetView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
+        .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
     }
 
@@ -1471,7 +1471,7 @@ private struct DefaultFoodHomeWidgetView: View {
                     Text("WATER · \(todayWater) / \(waterGoal.map { String($0) } ?? "—") mL")
                         .font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     if let waterGoal, waterGoal > 0 {
-                        ProgressView(value: min(1, Double(todayWater) / Double(waterGoal))).tint(palette.accentColor)
+                        ProgressView(value: min(1, Double(todayWater) / Double(waterGoal))).tint(palette.semanticColor(.hydration))
                     }
                 }
                 Button {
@@ -1502,7 +1502,7 @@ private struct DefaultFoodHomeWidgetView: View {
             let end = Calendar.current.date(byAdding: .day, value: 7, to: start) ?? .now
             Chart(days) { day in
                 if let value = trend.value(day.value) {
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value(trend.title, value)).foregroundStyle(LogbookArea.food.accent(palette).gradient)
+                    BarMark(x: .value("Day", day.date, unit: .day), y: .value(trend.title, value)).foregroundStyle(palette.semanticColor(trend == .carbs ? .hydration : trend == .fats ? .sleep : .food).gradient)
                 }
                 if let goal = trend.value(day.targets) {
                     let dayStart = Calendar.current.startOfDay(for: day.date)
@@ -1660,11 +1660,11 @@ private struct CaloriesMacroVisual: View {
         HStack(spacing: 10) {
             VStack(spacing: 3) {
                 ZStack {
-                    Circle().stroke(palette.accentColor.opacity(0.18), lineWidth: 6)
+                    Circle().stroke(palette.trackColor, lineWidth: 6)
                     Circle()
                         .trim(from: 0, to: calorieGoal.map { $0 > 0 ? min(1, calorieCount / $0) : 0 } ?? 0)
                         .stroke(palette.accentColor, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                        .rotationEffect(.degrees(-90)).opacity(WidgetProgress.fraction(calorieCount, goal: calorieGoal) > 0 ? 1 : 0)
                     VStack(spacing: 0) {
                         Text(calorieGoal == nil ? "—" : "\(caloriesLeft)")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
