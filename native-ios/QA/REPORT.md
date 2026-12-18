@@ -1,3 +1,9 @@
+## December 17 — Phase 5 navigation repair; final checks running
+
+Source `5e9303de94e89540b00940aa7d37b8dae6f8e2bf` fixes Sleep dock routing, preserves My Foods access, separates workout editor/card identities and updates test journeys without weakening data assertions. Signed app/widget/Watch/test build passed; 127 application and 22 test inputs match. Full prior-source iPhone 16 results: units **133/0/2**, UI **33/14/1**; failures remain under remediation. Current-source Daily Journal #5 and full #234 are running, not passed. See `native-ios/QA/PHASE_5_2026-12-16.md` for device-specific evidence and source history.
+
+**Phase 5 is not installed.** The user reported USB/unlock, but Xcode still reports the iPhone unavailable, with no USB iPhone detected; deployment script stopped safely before installation. Last confirmed installation remains `37f71d3`. Continue current-source CI and fix observed failures, then deploy/verify 15-second survival when reachable. Preserve unrelated QA/Xcode changes; no HealthKit enablement, reset or main merge.
+
 ## December 16 — Phase 5 implemented checkpoint; iOS verification pending
 
 Application implementation `b5aa753d584b524b3665bb1e0208f65602f6f447`; latest CI/test revision `53b5f3994d47894b81c3519df5c2b0933dc308f1` has identical app inputs. Daily first-open, confirmed quantity entry and purpose-built internal journals are implemented; management/recovery remains accessible. Signed app/widget/Watch/test build passed. Host checks **34 passed / 0 failed / 0 skipped**, overlapping iOS units. Signed build inputs: 127 app/resource and 22 tests matched. **Phase 5 is not installed**; deployment stopped safely on unavailable iPhone. Last confirmed installed app remains `37f71d3`.
