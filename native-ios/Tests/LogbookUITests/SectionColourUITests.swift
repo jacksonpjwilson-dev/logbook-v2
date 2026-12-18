@@ -7,7 +7,7 @@ final class SectionColourUITests: XCTestCase {
         app.buttons["Progress & History page"].tap()
         let summary = app.buttons["home-weekly-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 8))
-        XCTAssertTrue(summary.label.contains("0 completed workouts"))
+        XCTAssertTrue(summary.label.contains("0 completed workouts"), summary.label)
         XCTAssertTrue(summary.label.contains("Food: Not logged"))
         XCTAssertTrue(summary.label.contains("Sleep: Not logged"))
         XCTAssertTrue(summary.label.contains("Weight: Not logged"))

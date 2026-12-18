@@ -653,7 +653,6 @@ private struct DefaultProgressHomeWidget: View {
                 }.frame(maxHeight: .infinity)
             }.padding(compact ? 10 : 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("home-weekly-summary")
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel("This week: \(summary.workouts) completed workouts. Food: \(summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged"). Sleep: \(sleep). Weight: \(weight). Open History.")
     }
     private func weeklyMetric(_ title: String, value: String, symbol: String, compact: Bool) -> some View {
