@@ -27,6 +27,25 @@ final class SectionColourUITests: XCTestCase {
             app.terminate()
         }
     }
+    func testRepeatedNativeSwipesSettleOnEveryHomePage() {
+        let app = launch(theme: "default", empty: true)
+        let current = app.staticTexts["home-current-page"]
+        for _ in 0..<2 {
+            for title in ["Training", "Food", "Progress & History"] {
+                app.swipeLeft()
+                XCTAssertTrue(NSPredicate(format: "label == %@", title).evaluate(with: current) || current.waitForExistence(timeout: 3))
+                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: current)
+                waitForExpectations(timeout: 5)
+            }
+            for title in ["Food", "Training", "Daily"] {
+                app.swipeRight()
+                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: current)
+                waitForExpectations(timeout: 5)
+            }
+        }
+        XCTAssertEqual(app.state, .runningForeground)
+        capture(app, "Repeated-native-swipes-Daily")
+    }
     private func launch(theme: String, empty: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-theme=\(theme)"] + (empty ? ["--qa-empty-home"] : [])

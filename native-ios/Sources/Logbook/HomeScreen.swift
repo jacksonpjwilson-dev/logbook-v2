@@ -62,6 +62,8 @@ struct HomeScreen: View {
                 .padding(.bottom, 8)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { palette.prepareSectionColours() }
+        .onChange(of: theme) { _, _ in palette.prepareSectionColours() }
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
             if !isEditing { isEditing = true }
         })
@@ -522,6 +524,8 @@ private struct DefaultProgressHomeWidget: View {
     var availableHeight: CGFloat = 320
     let openHistory: () -> Void
     let openHistoryDate: (String) -> Void
+    @State private var cachedWeeklySummary: WeeklySummary?
+    @State private var summaryDay = ""
     @State private var selectedMetric: ProgressMetric = .weight
     @State private var selectedExerciseID = ""
     @State private var displayedActivityMonth = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: .now)) ?? .now
@@ -616,8 +620,24 @@ private struct DefaultProgressHomeWidget: View {
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
         .onAppear {
-            if selectedExerciseID.isEmpty { selectedExerciseID = exerciseOptions.first?.id ?? "" }
+            if widget.kind == .graph, selectedExerciseID.isEmpty { selectedExerciseID = exerciseOptions.first?.id ?? "" }
+            refreshWeeklySummaryIfNeeded()
         }
+        .onChange(of: state.nutrition.logs) { _, _ in refreshWeeklySummary() }
+        .onChange(of: state.checkins.sleep) { _, _ in refreshWeeklySummary() }
+        .onChange(of: state.checkins.weights) { _, _ in refreshWeeklySummary() }
+        .onChange(of: state.training.completedSessions) { _, _ in refreshWeeklySummary() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in refreshWeeklySummary() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in refreshWeeklySummaryIfNeeded() }
+    }
+
+    private func refreshWeeklySummaryIfNeeded() {
+        if cachedWeeklySummary == nil || summaryDay != LocalDay.string(.now) { refreshWeeklySummary() }
+    }
+    private func refreshWeeklySummary() {
+        guard widget.kind == .weeklySummary else { return }
+        cachedWeeklySummary = WeeklySummary(state: state)
+        summaryDay = LocalDay.string(.now)
     }
 
     private var emptyMetricMessage: String {
@@ -635,7 +655,7 @@ private struct DefaultProgressHomeWidget: View {
     }
 
     private var weeklySummaryWidget: some View {
-        let summary = WeeklySummary(state: state)
+        let summary = cachedWeeklySummary ?? WeeklySummary.empty
         let compact = widget.size == .small
         let sleep = summary.averageSleepMinutes.map { "\($0 / 60)h \($0 % 60)m" } ?? "Not logged"
         let weight = summary.weightChangeKilograms.map { value in

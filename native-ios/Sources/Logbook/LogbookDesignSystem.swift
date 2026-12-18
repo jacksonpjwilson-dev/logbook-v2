@@ -15,11 +15,11 @@ enum LogbookArea {
         case .supplements: .supplements
         }
     }
-    func accent(_ palette: ThemePalette) -> Color { palette.tinted(for: section).accentColor }
+    func accent(_ palette: ThemePalette) -> Color { Color(hex: palette.readable(palette.tinted(for: section).accent)) }
     func onAccent(_ palette: ThemePalette) -> Color { Color(hex: onAccentHex(palette)) }
     func onAccentHex(_ palette: ThemePalette) -> String {
         let tinted = palette.tinted(for: section)
-        return PaletteContrast.foreground(tinted.onAccent, on: [tinted.readable(tinted.accent)])
+        return PaletteContrast.foreground(tinted.onAccent, on: [palette.readable(tinted.accent)])
     }
     func accentHex(light: Bool) -> String { section.seed(light: light) }
 

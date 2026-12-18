@@ -11,7 +11,7 @@ final class PaletteContrastTests: XCTestCase {
                 }
                 for area in [LogbookArea.training, .food, .progress, .recovery, .hydration, .weight, .supplements] {
                     XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.readable(area.accentHex(light: palette.light)), surface), 4.5, theme.rawValue)
-                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(area.onAccentHex(palette), palette.tinted(for: area.section).readable(palette.tinted(for: area.section).accent)), 4.5, "\(theme.rawValue): semantic primary-button text")
+                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(area.onAccentHex(palette), palette.readable(palette.tinted(for: area.section).accent)), 4.5, "\(theme.rawValue): semantic primary-button text")
                 }
                 let track = palette.trackHex
                 XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(track, surface), 3, theme.rawValue)

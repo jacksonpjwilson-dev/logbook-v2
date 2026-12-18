@@ -13,3 +13,7 @@ The user requested this follow-up after the current Phase 5 fixes and verificati
 This explicit request authorizes section-colour adaptation across themes in this scope. It does not approve unrelated theme redesign, alter the dashboard geometry or constitute visual acceptance of an implementation.
 
 Status: implemented after the functional-repair checkpoint. Shared app and native Home Screen widget palettes adapt by section and theme; numeric contrast checks passed on the physical iPhone. Targeted rendered checks and visual approval remain separate.
+
+## December 18 follow-up
+
+The user requested more dramatic section tints and reported glitches during horizontal Home page swipes. Strengthen each theme-aware section surface while retaining readable foregrounds. Reduce repeated rendering work without changing the four-page order, grid footprints, native horizontal paging or stored data. Automated page navigation is distinct from measured frame pacing and user visual approval.

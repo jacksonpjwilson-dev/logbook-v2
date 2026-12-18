@@ -140,13 +140,22 @@ struct ThemePalette {
     var accentColor: Color { Color(hex: readable(accent)) }
     var onAccentColor: Color { Color(hex: PaletteContrast.foreground(onAccent, on: [readable(accent)])) }
     var trackHex: String {
-        let resting = PaletteContrast.composite(muted, over: surface, opacity: 0.18)
-        return PaletteContrast.foreground(resting, on: protectedSurfaces, minimum: 3)
+        PaletteRenderCache.shared.colour("track|" + renderKey) {
+            let resting = PaletteContrast.composite(muted, over: surface, opacity: 0.18)
+            return PaletteContrast.foreground(resting, on: protectedSurfaces, minimum: 3)
+        }
     }
     var trackColor: Color { Color(hex: trackHex) }
     var protectedSurfaces: [String] {
-        [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
-         PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
+        PaletteRenderCache.shared.surfaces(renderKey) {
+            // Legacy labels that explicitly use the base theme must also remain
+            // readable on every stronger section surface in that theme.
+            let backgrounds = [surface] + (sectionIdentity == nil ? LogbookSection.allCases.map { sectionSurface(for: $0) } : [])
+            return backgrounds.flatMap {
+                [PaletteContrast.composite($0, over: "#000000", opacity: cardOpacity),
+                 PaletteContrast.composite($0, over: "#FFFFFF", opacity: cardOpacity)]
+            }
+        }
     }
     func readable(_ hex: String) -> String { PaletteContrast.foreground(hex, on: protectedSurfaces) }
 }
@@ -174,6 +183,10 @@ enum PaletteContrast {
         return (max(x, y) + 0.05) / (min(x, y) + 0.05)
     }
     static func foreground(_ preferred: String, on surfaces: [String], minimum: Double = 4.5) -> String {
+        let key = preferred + "|" + String(minimum) + "|" + surfaces.joined(separator: "|")
+        return PaletteRenderCache.shared.colour(key) { calculateForeground(preferred, on: surfaces, minimum: minimum) }
+    }
+    private static func calculateForeground(_ preferred: String, on surfaces: [String], minimum: Double) -> String {
         func worst(_ color: String) -> Double { surfaces.map { ratio(color, $0) }.min() ?? 1 }
         if worst(preferred) >= minimum { return preferred }
         let destination = worst("#0A1728") > worst("#FFFFFF") ? "#0A1728" : "#FFFFFF"

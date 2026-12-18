@@ -2,6 +2,7 @@ import Foundation
 
 /// Local-calendar summary of real records, without filling missing observations.
 struct WeeklySummary {
+    static let empty = WeeklySummary(state: .empty)
     let workouts: Int
     let foodDays: Int
     let recordedNights: Int
