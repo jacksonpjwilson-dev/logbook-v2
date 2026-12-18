@@ -46,6 +46,10 @@ final class UsabilityUITests: XCTestCase {
                 let water = app.staticTexts["device-widget-water-total"]
                 XCTAssertTrue(water.exists)
                 app.buttons["device-widget-add-water"].tap()
+                let updated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    Int((water.label.components(separatedBy: "/").first ?? "").filter(\.isNumber)) == 1000 + number * 250
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 8), .completed)
                 let consumed = String((water.label.components(separatedBy: "/").first ?? "").filter(\.isNumber))
                 XCTAssertEqual(Int(consumed), 1000 + number * 250, "Actual water label: \(water.label)")
                 XCTAssertTrue(app.staticTexts["Protein"].exists)
@@ -89,7 +93,10 @@ final class UsabilityUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [quantityClosed], timeout: 8), .completed)
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 8))
         for _ in 0..<8 { if manage.isHittable { break }; app.swipeUp() }
-        manage.tap(); app.buttons["Remove Meal 4"].tap()
+        manage.tap()
+        XCTAssertTrue(app.navigationBars["Manage meals"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Remove Meal 4"].waitForExistence(timeout: 5))
+        app.buttons["Remove Meal 4"].tap()
         capture(app, "Removed-meals-remain-restorable")
         app.navigationBars["Manage meals"].buttons["Done"].tap()
         let retained = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "retained-meal-food-")).firstMatch

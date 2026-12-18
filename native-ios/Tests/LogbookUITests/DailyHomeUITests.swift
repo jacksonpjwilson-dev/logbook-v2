@@ -745,6 +745,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Workout saved"].waitForExistence(timeout: 5))
         app.buttons["workout-summary-done"].tap()
         tapBack(in: app)
+        if !app.navigationBars["Manage Program"].exists { openProgramManagement(in: app) }
         XCTAssertTrue(programA.label.contains("Program A Workout 2"), "Completing an out-of-order workout records history without advancing the scheduled workout")
 
         scrollToElement(programB, in: app, towardTop: true)
@@ -909,7 +910,7 @@ final class DailyHomeUITests: XCTestCase {
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()
-        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5), app.debugDescription)
         attachScreenshot(of: app, named: "Food-Recently-Deleted-Candidate")
         let restore = app.buttons["restore-food-\(deletedFoodID)"]
         XCTAssertTrue(restore.waitForExistence(timeout: 5), "Recently Deleted should retain the same food entry")
@@ -965,8 +966,10 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "Food Home quick logging routes into the persisted hydration history")
+        tapBack(in: app, expectingTitle: "Nutrition")
 
         let waterQuickAdd = app.buttons["water-quick-500"]
+        scrollToElement(waterQuickAdd, in: app)
         XCTAssertTrue(waterQuickAdd.waitForExistence(timeout: 5))
         waterQuickAdd.tap()
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
@@ -1099,7 +1102,7 @@ final class DailyHomeUITests: XCTestCase {
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()
-        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5), app.debugDescription)
         let restoreRecipe = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "restore-recipe-")).firstMatch
         XCTAssertTrue(restoreRecipe.waitForExistence(timeout: 5), "Saved recipes remain recoverable after deletion")
         restoreRecipe.tap()
@@ -1129,7 +1132,7 @@ final class DailyHomeUITests: XCTestCase {
         let copyMeal = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Meal 4")).firstMatch
         scrollToElement(copyMeal, in: app)
         copyMeal.tap()
-        let addToMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "add-to-meal-")).firstMatch
+        let addToMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "add-to-meal-", "Add food to Meal 4")).firstMatch
         scrollToElement(addToMeal, in: app)
         XCTAssertTrue(addToMeal.waitForExistence(timeout: 5))
         let mealAddIdentifier = addToMeal.identifier
@@ -1224,7 +1227,7 @@ final class DailyHomeUITests: XCTestCase {
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()
-        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Recently Deleted"].waitForExistence(timeout: 5), app.debugDescription)
         let restore = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "restore-water-")).firstMatch
         XCTAssertTrue(restore.waitForExistence(timeout: 5), "Deleted water entries remain recoverable for 30 days")
         restore.tap()
@@ -1247,12 +1250,26 @@ final class DailyHomeUITests: XCTestCase {
     }
 
     private func tapBack(in app: XCUIApplication, expectingTitle: String? = nil) {
-        let currentBar = app.navigationBars.allElementsBoundByIndex.last(where: { $0.isHittable }) ?? app.navigationBars.firstMatch
+        var foregroundBar: XCUIElement?
+        var foregroundButton: XCUIElement?
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            // iOS keeps underlying bars with infinite/zero button frames while
+            // sheets and workout summaries transition. Query hittability only
+            // after a usable frame exists, and reacquire the foreground bar.
+            for bar in app.navigationBars.allElementsBoundByIndex.reversed() {
+                guard bar.exists, bar.frame.minY.isFinite, bar.frame.width > 0, bar.isHittable else { continue }
+                for button in bar.buttons.allElementsBoundByIndex {
+                    guard button.exists, button.frame.minY.isFinite, button.frame.width > 0,
+                          button.isEnabled, button.isHittable else { continue }
+                    foregroundBar = bar; foregroundButton = button
+                    return true
+                }
+            }
+            return false
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "The foreground Back control finishes layout")
+        guard let currentBar = foregroundBar, let backButton = foregroundButton else { return }
         let currentTitle = currentBar.identifier
-        let backButton = currentBar.buttons.element(boundBy: 0)
-        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "The current screen has a back button")
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: backButton)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, "Back is ready after the preceding list or navigation update")
         backButton.tap()
 
         // Underlying Home controls can exist before the pop transition ends.
@@ -1282,8 +1299,8 @@ final class DailyHomeUITests: XCTestCase {
         // A missing query has no accessibility snapshot: reading its identifier
         // raises before scrolling can reveal an advanced tool.
         if !element.exists {
-            let tools = app.buttons["Food library, recipes and tools"]
-            if tools.exists {
+            let tools = app.buttons["food-tools-disclosure"]
+            if tools.exists && tools.value as? String == "Collapsed" {
                 scrollToElement(tools, in: app)
                 if tools.isHittable { tools.tap() }
             }
@@ -1292,9 +1309,11 @@ final class DailyHomeUITests: XCTestCase {
         // List virtualization can replace its accessibility element while a
         // workflow is running.
         let pinnedFooter = app.buttons["finish-workout"]
+        let undoFooter = app.buttons["Undo"].firstMatch
         for attempt in 0..<maxSwipes {
             if element.exists {
-                let aboveFooter = !pinnedFooter.exists || element.frame.maxY < pinnedFooter.frame.minY - 8
+                let aboveFooter = (!pinnedFooter.exists || element.frame.maxY < pinnedFooter.frame.minY - 8)
+                    && (!undoFooter.exists || !undoFooter.isHittable || element.frame.maxY < undoFooter.frame.minY - 12)
                 let visibleTop = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
                 let insideViewport = element.frame.minY >= visibleTop && element.frame.maxY <= app.frame.maxY - 12
                 if element.isHittable && aboveFooter && insideViewport { return }
@@ -1302,7 +1321,8 @@ final class DailyHomeUITests: XCTestCase {
             // Coordinates on the current app avoid stale indexed collection
             // references during navigation, and support ScrollView journals.
             let top = (app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY) + 12
-            let bottom = pinnedFooter.exists ? min(app.frame.maxY - 70, pinnedFooter.frame.minY - 12) : app.frame.maxY - 90
+            let workoutBottom = pinnedFooter.exists ? min(app.frame.maxY - 70, pinnedFooter.frame.minY - 12) : app.frame.maxY - 90
+            let bottom = undoFooter.exists && undoFooter.isHittable ? min(workoutBottom, undoFooter.frame.minY - 12) : workoutBottom
             let height = max(80, bottom - top)
             let searchingEarlier = attempt < maxSwipes / 2 ? towardTop : !towardTop
             let scrollDown = element.exists ? element.frame.midY < top : searchingEarlier

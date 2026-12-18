@@ -90,7 +90,18 @@ struct FoodScreen: View {
                     removedMealFoodSection
                     NavigationLink("Water and hydration", destination: HydrationJournalScreen()).id("food-hydration")
                     Button("Nutrition history") { showingFoodHistory = true }.accessibilityIdentifier("food-history-link")
-                    DisclosureGroup("Food library, recipes and tools", isExpanded: $showTools) { foodToolsSection; nutritionTrendsSection; hydrationSection }
+                    VStack(alignment: .leading, spacing: 14) {
+                        Button { withAnimation { showTools.toggle() } } label: {
+                            HStack {
+                                Text("Food library, recipes and tools")
+                                Spacer()
+                                Image(systemName: showTools ? "chevron.up" : "chevron.down")
+                            }.frame(minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                            .accessibilityIdentifier("food-tools-disclosure")
+                            .accessibilityValue(showTools ? "Expanded" : "Collapsed")
+                        if showTools { foodToolsSection; nutritionTrendsSection; hydrationSection }
+                    }
                 }.padding(16)
             }
             .navigationTitle("Nutrition")
@@ -289,15 +300,16 @@ struct FoodScreen: View {
     }
 
     private var mealsSection: some View {
-        Section {
-            ForEach(store.state.nutrition.meals) { meal in
-                mealRow(meal)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Meals").font(.headline)
+                Spacer()
+                Button("Manage") { presentedSheet = .manageMeals }
+                    .buttonStyle(.bordered).frame(minWidth: 64, minHeight: 44)
+                    .accessibilityIdentifier("food-manage-meals")
             }
-
-        } header: {
-            HStack { Text("Meals"); Spacer(); Button("Manage") { presentedSheet = .manageMeals }.accessibilityIdentifier("food-manage-meals") }
-        }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-            .id("food-meals")
+            ForEach(store.state.nutrition.meals) { meal in mealRow(meal) }
+        }.id("food-meals")
     }
 
     @ViewBuilder private var removedMealFoodSection: some View {
@@ -345,6 +357,7 @@ struct FoodScreen: View {
                 presentFoodEntry(.search)
             } label: { Label("Add to Meal", systemImage: "plus") }
                 .accessibilityIdentifier("add-to-meal-\(meal.id.uuidString)")
+                .accessibilityLabel("Add food to \(meal.name)")
         } label: {
             HStack {
                 Image(systemName: "fork.knife.circle.fill").font(.system(size: 28)).foregroundStyle(LogbookArea.food.accent(store.state.home.theme.palette))
@@ -446,7 +459,8 @@ struct FoodScreen: View {
     }
 
     private var foodToolsSection: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Food tools").font(.headline)
             NavigationLink("Recently Deleted") { RecentlyDeletedFoodScreen() }.accessibilityIdentifier("food-recently-deleted-link")
             Button { presentedSheet = .copyMeals(date: dateKey) } label: { Label("Copy meals or day…", systemImage: "doc.on.doc") }
                 .accessibilityIdentifier("food-copy-meals")
@@ -455,8 +469,7 @@ struct FoodScreen: View {
             if let recipes = store.state.nutrition.recipes?.filter({ $0.deletedAt == nil }), !recipes.isEmpty {
                 ForEach(recipes) { recipe in recipeRow(recipe) }
             }
-        } header: { Text("Food tools") }
-            .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+        }.buttonStyle(.borderless)
     }
 
     private func recipeRow(_ recipe: FoodRecipe) -> some View {
