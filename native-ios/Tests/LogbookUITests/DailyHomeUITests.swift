@@ -344,7 +344,7 @@ final class DailyHomeUITests: XCTestCase {
             "Dragging a workout handle should update the saved split order"
         )
         XCTAssertNotEqual(rows.element(boundBy: 0).identifier, firstID)
-        app.navigationBars["Manage Program"].buttons["Done"].tap()
+        app.buttons["training-edit-mode"].tap()
 
         rows.firstMatch.tap()
         XCTAssertTrue(app.buttons["workout-template-add-exercise"].waitForExistence(timeout: 5))

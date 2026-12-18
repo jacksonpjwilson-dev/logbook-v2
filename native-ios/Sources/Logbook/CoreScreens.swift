@@ -163,7 +163,7 @@ struct ManageTrainingScreen: View {
         .navigationTitle("Manage Program")
         .logbookPageStyle(.training)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { EditButton() }
+            ToolbarItem(placement: .topBarLeading) { EditButton().accessibilityIdentifier("training-edit-mode") }
             ToolbarItem(placement: .topBarTrailing) { Button { creatingProgram = false; editingProgramID = nil; showCreate = true } label: { Image(systemName: "plus") }.accessibilityLabel("New workout") }
         }
         .environment(\.editMode, $editMode)
