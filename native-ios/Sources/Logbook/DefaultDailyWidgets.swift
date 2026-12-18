@@ -332,7 +332,7 @@ private struct CheckInContent: View {
                     HStack {
                         Text("DAILY CHECK-IN").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).tracking(0.25).lineLimit(1)
                         Spacer(minLength: 1)
-                        Button { openCheckIn(.supplements) } label: { Image(systemName: "checklist").frame(width: 22, height: 22) }
+                        Button { openCheckIn(.supplements) } label: { Image(systemName: "checklist").frame(width: 24, height: 24).fixedSize().contentShape(Rectangle()) }
                             .buttonStyle(.plain).foregroundStyle(palette.accentColor)
                             .accessibilityIdentifier("checkin-checklist").accessibilityLabel("Open check-in checklist")
                     }.foregroundStyle(palette.mutedColor)

@@ -32,8 +32,9 @@ final class PhaseThreeUITests: XCTestCase {
         let selected = app.staticTexts["food-date-key"].label
         capture(app, "Phase3-Food-summary")
         for (id, title) in [("personal", "My Foods"), ("recent", "Recent Foods"), ("search", "Search Foods")] {
-            let action = app.buttons["food-quick-\(id)"]
-            if !action.isHittable { app.swipeUp() }
+            if id == "personal" { app.buttons["Nutrition options"].tap() }
+            else { app.buttons["food-add-food"].tap() }
+            let action = app.buttons[id == "personal" ? "food-library-personal" : "food-option-\(id)"]
             XCTAssertTrue(action.waitForExistence(timeout: 5)); action.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8))
             capture(app, "Phase3-Food-\(id)")

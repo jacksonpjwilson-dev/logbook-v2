@@ -85,6 +85,9 @@ final class UsabilityUITests: XCTestCase {
         XCTAssertTrue(app.buttons["food-confirm-log"].waitForExistence(timeout: 5), "Creating a definition must still require consumed-quantity confirmation")
         XCTAssertEqual(app.textFields["food-quantity"].value as? String, "1", "A whole item starts at one, not 100")
         app.buttons["food-confirm-log"].tap()
+        let quantityClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Choose quantity"])
+        XCTAssertEqual(XCTWaiter.wait(for: [quantityClosed], timeout: 8), .completed)
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 8))
         for _ in 0..<8 { if manage.isHittable { break }; app.swipeUp() }
         manage.tap(); app.buttons["Remove Meal 4"].tap()
         capture(app, "Removed-meals-remain-restorable")

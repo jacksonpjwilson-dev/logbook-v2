@@ -119,9 +119,8 @@ final class DailyHomeUITests: XCTestCase {
 
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
-        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
-        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
-        XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "The Home hydration action persists to today's water log")
+        XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "The Home hydration action persists to today's water log")
         tapBack(in: app)
         app.buttons["Food page"].tap()
 
@@ -468,7 +467,7 @@ final class DailyHomeUITests: XCTestCase {
     func testProgressionSuggestionRequiresAndAppliesExplicitAcceptance() throws {
         let app = launchApp()
         app.buttons["Training tab"].tap()
-        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-cycle-card-")).firstMatch
         scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
@@ -493,7 +492,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["workout-summary-done"].tap()
         tapBack(in: app)
 
-        let nextTemplate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        let nextTemplate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-cycle-card-")).firstMatch
         XCTAssertTrue(nextTemplate.waitForExistence(timeout: 5))
         nextTemplate.tap()
         app.buttons["workout-template-start"].tap()
@@ -531,7 +530,7 @@ final class DailyHomeUITests: XCTestCase {
         let trainingTab = app.buttons["Training tab"]
         XCTAssertTrue(waitForHittability(of: trainingTab))
         trainingTab.tap()
-        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-cycle-card-")).firstMatch
         scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
@@ -714,8 +713,8 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["Training tab"].tap()
         openProgramManagement(in: app)
 
-        let programA = app.buttons.matching(NSPredicate(format: "label CONTAINS[cd] %@", "Program A")).firstMatch
-        let programB = app.buttons.matching(NSPredicate(format: "label CONTAINS[cd] %@", "Program B")).firstMatch
+        let programA = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "training-program-", "Program A")).firstMatch
+        let programB = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "training-program-", "Program B")).firstMatch
         XCTAssertTrue(programA.waitForExistence(timeout: 5))
         XCTAssertTrue(programB.waitForExistence(timeout: 5))
         XCTAssertTrue(programA.label.contains("Upper Body"), "Program A begins with its first workout")
@@ -761,7 +760,7 @@ final class DailyHomeUITests: XCTestCase {
     func testProgressionSuggestionCanBeDeclinedWithoutChangingPlannedLoad() throws {
         let app = launchApp(progressionHistory: true)
         app.buttons["Training tab"].tap()
-        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-template-")).firstMatch
+        let template = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "training-cycle-card-")).firstMatch
         scrollToElement(template, in: app)
         XCTAssertTrue(template.waitForExistence(timeout: 5))
         template.tap()
@@ -946,7 +945,8 @@ final class DailyHomeUITests: XCTestCase {
             XCTAssertTrue(chart.label.contains(metric), "The selected \(metric.lowercased()) metric is reflected in the chart")
         }
 
-        scrollToElement(app.buttons["food-targets"], in: app, towardTop: true)
+        app.buttons["Nutrition options"].tap()
+        XCTAssertTrue(app.buttons["food-targets"].waitForExistence(timeout: 5))
         app.buttons["food-targets"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition targets"].waitForExistence(timeout: 5))
         replaceText(in: app.textFields["nutrition-target-calories"], with: "2200")
@@ -962,9 +962,8 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["Food page"].tap()
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
-        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
-        scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
-        XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("250 mL"), "Food Home quick logging routes into the persisted hydration history")
+        XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "Food Home quick logging routes into the persisted hydration history")
 
         let waterQuickAdd = app.buttons["water-quick-500"]
         XCTAssertTrue(waterQuickAdd.waitForExistence(timeout: 5))
@@ -1120,9 +1119,12 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(updatedFoodDate.waitForExistence(timeout: 5), "Previous-day control selects the prior date before logging")
         XCTAssertTrue(app.staticTexts["No calorie target"].waitForExistence(timeout: 5), "The historical day has no recorded calorie target")
 
-        let addMeal = app.buttons["Add meal"]
+        app.buttons["Nutrition options"].tap()
+        app.buttons["Manage meals"].tap()
+        let addMeal = app.buttons["manage-add-meal"]
         scrollToElement(addMeal, in: app)
         addMeal.tap()
+        app.navigationBars["Manage meals"].buttons["Done"].tap()
         let copyMeal = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Meal 4")).firstMatch
         scrollToElement(copyMeal, in: app)
         copyMeal.tap()
@@ -1191,8 +1193,7 @@ final class DailyHomeUITests: XCTestCase {
 
     func testWaterHistoryCanBeDeletedAndRestoredThroughRecentlyDeleted() throws {
         let app = launchApp()
-        app.buttons["Food page"].tap()
-        app.buttons["food-home-water-log"].tap()
+        app.buttons["Food tab"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         let customEntry = app.buttons["water-custom-entry"]
         scrollToElement(customEntry, in: app)
@@ -1277,14 +1278,15 @@ final class DailyHomeUITests: XCTestCase {
     }
 
     private func scrollToElement(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, maxSwipes: Int = 20) {
-        let toolIDs = ["food-copy-meals", "food-create-recipe", "food-recently-deleted-link"]
-        if toolIDs.contains(element.identifier), !element.exists {
+        // A missing query has no accessibility snapshot: reading its identifier
+        // raises before scrolling can reveal an advanced tool.
+        if !element.exists {
             let tools = app.buttons["Food library, recipes and tools"]
-            scrollToElement(tools, in: app)
-            XCTAssertTrue(tools.isHittable)
-            tools.tap()
+            if tools.exists {
+                scrollToElement(tools, in: app)
+                if tools.isHittable { tools.tap() }
+            }
         }
-        if element.identifier == "food-targets", !element.exists { app.buttons["Nutrition options"].tap() }
         // Reacquire the visible list on each pass: navigation, sheets, and
         // List virtualization can replace its accessibility element while a
         // workflow is running.

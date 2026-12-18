@@ -317,7 +317,7 @@ struct TrainingScreen: View {
                                 Text(template.name).font(.headline)
                                 Text("\(template.exercises.count) exercises").font(.caption)
                             }.frame(maxWidth: .infinity, minHeight: 95, alignment: .leading).padding(12).background(LogbookArea.training.accent(store.state.home.theme.palette).opacity(template.id == next?.id ? 0.22 : 0.08), in: RoundedRectangle(cornerRadius: 16))
-                        }.buttonStyle(.plain).accessibilityIdentifier("training-template-\(template.id)")
+                        }.buttonStyle(.plain).accessibilityIdentifier("training-cycle-card-\(template.id)")
                             .contextMenu { Button("Set as Next Workout") { store.setNextWorkout(template.id) } }
                     }
                 }

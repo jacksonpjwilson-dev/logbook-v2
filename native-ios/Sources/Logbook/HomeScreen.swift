@@ -1702,7 +1702,10 @@ private struct LogbookDock: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.0) { item in
-                Button { path = [item.0] } label: {
+                Button {
+                    if item.0 == .checkins { store.focusCheckIn(.sleep) }
+                    path = [item.0]
+                } label: {
                     let selected = path.last == item.0 || (path.isEmpty && item.0 == .training)
                     VStack(spacing: 4) {
                         Image(systemName: item.2).font(.system(size: 16, weight: .semibold)).frame(height: 18)

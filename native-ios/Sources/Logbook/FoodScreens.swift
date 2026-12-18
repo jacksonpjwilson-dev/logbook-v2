@@ -98,6 +98,7 @@ struct FoodScreen: View {
                 Button("Nutrition targets") { presentedSheet = .targets(date: dateKey) }.accessibilityIdentifier("food-targets")
                 Button("Manage meals") { presentedSheet = .manageMeals }
                 Button("Copy previous meals") { presentedSheet = .copyMeals(date: dateKey) }
+                Button("My Foods") { presentFoodEntry(.personal) }.accessibilityIdentifier("food-library-personal")
                 Button("Create custom food") { presentFoodEntry(.manual) }
             } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Nutrition options") } }
             .onChange(of: store.state.nutrition.logs.filter { $0.deletedAt == nil }.map(\.id)) { old, new in
