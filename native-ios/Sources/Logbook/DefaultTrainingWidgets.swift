@@ -68,21 +68,7 @@ struct DefaultTrainingWidgetView: View {
 
     private var splitCard: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 5) {
-                Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(palette.accentColor)
-                Text("WORKOUT SPLIT")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .tracking(0.45)
-                    .lineLimit(1)
-                Spacer(minLength: 2)
-                Text(state.training.activeProgram?.name ?? "Program")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .lineLimit(1)
-                    .foregroundStyle(palette.mutedColor)
-            }
-            .foregroundStyle(palette.mutedColor)
+            DashboardWidgetHeader(title: "Workout split", symbol: "dumbbell.fill", palette: palette, section: .training, detail: state.training.activeProgram?.name ?? "Program")
 
             if upcoming.isEmpty {
                 Spacer(minLength: 0)
@@ -137,7 +123,7 @@ struct DefaultTrainingWidgetView: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+        .background(DashboardWidgetMaterial(palette: palette, radius: tokens.cornerRadius))
         .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
@@ -243,7 +229,7 @@ struct DefaultTrainingWidgetView: View {
             }.foregroundStyle(palette.accentColor)
         }.buttonStyle(.plain).foregroundStyle(palette.textColor).padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+            .background(DashboardWidgetMaterial(palette: palette, radius: tokens.cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius).stroke(palette.borderColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home-widget-workout-calendar")
@@ -252,14 +238,7 @@ struct DefaultTrainingWidgetView: View {
     private var calendarCard: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(palette.accentColor)
-                Text("WORKOUT CALENDAR")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .tracking(0.45)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+                DashboardWidgetHeader(title: "Workout calendar", symbol: "calendar", palette: palette, section: .training)
                 Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold)).frame(width: 32, height: 32) }
                     .accessibilityLabel("Previous workout month")
                     .accessibilityIdentifier("training-calendar-previous")
@@ -313,7 +292,7 @@ struct DefaultTrainingWidgetView: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+        .background(DashboardWidgetMaterial(palette: palette, radius: tokens.cornerRadius))
         .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)

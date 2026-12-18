@@ -70,6 +70,10 @@ struct LogbookApp: App {
         }
         #if DEBUG
         store.installDefaultDailyQAFixture()
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-dashboard-state=") }),
+           let value = DashboardWorkoutStatus(rawValue: String(argument.dropFirst("--qa-dashboard-state=".count))) {
+            store.installDashboardStateQAFixture(value)
+        }
         if ProcessInfo.processInfo.arguments.contains("--qa-usability") { store.installUsabilityQAFixture() }
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-profile-name=") }) {
             store.updateProfileName(String(argument.dropFirst("--qa-profile-name=".count)))

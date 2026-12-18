@@ -5,7 +5,7 @@ final class SectionColourUITests: XCTestCase {
     func testEmptyWeeklySummaryUsesVacantRowAndOpensHistory() {
         let app = launch(theme: "default", empty: true)
         capture(app, "Theme-materials-empty-Default-Daily")
-        app.buttons["Progress & History page"].tap()
+        app.buttons["Progress page"].tap()
         let summary = app.buttons["home-weekly-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 8))
         XCTAssertTrue(summary.label.contains("0 completed workouts"), summary.label)
@@ -21,11 +21,11 @@ final class SectionColourUITests: XCTestCase {
         executionTimeAllowance = 600
         for theme in ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"] {
             let app = launch(theme: theme, empty: false)
-            for title in ["Daily", "Training", "Food", "Progress & History"] {
+            for title in ["Daily", "Training", "Nutrition", "Progress"] {
                 app.buttons["\(title) page"].tap()
-                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: app.staticTexts["home-current-page"])
+                expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: app.buttons["\(title) page"])
                 waitForExpectations(timeout: 5)
-                if title == "Progress & History" { XCTAssertTrue(app.buttons["home-weekly-summary"].waitForExistence(timeout: 5)) }
+                if title == "Progress" { XCTAssertTrue(app.buttons["home-weekly-summary"].waitForExistence(timeout: 5)) }
                 capture(app, "Section-colours-\(theme)-\(title)")
             }
             app.terminate()
@@ -33,17 +33,15 @@ final class SectionColourUITests: XCTestCase {
     }
     func testRepeatedNativeSwipesSettleOnEveryHomePage() {
         let app = launch(theme: "default", empty: true)
-        let current = app.staticTexts["home-current-page"]
         for _ in 0..<2 {
-            for title in ["Training", "Food", "Progress & History"] {
+            for title in ["Training", "Nutrition", "Progress"] {
                 app.swipeLeft()
-                XCTAssertTrue(NSPredicate(format: "label == %@", title).evaluate(with: current) || current.waitForExistence(timeout: 3))
-                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: current)
+                expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: app.buttons["\(title) page"])
                 waitForExpectations(timeout: 5)
             }
-            for title in ["Food", "Training", "Daily"] {
+            for title in ["Nutrition", "Training", "Daily"] {
                 app.swipeRight()
-                expectation(for: NSPredicate(format: "label == %@", title), evaluatedWith: current)
+                expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: app.buttons["\(title) page"])
                 waitForExpectations(timeout: 5)
             }
         }

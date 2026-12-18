@@ -68,8 +68,10 @@ jobs:
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
             -only-testing:LogbookTests/DailyJournalTests \
             -only-testing:LogbookTests/WeeklySummaryTests \
+            -only-testing:LogbookTests/DashboardPolishTests \
             -only-testing:LogbookUITests/DailyJournalUITests \
             -only-testing:LogbookUITests/SectionColourUITests \
+            -only-testing:LogbookUITests/DashboardPolishUITests \
             -only-testing:LogbookTests/PhaseFourTests \
             -only-testing:LogbookTests/UsabilityTests \
             -only-testing:LogbookUITests/IndividualCheckInUITests \

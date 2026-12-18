@@ -23,6 +23,7 @@ targets:
         buildPhase: resources
       - Shared/LogbookModels.swift
       - Shared/SectionColours.swift
+      - Shared/DashboardPresentation.swift
       - Shared/SharedStateFile.swift
       - Shared/DayTracking.swift
       - Shared/WeeklySummary.swift
@@ -75,6 +76,7 @@ targets:
       - Sources/LogbookWidgets
       - Shared/LogbookModels.swift
       - Shared/SectionColours.swift
+      - Shared/DashboardPresentation.swift
       - Shared/SharedStateFile.swift
       - Shared/DayTracking.swift
       - Shared/DailyCheckInWidgetView.swift
@@ -109,6 +111,7 @@ targets:
       - Sources/LogbookWatch
       - Shared/LogbookModels.swift
       - Shared/SectionColours.swift
+      - Shared/DashboardPresentation.swift
       - Shared/WatchSnapshot.swift
     info:
       path: Config/LogbookWatch-Info.plist

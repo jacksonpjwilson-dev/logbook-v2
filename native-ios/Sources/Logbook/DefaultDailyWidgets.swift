@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One functional Daily renderer for every theme and supported footprint.
 struct DefaultDailyWidgetView: View {
+    @EnvironmentObject private var store: LogbookStore
     let widget: HomeWidget
     let palette: ThemePalette
     let state: LogbookState
@@ -13,7 +14,7 @@ struct DefaultDailyWidgetView: View {
     var body: some View {
         switch widget.kind {
         case .calories:
-            Button(action: openFood) { NutritionRemainingContent(state: state, palette: palette, size: widget.size) }
+            Button(action: openFood) { NutritionRemainingContent(state: state, palette: palette, size: widget.size, visualization: widget.nutritionVisualization ?? .calorieRing) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("home-widget-kcal")
                 .accessibilityLabel("Calories and macros remaining. View Food.")
@@ -28,7 +29,14 @@ struct DefaultDailyWidgetView: View {
         }
     }
 
-    private var workoutWidget: some View {
+    @ViewBuilder private var workoutWidget: some View {
+        let status = DashboardWorkoutSnapshot(state: state).status
+        if status == .active || status == .completed || status == .rest {
+            DynamicWorkoutWidget(palette: palette, size: widget.size, openTraining: openTraining)
+        } else { plannedWorkoutWidget }
+    }
+
+    private var plannedWorkoutWidget: some View {
         let workout = nextWorkout
         return GeometryReader { geometry in
             let narrow = geometry.size.width < 245
@@ -40,12 +48,17 @@ struct DefaultDailyWidgetView: View {
                     Button(action: openTraining) {
                         HStack(alignment: .top, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Label(state.training.activeSession == nil ? (DayTracking(state: state, date: .now).workoutCount > 0 ? "COMPLETED TODAY · NEXT" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "REST DAY · UP NEXT" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .training ? "TRAINING PLANNED" : "NEXT WORKOUT") : narrow ? "IN PROGRESS" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
-                                        .font(.system(size: narrow ? 9 : 10.5, weight: .semibold)).lineLimit(1)
-                                    Spacer(minLength: 2)
-                                    if !workout.position.isEmpty { Text(workout.position).font(.system(size: 10, weight: .medium)) }
-                                }.foregroundStyle(palette.mutedColor)
+                                HStack(spacing: 5) {
+                                    DashboardWidgetHeader(title: workout.template == nil ? "Training setup" : store.dailyPlan().intention == .training ? "Today’s workout" : "Next workout", symbol: "dumbbell.fill", palette: palette, section: .training, compact: narrow, detail: workout.position.isEmpty ? nil : workout.position)
+                                    if store.dailyPlan().intention == .undecided, workout.template != nil {
+                                        Menu {
+                                            Button("Train today") { store.setTrainingIntention(.training) }
+                                            Button("Rest day") { store.setTrainingIntention(.rest) }
+                                        } label: { Image(systemName: "sun.max").font(.system(size: 12)).frame(width: 24, height: 24).foregroundStyle(palette.semanticColor(.training)) }
+                                        .accessibilityLabel("Plan today's training or rest")
+                                        .accessibilityIdentifier("workout-day-plan")
+                                    }
+                                }
                                 Text(workout.name).font(.system(size: compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: .rounded))
                                     .lineLimit(narrow ? 2 : 1).minimumScaleFactor(0.82)
                                 if !compressed && !showingFuture {
@@ -120,7 +133,7 @@ struct DefaultDailyWidgetView: View {
 
     private var nextWorkout: WorkoutSummary {
         let active = state.training.activeSession
-        let template = active?.templateID.flatMap { id in state.training.templates.first { $0.id == id } } ?? state.training.scheduledTemplate
+        let template = active?.templateID.flatMap { id in state.training.templates.first { $0.id == id } } ?? DashboardWorkoutSnapshot(state: state).template
         let name = active?.templateName ?? template?.name ?? "No workout planned"
         let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
         let rows = active?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? template?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? []
@@ -159,6 +172,7 @@ private struct NutritionRemainingContent: View {
     let state: LogbookState
     let palette: ThemePalette
     let size: WidgetSize
+    var visualization: NutritionVisualization = .calorieRing
     private var totals: NutritionTargets { state.nutritionTotals(on: LocalDay.string()) }
     private var goals: NutritionTargets { state.nutritionTargets(on: LocalDay.string()) }
     private var consumed: Double { totals.calories ?? 0 }
@@ -171,11 +185,10 @@ private struct NutritionRemainingContent: View {
             let compactVertical = geometry.size.height < 280
             DailyPanel(palette: palette) {
                 VStack(spacing: vertical ? 7 : 4) {
-                    Label(small ? "CALORIES & MACROS" : "CALORIES & MACROS REMAINING", systemImage: "flame.fill")
-                        .font(.system(size: small ? 9 : 11, weight: .semibold)).tracking(0.35)
-                        .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if vertical {
+                    DashboardWidgetHeader(title: "Calories & macros remaining", symbol: "flame.fill", palette: palette, section: .food, compact: small)
+                    if visualization == .macroRings {
+                        NutritionMacroRings(state: state, palette: palette, compact: small || compactVertical).frame(maxHeight: .infinity)
+                    } else if vertical {
                         ring(diameter: compactVertical ? max(65, min(100, geometry.size.height - 150)) : min(150, geometry.size.height * 0.37), caption: true)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         macros(compact: compactVertical)
@@ -286,12 +299,8 @@ private struct HabitsContent: View {
             let compact = geometry.size.height < 135
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: compact ? 1 : 3) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "flame.fill").font(.system(size: compact ? 14 : 18)).foregroundStyle(palette.accentColor)
-                        (Text("\(metrics.perfectDayStreak)").font(.system(size: compact ? 18 : 30, weight: .bold, design: .rounded)) + Text("-day streak").font(.system(size: compact ? 10 : 11, weight: .semibold)))
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                        Spacer(minLength: 0)
-                    }
+                    DashboardWidgetHeader(title: "Habits", symbol: "flame.fill", palette: palette, section: .achievements, compact: compact)
+                    Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: compact ? 15 : 21, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
                     habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact)
                     habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact)
                     habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact)
@@ -329,13 +338,7 @@ private struct CheckInContent: View {
             let compact = geometry.size.height < 135
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        Text("DAILY CHECK-IN").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).tracking(0.25).lineLimit(1)
-                        Spacer(minLength: 1)
-                        Button { openCheckIn(.supplements) } label: { Image(systemName: "checklist").frame(width: 24, height: 24).fixedSize().contentShape(Rectangle()) }
-                            .buttonStyle(.plain).foregroundStyle(palette.accentColor)
-                            .accessibilityIdentifier("checkin-checklist").accessibilityLabel("Open check-in checklist")
-                    }.foregroundStyle(palette.mutedColor)
+                    DashboardWidgetHeader(title: "Daily check-in", symbol: "checklist", palette: palette, section: .progress, compact: compact, action: { openCheckIn(.supplements) }, actionLabel: "Open check-in checklist", actionIdentifier: "checkin-checklist")
                     HStack(spacing: 8) {
                         value(.sleep, title: "Sleep", symbol: "moon.fill", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "—", compact: compact)
                         value(.weight, title: "Weight", symbol: "scalemass.fill", value: metrics.weight.map { weightText($0.kilograms) } ?? "—", compact: compact)
@@ -377,7 +380,7 @@ private struct DailyPanel<Content: View>: View {
         content().foregroundStyle(palette.textColor).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(LogbookPanel(palette: palette))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .shadow(color: .black.opacity(palette.light ? 0.08 : 0.18), radius: 9, y: 5)
+            .shadow(color: .black.opacity(palette.widgetShadowOpacity), radius: palette.widgetShadowRadius, y: 5)
     }
 }
 

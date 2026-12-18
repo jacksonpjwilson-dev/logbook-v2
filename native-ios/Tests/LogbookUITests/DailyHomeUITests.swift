@@ -23,7 +23,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["start-next-workout"].exists)
         XCTAssertEqual(app.buttons["start-next-workout"].label, "Start workout")
         XCTAssertTrue(app.buttons["view-next-workout"].exists)
-        let checkInTitle = app.staticTexts["DAILY CHECK-IN"]
+        let checkInTitle = app.staticTexts["Daily check-in"]
         XCTAssertTrue(checkInTitle.exists)
         XCTAssertLessThan(checkInTitle.frame.height, 13, "The check-in heading should stay on one line in its fixed grid cell")
         XCTAssertTrue(app.buttons["habit-sleep"].exists)
@@ -55,7 +55,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Sleep tab"].exists)
         XCTAssertTrue(app.buttons["Settings tab"].exists)
 
-        let pageNames = ["Daily page", "Training page", "Food page", "Progress & History page"]
+        let pageNames = ["Daily page", "Training page", "Nutrition page", "Progress page"]
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN %@", pageNames)).count, 4)
 
         let dockFrame = app.buttons["Training tab"].frame
@@ -65,8 +65,8 @@ final class DailyHomeUITests: XCTestCase {
 
         attachScreenshot(of: app, named: "Home-Daily-Default-Candidate")
         capturePage("Training", in: app)
-        capturePage("Food", in: app)
-        capturePage("Progress & History", in: app)
+        capturePage("Nutrition", in: app)
+        capturePage("Progress", in: app)
 
         let dailyPage = app.buttons["Daily page"]
         XCTAssertTrue(dailyPage.waitForExistence(timeout: 5))
@@ -74,8 +74,8 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["home-widget-kcal"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Calories widget should open Food")
         tapBack(in: app)
-        XCTAssertTrue(app.buttons["Food page"].waitForExistence(timeout: 5))
-        app.buttons["Food page"].tap()
+        XCTAssertTrue(app.buttons["Nutrition page"].waitForExistence(timeout: 5))
+        app.buttons["Nutrition page"].tap()
         let foodTrendWidget = app.descendants(matching: .any)["home-widget-food-kcal"]
         let foodMealsWidget = app.descendants(matching: .any)["home-widget-food-meals"]
         let foodStreakWidget = app.descendants(matching: .any)["home-widget-food-fibre"]
@@ -123,7 +123,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "The Home hydration action persists to today's water log")
         tapBack(in: app, expectingTitle: "Nutrition")
         tapBack(in: app)
-        app.buttons["Food page"].tap()
+        app.buttons["Nutrition page"].tap()
 
         let homeMeal = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "food-home-meal-")).firstMatch
         XCTAssertTrue(homeMeal.waitForExistence(timeout: 5))
@@ -132,18 +132,18 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["add-to-meal-\(mealID)"].waitForExistence(timeout: 5), "A Home meal row opens the corresponding meal expanded in Food")
         tapBack(in: app)
-        app.buttons["Food page"].tap()
+        app.buttons["Nutrition page"].tap()
         app.buttons["food-home-all-meals"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-add-food"].waitForExistence(timeout: 5), "The All action opens the complete meal list in Food")
         tapBack(in: app)
-        app.buttons["Food page"].tap()
+        app.buttons["Nutrition page"].tap()
 
         app.buttons["food-home-nutrition-streak"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.segmentedControls["food-trend-metric"].waitForExistence(timeout: 5), "The streak opens the Food adherence history")
         tapBack(in: app)
-        app.buttons["Food page"].tap()
+        app.buttons["Nutrition page"].tap()
 
         app.buttons["food-home-easy-next-action"].tap()
         for option in ["food-option-search", "food-option-scan", "food-option-manual", "food-option-recent"] {
@@ -960,8 +960,8 @@ final class DailyHomeUITests: XCTestCase {
         let foodBack = app.navigationBars["Nutrition"].buttons.firstMatch
         XCTAssertTrue(foodBack.waitForExistence(timeout: 5))
         foodBack.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["Food page"].waitForExistence(timeout: 5))
-        app.buttons["Food page"].tap()
+        XCTAssertTrue(app.buttons["Nutrition page"].waitForExistence(timeout: 5))
+        app.buttons["Nutrition page"].tap()
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
@@ -1566,7 +1566,7 @@ final class DailyHomeUITests: XCTestCase {
 
     func testProgressHomeMetricsAndNumberedActivityDayNavigation() throws {
         let app = launchApp(strengthHistory: true)
-        app.buttons["Progress & History page"].tap()
+        app.buttons["Progress page"].tap()
 
         let metricPicker = app.segmentedControls["progress-metric-picker"]
         XCTAssertTrue(metricPicker.waitForExistence(timeout: 5), "Progress Home exposes its five approved metrics: \(app.debugDescription)")
@@ -1645,7 +1645,10 @@ final class DailyHomeUITests: XCTestCase {
         let pageButton = app.buttons["\(pageName) page"]
         XCTAssertTrue(pageButton.waitForExistence(timeout: 5), "Missing Home page \(pageName)")
         pageButton.tap()
-        XCTAssertTrue(app.staticTexts[pageName].waitForExistence(timeout: 5), "Page \(pageName) did not become visible")
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: pageButton)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed, "Page \(pageName) did not become selected")
+        let id = pageName == "Training" ? "home-widget-workout-split" : pageName == "Nutrition" ? "home-widget-food-kcal" : pageName == "Progress" ? "progress-metric-picker" : "home-widget-kcal"
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: id).firstMatch.waitForExistence(timeout: 5), "Selected page must display its actual content")
         attachScreenshot(of: app, named: "Home-\(pageName.replacingOccurrences(of: " ", with: "-"))")
     }
 

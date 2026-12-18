@@ -20,7 +20,7 @@ final class UsabilityUITests: XCTestCase {
         XCTAssertTrue(average.label.contains("500"), "Only two logged days (250 and 750 kcal) belong in the average")
         capture(app, "Logged-days-average-excludes-five-unlogged-days")
         app.navigationBars["Nutrition"].buttons.firstMatch.tap()
-        app.buttons["Progress & History page"].tap()
+        app.buttons["Progress page"].tap()
         let chart = app.otherElements["progress-metric-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 8))
         let range = chart.value as? String ?? ""

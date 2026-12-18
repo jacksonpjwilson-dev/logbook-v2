@@ -39,12 +39,9 @@ struct LogbookPanel: View {
     var radius: CGFloat = 22
     var body: some View {
         let palette = pageSection.map { self.palette.accented(for: $0) } ?? self.palette
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(.ultraThinMaterial)
+        DashboardWidgetMaterial(palette: palette, radius: radius)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(palette.surfaceColor.opacity(palette.cardOpacity)))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .stroke(palette.textColor.opacity(palette.light ? 0.10 : 0.18), lineWidth: 0.75))
+                .stroke(palette.borderColor.opacity(palette.widgetBorderOpacity), lineWidth: 0.75))
     }
 }
 

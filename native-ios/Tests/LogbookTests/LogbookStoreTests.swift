@@ -747,7 +747,7 @@ final class LogbookStoreTests: XCTestCase {
         XCTAssertEqual(WidgetKind.allCases.filter { $0 != .weeklySummary }.count, 38, "Preserve the original widget inventory")
         XCTAssertEqual(WidgetKind.allCases.count, 39, "The user-approved Weekly Summary adds one widget kind")
         XCTAssertEqual(HomeState().theme, .defaultTheme)
-        XCTAssertEqual(HomeState().pages.map(\.name), ["Daily", "Training", "Food", "Progress & History"])
+        XCTAssertEqual(HomeState().pages.map(\.name), ["Daily", "Training", "Nutrition", "Progress"])
         XCTAssertEqual(LogbookTheme.defaultTheme.tokens.cardOpacity, 0.86, accuracy: 0.001)
         XCTAssertEqual(LogbookTheme.premiumGlass.tokens.cardOpacity, 0.78, accuracy: 0.001)
     }

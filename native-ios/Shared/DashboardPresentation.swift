@@ -1,0 +1,188 @@
+import SwiftUI
+
+enum NutritionVisualization: String, Codable, CaseIterable, Identifiable {
+    case calorieRing, macroRings
+    var id: String { rawValue }
+    var title: String { self == .calorieRing ? "Calorie ring & macro bars" : "Concentric macro rings" }
+}
+
+enum WidgetSurfaceTreatment: String { case frosted, satin, solid }
+
+/// A single header contract for app and native widgets. Statistics remain separate.
+struct DashboardWidgetHeader: View {
+    let title: String
+    let symbol: String
+    let palette: ThemePalette
+    var section: LogbookSection = .progress
+    var compact = false
+    var detail: String? = nil
+    var completed = false
+    var action: (() -> Void)? = nil
+    var actionLabel: String? = nil
+    var actionIdentifier: String? = nil
+    var body: some View {
+        HStack(alignment: .center, spacing: 5) {
+            Text(title).font(.system(size: compact ? 9 : 10.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(palette.mutedColor)
+            Spacer(minLength: 2)
+            if let detail { Text(detail).font(.system(size: compact ? 8 : 10, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1) }
+            if let action {
+                Button(action: action) { Image(systemName: symbol).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(completed ? palette.completionColor : palette.semanticColor(section))
+                    .accessibilityLabel(actionLabel ?? title).accessibilityIdentifier(actionIdentifier ?? "")
+            } else {
+                Image(systemName: symbol).font(.system(size: compact ? 10 : 12, weight: .medium)).foregroundStyle(completed ? palette.completionColor : palette.semanticColor(section))
+            }
+        }
+    }
+}
+
+/// Theme-owned surfaces; category accents never affect material or wallpaper.
+struct DashboardWidgetMaterial: View {
+    let palette: ThemePalette
+    var radius: CGFloat = 22
+    var style: RoundedCornerStyle = .continuous
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: style)
+        ZStack {
+            if palette.surfaceTreatment != .solid { shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial) }
+            shape.fill(palette.surfaceColor.opacity(palette.cardOpacity))
+            if palette.surfaceTreatment == .satin {
+                shape.fill(LinearGradient(colors: [.white.opacity(palette.light ? 0.18 : 0.08), .clear, .black.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+        }
+    }
+}
+
+struct NutritionMacroRings: View {
+    let state: LogbookState
+    let palette: ThemePalette
+    var compact = false
+    private var totals: NutritionTargets { state.nutritionTotals(on: LocalDay.string()) }
+    private var goals: NutritionTargets { state.nutritionTargets(on: LocalDay.string()) }
+    private var metrics: [(String, Double, Double?, LogbookSection)] {
+        [("Protein", totals.protein ?? 0, goals.protein, .food), ("Carbs", totals.carbohydrates ?? 0, goals.carbohydrates, .hydration), ("Fat", totals.fat ?? 0, goals.fat, .sleep)]
+    }
+    var body: some View {
+        GeometryReader { bounds in
+            if bounds.size.height < 110 {
+                VStack(spacing: 3) {
+                    HStack(spacing: 6) {
+                        ringPlot(diameter: min(48, max(36, bounds.size.height - 14)), tight: true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(Array(metrics.enumerated()), id: \.offset) { _, metric in
+                                HStack(spacing: 2) {
+                                    Text(metric.0).fontWeight(.semibold)
+                                    Spacer(minLength: 0)
+                                    Text(metric.2.map { "\(Int(metric.1))/\(Int($0))g" } ?? "\(Int(metric.1))g")
+                                    Text(metric.2.map { metric.1 > $0 ? "+\(Int(metric.1 - $0)) over" : "\(Int(max(0, $0 - metric.1))) left" } ?? "Set goal").foregroundStyle(palette.mutedColor)
+                                }.font(.system(size: 7)).lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                        }.frame(maxWidth: .infinity)
+                    }.frame(maxHeight: .infinity)
+                    calorieCaption.font(.system(size: 7))
+                }
+            } else {
+                VStack(spacing: compact ? 3 : 8) {
+                    GeometryReader { geometry in
+                        ringPlot(diameter: max(40, min(geometry.size.width, geometry.size.height)), tight: false)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }.frame(minHeight: compact ? 58 : 86)
+                    calorieCaption.font(.system(size: compact ? 7 : 10))
+                    HStack(alignment: .top, spacing: compact ? 3 : 7) {
+                        ForEach(Array(metrics.enumerated()), id: \.offset) { _, metric in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 3) { Circle().fill(palette.semanticColor(metric.3)).frame(width: 4, height: 4); Text(metric.0) }.font(.system(size: compact ? 7 : 9, weight: .semibold))
+                                Text(metric.2.map { "\(Int(metric.1))/\(Int($0)) g" } ?? "\(Int(metric.1)) g · Set goal")
+                                Text(metric.2.map { metric.1 > $0 ? "+\(Int(metric.1 - $0)) g over" : "\(Int(max(0, $0 - metric.1))) g left" } ?? "No target")
+                            }.font(.system(size: compact ? 6.5 : 8)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+            }
+        }
+        .foregroundStyle(palette.textColor)
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("nutrition-concentric-rings")
+        .accessibilityLabel(accessibilitySummary)
+    }
+    private var calorieCaption: some View {
+        Text(goals.calories.map { "\(Int(totals.calories ?? 0)) / \(Int($0)) kcal consumed" } ?? "Set a calorie target")
+            .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
+    }
+    private func ringPlot(diameter: CGFloat, tight: Bool) -> some View {
+        let thickness: CGFloat = tight ? 2 : compact ? 3.5 : 6
+        return ZStack {
+            ForEach(Array(metrics.enumerated()), id: \.offset) { index, metric in
+                let inset = CGFloat(index) * (thickness + (tight ? 2 : compact ? 3 : 5))
+                let progress = WidgetProgress.fraction(metric.1, goal: metric.2)
+                Circle().stroke(palette.trackColor, lineWidth: thickness).padding(inset)
+                if progress > 0 {
+                    Circle().trim(from: 0, to: progress).stroke(palette.semanticColor(metric.3), style: StrokeStyle(lineWidth: thickness, lineCap: .round)).rotationEffect(.degrees(-90)).padding(inset)
+                }
+            }
+            VStack(spacing: 1) {
+                Text(goals.calories.map { max(0, $0 - (totals.calories ?? 0)).formatted(.number.precision(.fractionLength(0))) } ?? "—")
+                    .font(.system(size: tight ? 11 : compact ? 16 : min(30, diameter * 0.18), weight: .bold, design: .rounded)).minimumScaleFactor(0.65).lineLimit(1)
+                Text("kcal left").font(.system(size: tight ? 6 : compact ? 7 : 10))
+            }.padding(tight ? 9 : compact ? 19 : 37).foregroundStyle(palette.textColor)
+        }.frame(width: diameter, height: diameter)
+    }
+    private var accessibilitySummary: String {
+        let calories = goals.calories.map { String(Int(max(0, $0 - (totals.calories ?? 0)))) } ?? "target not set"
+        return "Remaining calories: " + calories + ". Calories consumed: \(Int(totals.calories ?? 0)) of \(goals.calories.map { String(Int($0)) } ?? "target not set"). " + metrics.map { metric in
+            let comparison = metric.2.map { target in metric.1 > target ? "over target by \(Int(metric.1 - target)) grams" : "remaining \(Int(max(0, target - metric.1))) grams" } ?? "target not set"
+            return "\(metric.0): \(Int(metric.1)) of \(Int(metric.2 ?? 0)) grams, \(comparison)"
+        }.joined(separator: ". ")
+    }
+}
+
+enum DashboardWorkoutStatus: String, Codable { case unconfigured, undecided, planned, rest, active, completed }
+struct DashboardWorkoutSnapshot {
+    let status: DashboardWorkoutStatus
+    let template: WorkoutTemplate?
+    let session: WorkoutSession?
+    let next: WorkoutTemplate?
+    let completedSets: Int
+    let plannedSets: Int
+    let completedExercises: Int
+    let elapsedSeconds: Int
+    let personalRecordCount: Int
+    init(state: LogbookState, now: Date = .now) {
+        next = state.training.scheduledTemplate
+        let plan = state.dailyJournal?.plans[LocalDay.string(now)]
+        template = plan?.templateID.flatMap { id in
+            guard state.training.activeProgram?.templateIDs.contains(id) != false else { return nil }
+            return state.training.templates.first { $0.id == id }
+        } ?? next
+        if let active = state.training.activeSession {
+            status = .active; session = active
+        } else if let completed = state.training.visibleCompletedSessions.filter({ $0.localDate == LocalDay.string(now) && $0.finishedAt != nil }).max(by: { ($0.finishedAt ?? $0.startedAt) < ($1.finishedAt ?? $1.startedAt) }) {
+            status = .completed; session = completed
+        } else {
+            session = nil
+            status = plan?.intention == .rest ? .rest : template == nil ? .unconfigured : plan?.intention == .training ? .planned : .undecided
+        }
+        completedSets = session?.exercises.flatMap(\.sets).filter(\.completed).count ?? 0
+        plannedSets = session?.exercises.flatMap(\.sets).count ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
+        completedExercises = session?.exercises.filter { !$0.sets.isEmpty && $0.sets.allSatisfy(\.completed) }.count ?? 0
+        if let session {
+            let pausedNow = session.pausedAt.map { (session.finishedAt ?? now).timeIntervalSince($0) } ?? 0
+            elapsedSeconds = max(0, Int((session.finishedAt ?? now).timeIntervalSince(session.startedAt) - session.pausedSeconds - pausedNow))
+            personalRecordCount = status == .completed ? state.training.personalRecordEvents.filter { $0.sessionID == session.id }.count : 0
+        } else { elapsedSeconds = 0; personalRecordCount = 0 }
+    }
+}
+
+extension HomeState {
+    @discardableResult
+    mutating func introducePageSelectorTitles() -> Bool {
+        guard pageSelectorIntroduced != true else { return false }
+        pageSelectorIntroduced = true
+        for index in pages.indices {
+            if pages[index].name == "Food", pages[index].widgets.contains(where: { $0.kind == .meals }) { pages[index].name = "Nutrition" }
+            if pages[index].name == "Progress & History", pages[index].widgets.contains(where: { $0.kind == .graph }) { pages[index].name = "Progress" }
+        }
+        return true
+    }
+}

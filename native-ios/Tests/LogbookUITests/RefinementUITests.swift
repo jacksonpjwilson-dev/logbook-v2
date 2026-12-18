@@ -6,7 +6,7 @@ final class RefinementUITests: XCTestCase {
     func testHomePageCapturesShowMatchingContent() throws {
         for empty in [false, true] {
             let app = launch(empty: empty)
-            for page in ["Daily", "Training", "Food", "Progress & History"] {
+            for page in ["Daily", "Training", "Nutrition", "Progress"] {
                 selectHomePage(page, in: app)
                 let capture = XCTAttachment(screenshot: app.screenshot())
                 capture.name = "Page-readiness-\(empty ? "empty" : "populated")-\(page)"
@@ -34,7 +34,7 @@ final class RefinementUITests: XCTestCase {
                 XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15), id)
                 XCTAssertTrue(app.otherElements["home-widget-streak"].exists, id)
                 XCTAssertTrue(app.otherElements["home-widget-vitals"].exists, id)
-                for page in ["Daily", "Training", "Food", "Progress & History"] {
+                for page in ["Daily", "Training", "Nutrition", "Progress"] {
                     selectHomePage(page, in: app)
                     let screenshot = XCTAttachment(screenshot: app.screenshot())
                     screenshot.name = "\(id)-\(empty ? "empty" : "populated")-\(page)"
@@ -109,12 +109,12 @@ final class RefinementUITests: XCTestCase {
         switch page {
         case "Daily": widget = app.buttons["home-widget-kcal"]
         case "Training": widget = app.otherElements["home-widget-workout-split"]
-        case "Food": widget = app.otherElements["home-widget-food-kcal"]
+        case "Nutrition": widget = app.otherElements["home-widget-food-kcal"]
         default: widget = app.segmentedControls["progress-metric-picker"]
         }
-        let heading = app.staticTexts["home-current-page"]
+        let heading = app.buttons["\(page) page"]
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard heading.exists, heading.label == page, widget.exists else { return false }
+            guard heading.exists, heading.isSelected, widget.exists else { return false }
             let frame = widget.frame
             let viewport = app.frame
             return frame.width >= viewport.width * 0.75 && frame.minX >= viewport.minX + 12

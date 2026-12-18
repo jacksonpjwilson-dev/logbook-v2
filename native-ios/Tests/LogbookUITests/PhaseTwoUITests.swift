@@ -190,7 +190,7 @@ final class PhaseTwoUITests: XCTestCase {
             app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-profile-name=\(name)"]
             app.launch()
             XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
-            for page in ["Daily", "Training", "Food", "Progress & History"] {
+            for page in ["Daily", "Training", "Nutrition", "Progress"] {
                 app.buttons["\(page) page"].tap()
                 let title = app.descendants(matching: .any)["home-personalized-title"]
                 XCTAssertEqual(title.label, expected)

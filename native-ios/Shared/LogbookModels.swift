@@ -70,6 +70,11 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .defaultTheme, .softPastel, .arcticMountain, .premiumGlass, .midnightGlass: palette.semanticChroma = 0.55
         default: palette.semanticChroma = 0.78
         }
+        switch self {
+        case .monochrome, .monochromePro, .coastalMinimal: palette.surfaceTreatment = .solid
+        case .midnightLuxe, .slateGlass: palette.surfaceTreatment = .satin
+        default: palette.surfaceTreatment = .frosted
+        }
         return palette
     }
 
@@ -87,10 +92,10 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
                 onAccent: palette.onAccentColor,
                 cardOpacity: 0.86,
                 cornerRadius: 22,
-                borderOpacity: 0.24,
-                shadowOpacity: 0.08,
-                backgroundBlurRadius: 12,
-                cardShadowRadius: 12,
+                borderOpacity: palette.widgetBorderOpacity,
+                shadowOpacity: palette.widgetShadowOpacity,
+                backgroundBlurRadius: 0,
+                cardShadowRadius: palette.widgetShadowRadius,
                 isLight: true
             )
         }
@@ -104,10 +109,10 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
             onAccent: palette.onAccentColor,
             cardOpacity: palette.cardOpacity,
             cornerRadius: 25,
-            borderOpacity: palette.light ? 0.30 : 0.42,
-            shadowOpacity: 0.22,
-            backgroundBlurRadius: 12,
-            cardShadowRadius: 12,
+            borderOpacity: palette.widgetBorderOpacity,
+            shadowOpacity: palette.widgetShadowOpacity,
+            backgroundBlurRadius: 0,
+            cardShadowRadius: palette.widgetShadowRadius,
             isLight: palette.light
         )
     }
@@ -140,8 +145,14 @@ struct ThemePalette {
     var sectionIdentity: LogbookSection? = nil
     var materialAccent: String? = nil
     var semanticChroma: Double = 0.55
+    var surfaceTreatment: WidgetSurfaceTreatment = .frosted
 
-    var cardOpacity: Double { light ? 0.86 : 0.78 }
+    var cardOpacity: Double {
+        switch surfaceTreatment { case .solid: 1; case .satin: light ? 0.90 : 0.86; case .frosted: light ? 0.86 : 0.78 }
+    }
+    var widgetShadowOpacity: Double { surfaceTreatment == .solid ? (light ? 0.05 : 0.10) : surfaceTreatment == .satin ? 0.15 : light ? 0.08 : 0.22 }
+    var widgetShadowRadius: CGFloat { surfaceTreatment == .solid ? 4 : surfaceTreatment == .satin ? 8 : 12 }
+    var widgetBorderOpacity: Double { surfaceTreatment == .solid ? 0.12 : surfaceTreatment == .satin ? 0.30 : light ? 0.24 : 0.36 }
     var surfaceColor: Color { Color(hex: surface) }
     var borderColor: Color { Color(hex: readable(materialAccent ?? accent)) }
     var textColor: Color { Color(hex: readable(text)) }
@@ -312,6 +323,7 @@ struct HomeWidget: Codable, Identifiable, Equatable {
     var row: Int
     var column: Int
     var variant: String?
+    var nutritionVisualization: NutritionVisualization? = nil
 }
 
 struct HomePage: Codable, Identifiable, Equatable {
@@ -324,6 +336,7 @@ struct HomeState: Codable {
     var theme: LogbookTheme = .defaultTheme
     var pages: [HomePage] = HomeState.defaultPages
     var undoPages: [HomePage]? = nil
+    var pageSelectorIntroduced: Bool? = nil
     var weeklySummaryIntroduced: Bool? = nil
     var hapticsEnabled = false
     var preferredWeightUnit = "kg"
@@ -337,13 +350,13 @@ struct HomeState: Codable {
                 HomeWidget(kind: .workoutSplit, size: .large, row: 0, column: 0),
                 HomeWidget(kind: .calendarHeatmap, size: .large, row: 2, column: 0, variant: "Workout Calendar")
             ]),
-            HomePage(name: "Food", widgets: [
+            HomePage(name: "Nutrition", widgets: [
                 HomeWidget(kind: .calories, size: .large, row: 0, column: 0, variant: "Nutrition Today"),
                 HomeWidget(kind: .meals, size: .medium, row: 2, column: 0),
                 HomeWidget(kind: .fibre, size: .small, row: 3, column: 0, variant: "Nutrition Streak"),
                 HomeWidget(kind: .easyNext, size: .small, row: 3, column: 1)
             ]),
-            HomePage(name: "Progress & History", widgets: [
+            HomePage(name: "Progress", widgets: [
                 HomeWidget(kind: .graph, size: .large, row: 0, column: 0),
                 HomeWidget(kind: .weeklySummary, size: .medium, row: 2, column: 0),
                 HomeWidget(kind: .personalRecords, size: .small, row: 3, column: 0),

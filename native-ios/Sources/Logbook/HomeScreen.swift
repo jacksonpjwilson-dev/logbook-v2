@@ -18,6 +18,7 @@ struct HomeScreen: View {
                 ThemeBackdrop(theme: theme)
                 VStack(spacing: 0) {
                     header
+                    pageIndicator.padding(.horizontal, 14).padding(.bottom, 4)
                     TabView(selection: $pageIndex) {
                         ForEach(store.state.home.pages.indices, id: \.self) { index in
                             let page = store.state.home.pages[index]
@@ -47,9 +48,7 @@ struct HomeScreen: View {
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .frame(maxHeight: .infinity)
-                    pageIndicator
-                        .padding(.top, 8)
-                        .padding(.bottom, 8)
+
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -87,9 +86,7 @@ struct HomeScreen: View {
                     .font(.system(size: 10, weight: .medium))
                     .tracking(0.6)
                 Spacer(minLength: 6)
-                Text(currentPageName).font(.system(size: 10, weight: .semibold))
-                    .lineLimit(1)
-                    .accessibilityIdentifier("home-current-page")
+
             }
             .foregroundStyle(palette.mutedColor)
             HStack(spacing: 10) {
@@ -166,7 +163,8 @@ struct HomeScreen: View {
     }
 
     private var pageIndicator: some View {
-        HStack(spacing: 7) {
+        ScrollView(.horizontal) {
+        HStack(spacing: 3) {
             ForEach(store.state.home.pages.indices, id: \.self) { index in
                 Button {
                     // Programmatic page selection must finish atomically. Native
@@ -176,13 +174,17 @@ struct HomeScreen: View {
                     transaction.disablesAnimations = true
                     withTransaction(transaction) { pageIndex = index }
                 } label: {
-                    Capsule().fill(index == pageIndex ? palette.textColor : palette.textColor.opacity(0.38))
-                        .frame(width: index == pageIndex ? 18 : 6, height: 6)
-                        .frame(width: 36, height: 24)
-                        .contentShape(Rectangle())
+                    Text(store.state.home.pages[index].name)
+                        .font(.system(size: 11, weight: index == pageIndex ? .semibold : .medium))
+                        .foregroundStyle(index == pageIndex ? palette.textColor : palette.mutedColor)
+                        .padding(.horizontal, 11).frame(height: 30)
+                        .background(index == pageIndex ? palette.textColor.opacity(palette.light ? 0.10 : 0.16) : Color.clear, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(store.state.home.pages[index].name) page")
+                .accessibilityAddTraits(index == pageIndex ? .isSelected : [])
+                .accessibilityIdentifier("home-page-\(index)")
                 .dropDestination(for: String.self) { items, _ in
                     guard isEditing, let raw = items.first else { return false }
                     let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
@@ -192,8 +194,11 @@ struct HomeScreen: View {
                 } isTargeted: { targeted in if targeted && isEditing { pageIndex = index } }
             }
         }
+        }.scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Home Screen pages")
+        .accessibilityIdentifier("home-current-page")
+        .accessibilityValue(currentPageName)
     }
 }
 
@@ -330,6 +335,16 @@ private struct HomePageGrid: View {
                                 store.resizeHomeWidget(widget.id, pageID: page.id, size: size)
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        if widget.kind == .calories && widget.variant != "Nutrition Today" {
+                            Divider()
+                            ForEach(NutritionVisualization.allCases) { style in
+                                Button(style.title + ((widget.nutritionVisualization ?? .calorieRing) == style ? " ✓" : "")) {
+                                    store.setNutritionVisualization(style, widgetID: widget.id, pageID: page.id)
+                                    resizingWidgetID = nil
+                                }.frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                                    .accessibilityIdentifier("nutrition-style-\(style.rawValue)")
+                            }
                         }
                         Divider()
                         ForEach(store.state.home.pages.filter { $0.id != page.id }) { destination in
@@ -615,7 +630,7 @@ private struct DefaultProgressHomeWidget: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
+        .background(DashboardWidgetMaterial(palette: palette, radius: state.home.theme.tokens.cornerRadius))
         .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
@@ -664,7 +679,7 @@ private struct DefaultProgressHomeWidget: View {
         } ?? (summary.weighInDays == 1 ? "1 weigh-in" : "Not logged")
         return Button { openHistory() } label: {
             VStack(alignment: .leading, spacing: compact ? 5 : 10) {
-                Label("THIS WEEK", systemImage: "calendar").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).foregroundStyle(palette.mutedColor)
+                DashboardWidgetHeader(title: "This week", symbol: "calendar", palette: palette, section: .progress, compact: compact)
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: compact ? 6 : 10) {
                     weeklyMetric("Workouts", value: String(summary.workouts), symbol: "dumbbell.fill", section: .training, compact: compact)
                     weeklyMetric("Food", value: summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged", symbol: "fork.knife", section: .food, compact: compact)
@@ -685,16 +700,7 @@ private struct DefaultProgressHomeWidget: View {
 
     private var chartWidget: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Label("30-DAY PROGRESS", systemImage: "chart.xyaxis.line")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(palette.mutedColor)
-                Spacer()
-                Text(latestValue)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(palette.textColor)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
+            DashboardWidgetHeader(title: "30-day progress", symbol: "chart.xyaxis.line", palette: palette, section: .progress, detail: latestValue)
             Picker("Progress metric", selection: $selectedMetric) {
                 ForEach(ProgressMetric.allCases) { metric in Text(metric.title).tag(metric) }
             }
@@ -880,7 +886,7 @@ private struct DefaultProgressHomeWidget: View {
         let records = state.training.personalRecordEvents.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .month) }.sorted { $0.date > $1.date }
         return VStack(alignment: .leading, spacing: widget.size == .large ? 12 : 4) {
             HStack {
-                Label("PRs THIS MONTH", systemImage: "trophy.fill").font(.system(size: 11, weight: .bold, design: .rounded))
+                DashboardWidgetHeader(title: "Personal records", symbol: "trophy.fill", palette: palette, section: .achievements, compact: widget.size == .small)
                 Spacer(minLength: 2)
                 Text("\(records.count)").font(.system(size: widget.size == .large ? 44 : 30, weight: .bold, design: .rounded))
             }
@@ -910,7 +916,7 @@ private struct DefaultProgressHomeWidget: View {
         return GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Label(widget.size == .small ? "ADHERENCE" : "NUTRITION ADHERENCE", systemImage: "target").font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                    DashboardWidgetHeader(title: widget.size == .small ? "Adherence" : "Nutrition adherence", symbol: "target", palette: palette, section: .food, compact: widget.size == .small)
                     Spacer(minLength: 0)
                     Text("±\(Int((state.nutrition.calorieTolerance ?? 0.05) * 100))%").font(.system(size: 10, weight: .medium))
                 }
@@ -1078,14 +1084,7 @@ private struct HomeWidgetCard: View {
     }
     private var card: some View {
         VStack(alignment: .leading, spacing: widget.size == .small ? 6 : 8) {
-            HStack(spacing: 6) {
-                Image(systemName: widget.kind.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
-                Text(visibleHeaderTitle)
-                    .font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.1).lineLimit(1)
-                Spacer(minLength: 2)
-                if widget.kind == .graph { Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)) }
-            }
-            .foregroundStyle(palette.mutedColor)
+            DashboardWidgetHeader(title: visibleHeaderTitle.prefix(1).uppercased() + visibleHeaderTitle.dropFirst().lowercased(), symbol: widget.kind.icon, palette: palette, section: widget.visualSection, compact: widget.size == .small)
             if widget.size == .medium {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) { summaryValue; summaryDetail }
@@ -1100,9 +1099,9 @@ private struct HomeWidgetCard: View {
         }
         .padding(widget.size == .large ? 15 : widget.size == .small ? 10 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // A tinted glass surface keeps the theme visible while protecting text contrast.
-        .background(palette.surfaceColor.opacity(themeTokens.cardOpacity), in: RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
-        .overlay(RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle).stroke(palette.light ? palette.accentColor.opacity(themeTokens.borderOpacity) : .white.opacity(themeTokens.borderOpacity), lineWidth: 0.9))
+        // The selected theme owns material, edges and neutral typography.
+        .background(DashboardWidgetMaterial(palette: palette, radius: themeTokens.cornerRadius, style: cardCornerStyle))
+        .overlay(RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle).stroke(palette.borderColor.opacity(themeTokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(themeTokens.shadowOpacity), radius: themeTokens.cardShadowRadius, x: 0, y: 7)
         .contentShape(RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
         .accessibilityElement(children: .combine)
@@ -1442,7 +1441,7 @@ private struct DefaultFoodHomeWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
+        .background(DashboardWidgetMaterial(palette: palette, radius: state.home.theme.tokens.cornerRadius))
         .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.borderColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
     }
@@ -1616,10 +1615,7 @@ private struct DefaultFoodHomeWidgetView: View {
     }
 
     private func header(_ title: String, icon: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accentColor)
-            Text(title).font(.system(size: 11, weight: .semibold, design: .rounded)).tracking(0.55).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.7)
-        }
+        DashboardWidgetHeader(title: title.prefix(1).uppercased() + title.dropFirst().lowercased(), symbol: icon, palette: palette, section: widget.visualSection, compact: widget.size == .small)
     }
 
     private func average(_ values: [Double]) -> Double? {
@@ -1951,6 +1947,7 @@ struct WidgetGalleryScreen: View {
     @State private var family = "All"
     @State private var selection: WidgetKind?
     @State private var selectedVariant: String?
+    @State private var nutritionVisualization: NutritionVisualization = .calorieRing
     @State private var size: WidgetSize = .medium
     @State private var errorMessage: String?
     private var matches: [WidgetKind] {
@@ -2010,12 +2007,15 @@ struct WidgetGalleryScreen: View {
                             VStack(spacing: 18) {
                                 Text(selectedVariant == "Nutrition Today" ? "7-Day Nutrition Trends" : selectedVariant ?? kind.title).font(.title.bold())
                                 Text("\(kind.family) summary from your current records. Swipe to compare sizes.").font(.subheadline).foregroundStyle(.secondary)
+                                if kind == .calories && selectedVariant != "Nutrition Today" {
+                                    Picker("Nutrition visualization", selection: $nutritionVisualization) { ForEach(NutritionVisualization.allCases) { Text($0.title).tag($0) } }.pickerStyle(.menu)
+                                }
                                 TabView(selection: $size) {
                                     ForEach(WidgetSize.allCases) { previewSize in
                                         let width = previewSize == .small ? min(185, (geometry.size.width - 49) / 2) : geometry.size.width - 40
                                         let height: CGFloat = previewSize == .large ? 340 : 166
                                         VStack(spacing: 12) {
-                                            SharedHomeWidgetView(widget: HomeWidget(kind: kind, size: previewSize, row: 0, column: 0, variant: selectedVariant), width: width, height: height, editing: false)
+                                            SharedHomeWidgetView(widget: HomeWidget(kind: kind, size: previewSize, row: 0, column: 0, variant: selectedVariant, nutritionVisualization: nutritionVisualization), width: width, height: height, editing: false)
                                                 .frame(width: width, height: height).allowsHitTesting(false).accessibilityHidden(true)
                                             Text(previewSize.title).font(.headline)
                                         }.frame(maxWidth: .infinity, maxHeight: .infinity).tag(previewSize)
@@ -2039,7 +2039,7 @@ struct WidgetGalleryScreen: View {
     }
     private func add(_ kind: WidgetKind) {
         guard let pageID else { return }
-        guard store.addHomeWidget(kind, size: size, pageID: pageID, variant: selectedVariant) else {
+        guard store.addHomeWidget(kind, size: size, pageID: pageID, variant: selectedVariant, nutritionVisualization: nutritionVisualization) else {
             errorMessage = "This page has no open position for a \(size.title.lowercased()) widget. Choose a smaller size or make space in Home editing mode. Your widgets were kept."
             return
         }

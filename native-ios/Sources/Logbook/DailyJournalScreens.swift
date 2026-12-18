@@ -285,7 +285,7 @@ struct TrainingScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @State private var active = false
     @State private var managing = false
-    private var next: WorkoutTemplate? { store.state.training.scheduledTemplate }
+    private var next: WorkoutTemplate? { DashboardWorkoutSnapshot(state: store.state).template }
     private var completedToday: Bool { DayTracking(state: store.state, date: .now).workoutCount > 0 }
     private var title: String { store.state.training.activeSession != nil ? "Workout in progress" : completedToday ? "Workout completed" : store.dailyPlan().intention == .rest ? "Rest Day" : store.dailyPlan().intention == .training ? "Training planned" : "Today's training" }
     var body: some View {

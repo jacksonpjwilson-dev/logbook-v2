@@ -143,14 +143,15 @@ struct MuscleGroupGraphic: View {
             HStack(spacing: 3) {
                 ForEach(["front", "back"], id: \.self) { view in
                     ZStack(alignment: .topLeading) {
-                        Image("anatomy-\(view)").resizable().scaledToFit()
+                        Image("anatomy-matte-\(view)").resizable().scaledToFit()
+                            .mask(Image("anatomy-\(view)").resizable().scaledToFit())
                         ForEach(AnatomyMask.all.filter { mask in
                             guard mask.view == view, let region = MuscleRegion(rawValue: mask.group) else { return false }
                             return regions.contains(region) || secondaryRegions.contains(region)
                         }) { mask in
                             mask.nativePath
                                 .applying(CGAffineTransform(scaleX: height * aspect / 361.15625, y: height / 541.8666667))
-                                .fill(accent.opacity(regions.contains(MuscleRegion(rawValue: mask.group) ?? .chest) ? 0.72 : 0.30))
+                                .fill(accent.opacity(regions.contains(MuscleRegion(rawValue: mask.group) ?? .chest) ? 0.55 : 0.22))
                                 .blendMode(.multiply)
                         }
                     }.frame(width: height * aspect, height: height)

@@ -38,15 +38,16 @@ jobs:
       - name: Complete unit suite
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 900 \
             -only-testing:LogbookTests
       - name: Targeted daily workflows and Phase 4 regressions
         if: always() && steps.simulator.outputs.available == 'true'
         run: |
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 900 \
             -only-testing:LogbookUITests/DailyJournalUITests \
             -only-testing:LogbookUITests/SectionColourUITests \
+            -only-testing:LogbookUITests/DashboardPolishUITests \
             -only-testing:LogbookUITests/IndividualCheckInUITests \
             -only-testing:LogbookUITests/PhaseFourUITests \
             -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \

@@ -57,6 +57,7 @@ final class LogbookStore: ObservableObject {
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
             let retiredHeatmaps = loaded.home.removeRetiredActivityHeatmaps()
             let introducedWeeklySummary = loaded.home.introduceWeeklySummary()
+            let introducedPageSelector = loaded.home.introducePageSelectorTitles()
             let migratedTrainingPrograms = Self.migrateLegacyPrograms(&loaded.training)
             let purgedWorkoutRecords = Self.purgeExpiredWorkoutRecords(&loaded.training, asOf: .now)
             let purgedFoodRecords = Self.purgeExpiredFoodRecords(&loaded.nutrition, asOf: .now)
@@ -65,7 +66,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
@@ -211,6 +212,21 @@ final class LogbookStore: ObservableObject {
 
     /// Synthetic, isolated UI-test data. It is only installed in the temporary
     /// repository created for --ui-testing and never touches the App Group store.
+    func installDashboardStateQAFixture(_ status: DashboardWorkoutStatus) {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
+        if status == .rest { setTrainingIntention(.rest) }
+        else if status == .planned { setTrainingIntention(.training) }
+        else if status == .active, let template = state.training.scheduledTemplate { startWorkout(template) }
+        else if status == .unconfigured { transact { $0.training.templates = []; $0.training.programs = nil; $0.training.activeProgramID = nil } }
+        else if status == .completed {
+            transact { state in
+                guard var session = state.training.completedSessions.first else { return }
+                session.id = UUID(); session.localDate = LocalDay.string(); session.startedAt = Date().addingTimeInterval(-1800); session.finishedAt = .now
+                state.training.completedSessions.append(session)
+            }
+        }
+    }
+
     func installDefaultDailyQAFixture() {
         guard ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
         let calendar = Calendar.current
@@ -629,7 +645,12 @@ final class LogbookStore: ObservableObject {
             scheduledTemplateID: scheduledTemplateID,
             wasScheduledWorkout: isScheduled
         )
-        transact { $0.training.activeSession = session }
+        transact { state in
+            state.training.activeSession = session
+            var journal = state.dailyJournal ?? DailyJournal()
+            journal.plans[LocalDay.string(now)] = DailyPlan(intention: .training, templateID: template.id)
+            state.dailyJournal = journal
+        }
         guard state.training.activeSession?.id == session.id else { return }
         if publishesIntegrations { WorkoutActivityController.shared.start(session: session) }
         if publishesIntegrations { WatchBridge.shared.send(state: state) }
@@ -1551,7 +1572,7 @@ final class LogbookStore: ObservableObject {
         transact { $0.home.pages.removeAll { $0.id == id } }
     }
 
-    func addHomeWidget(_ kind: WidgetKind, size: WidgetSize, pageID: UUID, variant: String? = nil) -> Bool {
+    func addHomeWidget(_ kind: WidgetKind, size: WidgetSize, pageID: UUID, variant: String? = nil, nutritionVisualization: NutritionVisualization? = nil) -> Bool {
         guard kind != .calendarHeatmap || variant == "Workout Calendar" else { return false }
         guard let pageIndex = state.home.pages.firstIndex(where: { $0.id == pageID }) else { return false }
         var page = state.home.pages[pageIndex]
@@ -1573,9 +1594,18 @@ final class LogbookStore: ObservableObject {
             }
         }
         guard let (row, column) = slot else { return false }
-        page.widgets.append(HomeWidget(kind: kind, size: size, row: row, column: column, variant: variant))
+        page.widgets.append(HomeWidget(kind: kind, size: size, row: row, column: column, variant: variant, nutritionVisualization: kind == .calories ? nutritionVisualization : nil))
         transact { $0.home.pages[pageIndex] = page }
         return true
+    }
+
+    func setNutritionVisualization(_ style: NutritionVisualization, widgetID: UUID, pageID: UUID) {
+        transact { state in
+            guard let page = state.home.pages.firstIndex(where: { $0.id == pageID }),
+                  let widget = state.home.pages[page].widgets.firstIndex(where: { $0.id == widgetID }),
+                  state.home.pages[page].widgets[widget].kind == .calories else { return }
+            state.home.pages[page].widgets[widget].nutritionVisualization = style
+        }
     }
 
     func removeHomeWidget(_ widgetID: UUID, pageID: UUID) {

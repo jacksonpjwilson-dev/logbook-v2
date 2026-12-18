@@ -960,7 +960,7 @@ struct CheckInCategoryHistoryScreen: View {
     }
 }
 
-private struct WorkoutHistoryDetailScreen: View {
+struct WorkoutHistoryDetailScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
     let sessionID: UUID

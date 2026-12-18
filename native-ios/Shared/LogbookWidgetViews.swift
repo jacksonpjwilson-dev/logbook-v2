@@ -15,9 +15,7 @@ struct NutritionDeviceWidgetContent: View {
     var body: some View {
         VStack(spacing: small ? 4 : 8) {
             if !small {
-                Label("CALORIES & MACROS REMAINING", systemImage: "flame.fill")
-                    .font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(palette.mutedColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                DashboardWidgetHeader(title: "Calories & macros remaining", symbol: "flame.fill", palette: palette, section: .food)
             }
             if family == .systemMedium {
                 HStack(spacing: 16) {
@@ -119,18 +117,18 @@ struct NextWorkoutDeviceWidgetContent: View {
     let date: Date
     let family: WidgetFamily
     private var palette: ThemePalette { state.home.theme.palette.accented(for: .training) }
-    private var template: WorkoutTemplate? { state.training.scheduledTemplate }
-    private var active: WorkoutSession? { state.training.activeSession }
-    private var title: String { active?.templateName ?? template?.name ?? "No workout planned" }
+    private var workout: DashboardWorkoutSnapshot { DashboardWorkoutSnapshot(state: state, now: date) }
+    private var template: WorkoutTemplate? { workout.template }
+    private var active: WorkoutSession? { workout.status == .active ? workout.session : nil }
+    private var title: String { workout.status == .rest ? "Rest day" : workout.session?.templateName ?? template?.name ?? "No workout planned" }
     private var exercises: [(String, Int)] {
-        if let active { return active.exercises.map { ($0.name, $0.sets.count) } }
+        if let session = workout.session { return session.exercises.map { ($0.name, $0.sets.count) } }
         return template?.exercises.map { ($0.name, $0.sets.count) } ?? []
     }
     private var limit: Int { family == .systemSmall ? 2 : family == .systemMedium ? 3 : 7 }
     var body: some View {
         VStack(alignment: .leading, spacing: family == .systemSmall ? 6 : 10) {
-            Label(active == nil ? "NEXT WORKOUT" : "WORKOUT IN PROGRESS", systemImage: "dumbbell.fill")
-                .font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(palette.mutedColor)
+            DashboardWidgetHeader(title: workout.status == .rest ? "Recovery" : workout.status == .completed ? "Workout completed" : active == nil ? "Next workout" : "Workout in progress", symbol: workout.status == .completed ? "checkmark.circle.fill" : workout.status == .rest ? "moon.stars" : "dumbbell.fill", palette: palette, section: workout.status == .rest ? .sleep : .training, compact: family == .systemSmall, completed: workout.status == .completed)
             if family == .systemMedium {
                 HStack(alignment: .top, spacing: 12) {
                     heading.frame(maxWidth: .infinity, alignment: .leading)
@@ -142,7 +140,7 @@ struct NextWorkoutDeviceWidgetContent: View {
             }
             Spacer(minLength: 0)
             HStack {
-                Text("\(exercises.count) exercises · \(exercises.reduce(0) { $0 + $1.1 }) sets")
+                Text(workout.status == .completed || workout.status == .active ? "\(workout.completedSets)/\(workout.plannedSets) sets · \(workout.elapsedSeconds / 60) min" : "\(exercises.count) exercises · \(exercises.reduce(0) { $0 + $1.1 }) sets")
                     .font(.system(size: 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                 Spacer(minLength: 1)
                 Image(systemName: "chevron.right").font(.caption.weight(.bold))
@@ -156,6 +154,7 @@ struct NextWorkoutDeviceWidgetContent: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.system(size: family == .systemSmall ? 18 : 23, weight: .bold, design: .rounded))
                 .lineLimit(2).minimumScaleFactor(0.7)
+            if workout.status == .rest { Text(workout.next.map { "Next · " + $0.name } ?? "No upcoming workout").font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(2) }
             if family != .systemSmall, let program = state.training.activeProgram, template != nil {
                 Text(program.name).font(.system(size: 10, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1)
             }

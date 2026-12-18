@@ -9,3 +9,7 @@ The male front/rear light WebP base art is converted losslessly to PNG without r
 Front trapezius and front calf masks are excluded: back targets are posterior and calf targets must not color the anterior lower leg. Sixteen remaining masks cover fourteen stable region IDs. Biceps/chest/abs/quads are anterior; hamstrings/calves/glutes/back/triceps are posterior. Shoulders and forearms have both views. Secondary overlays use only matching exercise IDs in the existing catalog and exclude primary regions; unknown/custom IDs supply no invented secondary targets.
 
 Reference concept art is styling guidance only and is not used as an anatomical source or functional background. Asset and mapping visual verification remains pending.
+
+## December 18 matte treatment
+
+`anatomy-matte-front/back` are AI-generated style edits made with the imagegen skill from the retained original licensed artwork. Original assets remain as alpha silhouettes so transparent matte figures and original independently controlled SVG region overlays retain registration. The source pose, no-guess metadata rules and all 14 region identities are unchanged. Original MIT notices remain bundled. Generated art is illustrative fitness anatomy, not diagnostic imagery. Visual overlay acceptance remains separate from metadata/path tests.

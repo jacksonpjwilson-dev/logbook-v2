@@ -51,6 +51,8 @@ struct DailyCheckInSnapshot: Codable {
         var due: Int
         var taken: Int
         var trainingIntention: TrainingIntention? = nil
+        var workoutStatus: DashboardWorkoutStatus? = nil
+        var workoutName: String? = nil
     }
     var timeZoneIdentifier: String
     var nextWorkout: String?
@@ -62,7 +64,8 @@ struct DailyCheckInSnapshot: Codable {
             // Evaluate tomorrow's records at tomorrow, without carrying today's completion.
             let status = DayTracking(state: state, date: date, now: date, calendar: calendar)
             let unit = state.home.preferredWeightUnit
-            return Day(key: DayTracking.key(date, calendar: calendar), sleepMinutes: status.sleepMinutes, weight: status.weightKilograms.map { unit == "lb" ? $0 * 2.2046226218 : $0 }, unit: unit, due: status.dueCount, taken: status.takenCount, trainingIntention: status.workoutCount > 0 ? nil : state.dailyJournal?.plans[DayTracking.key(date, calendar: calendar)]?.intention)
+            let workout = offset == 0 ? DashboardWorkoutSnapshot(state: state, now: now) : nil
+            return Day(key: DayTracking.key(date, calendar: calendar), sleepMinutes: status.sleepMinutes, weight: status.weightKilograms.map { unit == "lb" ? $0 * 2.2046226218 : $0 }, unit: unit, due: status.dueCount, taken: status.takenCount, trainingIntention: status.workoutCount > 0 ? nil : state.dailyJournal?.plans[DayTracking.key(date, calendar: calendar)]?.intention, workoutStatus: workout?.status, workoutName: workout?.session?.templateName ?? workout?.template?.name)
         }
         return Self(timeZoneIdentifier: calendar.timeZone.identifier, nextWorkout: state.training.scheduledTemplate?.name, days: days)
     }
@@ -102,6 +105,10 @@ enum LockScreenCheckInMetric: String, CaseIterable, Identifiable {
         case .supplements:
             return .init(value: day.available && day.due > 0 ? "\(day.taken)/\(day.due)" : "—", detail: !day.available ? "Supplements" : day.due == 0 ? "None due" : "Taken", complete: day.due > 0 && day.taken == day.due)
         case .workout:
+            if day.workoutStatus == .active { return .init(value: day.workoutName ?? "Workout", detail: "In progress", complete: false) }
+            if day.workoutStatus == .completed { return .init(value: day.workoutName ?? "Workout", detail: "Completed", complete: true) }
+            if day.workoutStatus == .planned { return .init(value: day.workoutName ?? snapshot.nextWorkout ?? "Workout", detail: "Planned", complete: false) }
+            if day.workoutStatus == .rest { return .init(value: "Rest day", detail: snapshot.nextWorkout.map { "Next: " + $0 } ?? "Recovery", complete: false) }
             return .init(value: snapshot.nextWorkout ?? "No plan", detail: day.trainingIntention == .rest ? "Rest · Next" : day.trainingIntention == .training ? "Planned" : "Next", complete: false)
         }
     }
