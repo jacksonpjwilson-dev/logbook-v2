@@ -38,7 +38,7 @@ struct LogbookPanel: View {
     let palette: ThemePalette
     var radius: CGFloat = 22
     var body: some View {
-        let palette = pageSection.map { palette.tinted(for: $0) } ?? palette
+        let palette = pageSection.map { self.palette.tinted(for: $0) } ?? self.palette
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
