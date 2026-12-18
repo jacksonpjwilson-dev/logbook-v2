@@ -137,7 +137,7 @@ struct DefaultTrainingWidgetView: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+        .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
@@ -243,7 +243,7 @@ struct DefaultTrainingWidgetView: View {
             }.foregroundStyle(palette.accentColor)
         }.buttonStyle(.plain).foregroundStyle(palette.textColor).padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+            .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius).stroke(palette.accentColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home-widget-workout-calendar")
@@ -313,7 +313,7 @@ struct DefaultTrainingWidgetView: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(tokens.surfaceTint.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+        .background(palette.surfaceColor.opacity(tokens.cardOpacity), in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)

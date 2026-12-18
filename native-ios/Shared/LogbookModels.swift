@@ -131,6 +131,7 @@ struct ThemePalette {
     let accent: String
     let onAccent: String
     let light: Bool
+    var sectionIdentity: LogbookSection? = nil
 
     var cardOpacity: Double { light ? 0.86 : 0.78 }
     var surfaceColor: Color { Color(hex: surface) }
@@ -209,6 +210,7 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Equatable {
     case calories = "kcal", macros, protein, water, meals, quickLog = "favs", mealTiming = "timing", fibre, weeklyCalories = "kcalavg", easyNext = "easynext"
     case workoutSplit = "split", nextWorkout = "next", thisWeek = "week", lastWorkout = "last", personalRecords = "prs", volumeTrend = "volume", trainingStreak = "streak", muscleGroups = "muscles", restTimer = "rest", upcomingPlan = "plan"
     case lastNight = "sleeplast", sleepChart = "sleep7", sleepConsistency = "consist", weight, weightTrend = "wtrend", measurements = "measure", supplements = "supps", vitals, bedtimeTarget = "bedtime"
+    case weeklySummary = "weeklysummary"
     case graph, calendarHeatmap = "calheat", monthSummary = "month", bestWeek = "bestweek", compare, milestones, journal, allTimeTotals = "totals", today
 
     var id: String { rawValue }
@@ -243,6 +245,7 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Equatable {
         case .supplements: "Supplements"
         case .vitals: "Steps & resting HR"
         case .bedtimeTarget: "Bedtime target"
+        case .weeklySummary: "Weekly Summary"
         case .graph: "Progress graph"
         case .calendarHeatmap: "Calendar heatmap"
         case .monthSummary: "Month summary"
@@ -259,7 +262,7 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Equatable {
         case .calories, .macros, .protein, .water, .meals, .quickLog, .mealTiming, .fibre, .weeklyCalories, .easyNext: "Food"
         case .workoutSplit, .nextWorkout, .thisWeek, .lastWorkout, .personalRecords, .volumeTrend, .trainingStreak, .muscleGroups, .restTimer, .upcomingPlan: "Training"
         case .lastNight, .sleepChart, .sleepConsistency, .weight, .weightTrend, .measurements, .supplements, .vitals, .bedtimeTarget: "Body"
-        case .graph, .calendarHeatmap, .monthSummary, .bestWeek, .compare, .milestones, .journal, .allTimeTotals: "History"
+        case .weeklySummary, .graph, .calendarHeatmap, .monthSummary, .bestWeek, .compare, .milestones, .journal, .allTimeTotals: "History"
         case .today: "Home"
         }
     }
@@ -269,7 +272,7 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Equatable {
         case .macros, .protein, .meals, .quickLog, .mealTiming, .fibre, .easyNext: "fork.knife"
         case .water: "drop.fill"
         case .workoutSplit, .nextWorkout, .lastWorkout, .upcomingPlan: "dumbbell.fill"
-        case .thisWeek, .calendarHeatmap, .monthSummary: "calendar"
+        case .weeklySummary, .thisWeek, .calendarHeatmap, .monthSummary: "calendar"
         case .personalRecords, .bestWeek, .milestones: "trophy.fill"
         case .volumeTrend, .graph, .compare, .allTimeTotals: "chart.xyaxis.line"
         case .trainingStreak, .sleepConsistency, .vitals: "checkmark.circle.fill"
@@ -304,6 +307,7 @@ struct HomeState: Codable {
     var theme: LogbookTheme = .defaultTheme
     var pages: [HomePage] = HomeState.defaultPages
     var undoPages: [HomePage]? = nil
+    var weeklySummaryIntroduced: Bool? = nil
     var hapticsEnabled = false
     var preferredWeightUnit = "kg"
     var dailyCalorieGoal: Double?
@@ -324,6 +328,7 @@ struct HomeState: Codable {
             ]),
             HomePage(name: "Progress & History", widgets: [
                 HomeWidget(kind: .graph, size: .large, row: 0, column: 0),
+                HomeWidget(kind: .weeklySummary, size: .medium, row: 2, column: 0),
                 HomeWidget(kind: .personalRecords, size: .small, row: 3, column: 0),
                 HomeWidget(kind: .mealTiming, size: .small, row: 3, column: 1, variant: "Nutrition Adherence")
             ])

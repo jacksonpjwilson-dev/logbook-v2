@@ -12,6 +12,8 @@ struct LogbookApp: App {
 
     private static var isUITesting: Bool {
         ProcessInfo.processInfo.arguments.contains("--ui-testing")
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
     }
 
     private static func makeStore() -> LogbookStore {

@@ -24,7 +24,7 @@ struct DeviceWidgetPreviewScreen: View {
                     }
                 }
                 .frame(width: family == .systemSmall ? max(1, min(170, (geometry.size.width - 48) / 2)) : max(1, min(350, geometry.size.width - 32)), height: family == .systemLarge ? 365 : family == .systemSmall ? max(1, min(170, (geometry.size.width - 48) / 2)) : 170)
-                .background(store.state.home.theme.palette.surfaceColor, in: RoundedRectangle(cornerRadius: 22))
+                .background(store.state.home.theme.palette.tinted(for: selected < 3 ? .food : .training).surfaceColor, in: RoundedRectangle(cornerRadius: 22))
                 Button("Next layout") { selected = (selected + 1) % 6 }.accessibilityIdentifier("device-widget-preview-next")
                 Text("Preview only; this is not the SpringBoard widget gallery.").font(.footnote)
             }.padding()

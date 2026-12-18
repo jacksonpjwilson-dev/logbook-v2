@@ -4,32 +4,41 @@ import UIKit
 // Semantic accents supplement each theme's palette; primary text stays theme-controlled.
 enum LogbookArea {
     case training, food, progress, recovery, hydration, weight, supplements
-    func accent(_ palette: ThemePalette) -> Color {
-        return Color(hex: palette.readable(accentHex(light: palette.light)))
-    }
-    func onAccent(_ palette: ThemePalette) -> Color {
-        Color(hex: onAccentHex(palette))
-    }
-    func onAccentHex(_ palette: ThemePalette) -> String {
-        PaletteContrast.foreground(palette.onAccent, on: [palette.readable(accentHex(light: palette.light))])
-    }
-    func accentHex(light: Bool) -> String {
+    var section: LogbookSection {
         switch self {
-        case .weight: light ? "#167476" : "#8BE0DC"
-        case .supplements: light ? "#8A5F13" : "#E8C77F"
-        case .training: light ? "#2869A7" : "#A6CEFF"
-        case .food: light ? "#167860" : "#8DE6CA"
-        case .progress: light ? "#926A23" : "#E8CA87"
-        case .recovery: light ? "#7154A0" : "#CCB8EF"
-        case .hydration: light ? "#2465A5" : "#72C8EE"
+        case .training: .training
+        case .food: .food
+        case .progress: .progress
+        case .recovery: .sleep
+        case .hydration: .hydration
+        case .weight: .weight
+        case .supplements: .supplements
         }
+    }
+    func accent(_ palette: ThemePalette) -> Color { palette.tinted(for: section).accentColor }
+    func onAccent(_ palette: ThemePalette) -> Color { Color(hex: onAccentHex(palette)) }
+    func onAccentHex(_ palette: ThemePalette) -> String {
+        let tinted = palette.tinted(for: section)
+        return PaletteContrast.foreground(tinted.onAccent, on: [tinted.readable(tinted.accent)])
+    }
+    func accentHex(light: Bool) -> String { section.seed(light: light) }
+
+}
+
+private struct LogbookPageSectionKey: EnvironmentKey { static let defaultValue: LogbookSection? = nil }
+extension EnvironmentValues {
+    var logbookPageSection: LogbookSection? {
+        get { self[LogbookPageSectionKey.self] }
+        set { self[LogbookPageSectionKey.self] = newValue }
     }
 }
 
 struct LogbookPanel: View {
+    @Environment(\.logbookPageSection) private var pageSection
     let palette: ThemePalette
     var radius: CGFloat = 22
     var body: some View {
+        let palette = pageSection.map { palette.tinted(for: $0) } ?? palette
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -72,6 +81,7 @@ private struct LogbookPageStyle: ViewModifier {
     func body(content: Content) -> some View {
         let palette = store.state.home.theme.palette
         content
+            .environment(\.logbookPageSection, area.section)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(ThemeBackdrop(theme: store.state.home.theme))

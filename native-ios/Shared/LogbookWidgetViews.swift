@@ -8,7 +8,7 @@ struct NutritionDeviceWidgetContent: View {
     let family: WidgetFamily
     var previewWaterAction: (() -> Void)? = nil
     private var snapshot: WidgetNutritionSnapshot { WidgetNutritionSnapshot(state: state, date: date) }
-    private var palette: ThemePalette { state.home.theme.palette }
+    private var palette: ThemePalette { state.home.theme.palette.tinted(for: .food) }
     private var small: Bool { family == .systemSmall }
     private var large: Bool { family == .systemLarge }
 
@@ -118,7 +118,7 @@ struct NextWorkoutDeviceWidgetContent: View {
     let state: LogbookState
     let date: Date
     let family: WidgetFamily
-    private var palette: ThemePalette { state.home.theme.palette }
+    private var palette: ThemePalette { state.home.theme.palette.tinted(for: .training) }
     private var template: WorkoutTemplate? { state.training.scheduledTemplate }
     private var active: WorkoutSession? { state.training.activeSession }
     private var title: String { active?.templateName ?? template?.name ?? "No workout planned" }

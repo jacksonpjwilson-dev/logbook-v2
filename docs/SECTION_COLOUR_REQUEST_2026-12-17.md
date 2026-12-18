@@ -12,4 +12,4 @@ The user requested this follow-up after the current Phase 5 fixes and verificati
 
 This explicit request authorizes section-colour adaptation across themes in this scope. It does not approve unrelated theme redesign, alter the dashboard geometry or constitute visual acceptance of an implementation.
 
-Status: queued after the active Phase 5 regression repairs; not implemented by this request record.
+Status: implemented after the functional-repair checkpoint. Shared app and native Home Screen widget palettes adapt by section and theme; numeric contrast checks passed on the physical iPhone. Targeted rendered checks and visual approval remain separate.

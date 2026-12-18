@@ -46,6 +46,7 @@ jobs:
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.device }}' \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
             -only-testing:LogbookUITests/DailyJournalUITests \
+            -only-testing:LogbookUITests/SectionColourUITests \
             -only-testing:LogbookUITests/IndividualCheckInUITests \
             -only-testing:LogbookUITests/PhaseFourUITests \
             -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \

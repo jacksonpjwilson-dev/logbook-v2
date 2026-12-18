@@ -18,6 +18,7 @@ final class RefinementUITests: XCTestCase {
     }
 
     func testEveryThemeKeepsSharedDailyWidgetsAndSelectionPersists() throws {
+        executionTimeAllowance = 1500 // 17 themes × two data states × four real pages.
         let titles = ["Default", "Modern Clean", "Sunset Vibes", "Ocean Breeze", "Monochrome Pro", "Soft Pastel", "Premium Glass", "Mountain Dawn", "Coastal Minimal", "Midnight Luxe", "Cherry Blossom", "Arctic Mountain", "Slate Glass", "Midnight Glass", "Monochrome", "Neon Gradient", "Teal & Coral"]
         let ids = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"]
         for empty in [false, true] {
@@ -112,15 +113,15 @@ final class RefinementUITests: XCTestCase {
         default: widget = app.segmentedControls["progress-metric-picker"]
         }
         let heading = app.staticTexts["home-current-page"]
-        let viewport = app.frame
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard heading.exists, heading.label == page, widget.exists else { return false }
             let frame = widget.frame
+            let viewport = app.frame
             return frame.width >= viewport.width * 0.75 && frame.minX >= viewport.minX + 12
                 && frame.maxX <= viewport.maxX - 12
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
-                       "Capture must show the selected \(page) page inside its approved side insets")
+                       "Capture must show the selected \(page) page inside its approved side insets. Widget: \(widget.frame), viewport: \(app.frame), heading: \(heading.exists ? heading.label : "missing")")
     }
 
     private func applyTheme(_ id: String, in app: XCUIApplication) {

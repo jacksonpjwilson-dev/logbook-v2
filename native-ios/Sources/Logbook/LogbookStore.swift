@@ -56,6 +56,7 @@ final class LogbookStore: ObservableObject {
             let repairedSupplements = BackupImporter.repairImportedSupplementSchedules(in: &loaded)
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
             let retiredHeatmaps = loaded.home.removeRetiredActivityHeatmaps()
+            let introducedWeeklySummary = loaded.home.introduceWeeklySummary()
             let migratedTrainingPrograms = Self.migrateLegacyPrograms(&loaded.training)
             let purgedWorkoutRecords = Self.purgeExpiredWorkoutRecords(&loaded.training, asOf: .now)
             let purgedFoodRecords = Self.purgeExpiredFoodRecords(&loaded.nutrition, asOf: .now)
@@ -64,7 +65,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if repairedSupplements > 0 || retiredHeatmaps || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)

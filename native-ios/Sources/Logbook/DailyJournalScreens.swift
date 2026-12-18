@@ -4,16 +4,18 @@ import Charts
 /// Shared purpose-built surfaces. Detail editors retain all archival and management actions.
 struct JournalCard<Content: View>: View {
     @EnvironmentObject private var store: LogbookStore
+    @Environment(\.logbookPageSection) private var pageSection
     let title: String
     let symbol: String
     let area: LogbookArea
     @ViewBuilder var content: Content
     var body: some View {
+        let palette = store.state.home.theme.palette.tinted(for: pageSection ?? area.section)
         VStack(alignment: .leading, spacing: 16) {
             Label(title, systemImage: symbol).font(.headline).foregroundStyle(area.accent(store.state.home.theme.palette))
             content
         }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
-            .background(LogbookPanel(palette: store.state.home.theme.palette))
+            .background(LogbookPanel(palette: palette))
     }
 }
 

@@ -44,6 +44,7 @@
 		6785F322B74CD9288E7E6276 /* DailyCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */; };
 		691F92781A8DD9CD7C6EA080 /* IndividualCheckInUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944053D72149B72650BE2F69 /* IndividualCheckInUITests.swift */; };
 		6EC36CA3266D46F0F3C44E44 /* IndividualCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516CD93D2CEF2CF547041F8B /* IndividualCheckInWidgetView.swift */; };
+		769194F952AEF0D19CF5F7EE /* WeeklySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E31089CBD6D2B270A7D53912 /* WeeklySummary.swift */; };
 		77B5807D8D8B249DC184373B /* DailyJournalScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36826FF7C413F44333AE9729 /* DailyJournalScreens.swift */; };
 		7B01FC3710F8E2DBB5789DAE /* SharedStateFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */; };
 		7D3B7FF64ACCE6219A79A964 /* MidnightGlassWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AFAD4AB5F31831DD6477424 /* MidnightGlassWallpaper.swift */; };
@@ -58,8 +59,10 @@
 		93F469684ADEF142DC143917 /* WidgetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF10F2926E3DF1D03EF0456B /* WidgetPresentation.swift */; };
 		946AD2217A343691B65635DB /* PhaseFourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A240F521B3C3E565FAC4B35A /* PhaseFourUITests.swift */; };
 		94CCB3DF441DF0CECEB0370B /* DatePersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30ABEA84B32618DF4114B18 /* DatePersistenceTests.swift */; };
+		95588DECE2817FEB7B99B1E3 /* SectionColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE074A481C4CC82CCDCC1BF /* SectionColours.swift */; };
 		999D72BAE3708313556BD5EC /* FoodBarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C3BED48082FE7357811EC9 /* FoodBarcodeScanner.swift */; };
 		9A90C68C64711C67B252C8A3 /* PhaseFiveReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80E8CCD65B339D6B8444C5 /* PhaseFiveReviewScreen.swift */; };
+		9B169D4BFB05422F671C4B61 /* SectionColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE074A481C4CC82CCDCC1BF /* SectionColours.swift */; };
 		9B18211AF32E22DA844A1E96 /* TrackingCalendarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C9F73D616A99C1B9F40953 /* TrackingCalendarViews.swift */; };
 		9B874B7DD8F6F51B2B726701 /* CoreScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C05CE8E1E6D633923697B61 /* CoreScreens.swift */; };
 		9FF33E049B7D5EB5FCED8203 /* DayTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B7682C66C65A873E12D5FB /* DayTracking.swift */; };
@@ -73,6 +76,7 @@
 		B12848420E64DF3441A1A85C /* DailyCheckInWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB1FB398EF8B3E33A8DFC90 /* DailyCheckInWidgetView.swift */; };
 		B4434459222B7AF959B71F5F /* DailyHomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5B18A0BAC80439C734A3ED /* DailyHomeUITests.swift */; };
 		BB671AE3CAC4E608EEF14302 /* exercise-catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 5D11DD51C8B369C6A7EE50C2 /* exercise-catalog.json */; };
+		BB7006346C1AE1F704812CCE /* SectionColours.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE074A481C4CC82CCDCC1BF /* SectionColours.swift */; };
 		BC0EAFB9F70CA960CA3D9F35 /* LogbookWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A81C807F561E7930166461 /* LogbookWidgetViews.swift */; };
 		BC5D2FFC82F158E803EF9F2A /* BackupImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CEFA6C80B3E281583AD0AD3 /* BackupImport.swift */; };
 		BCE97465FF19FA6EC007E2E7 /* PhaseThreeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDC5F57F188ECA719B4A17C /* PhaseThreeUITests.swift */; };
@@ -84,10 +88,12 @@
 		D153F92ADACE0BE8ADF990B2 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA9FF8E8CCB64A2B6788EFB /* WorkoutActivityAttributes.swift */; };
 		D66FA480877FE57A4FDE9335 /* BackupImportScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DFF3771C1AF80BFD7B8CB2 /* BackupImportScreen.swift */; };
 		DA8C91E03259D6E0D0E700E5 /* LogbookModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B072F009194A00FC8AB83AB6 /* LogbookModels.swift */; };
+		DD02F76B92D49173F1116A2C /* SectionColourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EACE183FCA4C6572423D191 /* SectionColourUITests.swift */; };
 		E17EA4C9A9195C7FD428D0C9 /* DayTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B7682C66C65A873E12D5FB /* DayTracking.swift */; };
 		F21A72E39A65111B431D7B7E /* TrainingPhaseTwoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF202AC514F10AD63B66C593 /* TrainingPhaseTwoTests.swift */; };
 		F30C207E6329A495AD612EE1 /* SetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC922890A88B93D9D3664D5 /* SetupScreen.swift */; };
 		F956850456945FB4FF1FC246 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA9FF8E8CCB64A2B6788EFB /* WorkoutActivityAttributes.swift */; };
+		FB1330010C8A7A419B2005EF /* WeeklySummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11EAFCB535A6CA2B0947F0F8 /* WeeklySummaryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -131,6 +137,7 @@
 /* Begin PBXFileReference section */
 		02F395E031B74D925CBBF317 /* BackupImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImportTests.swift; sourceTree = "<group>"; };
 		03C3BED48082FE7357811EC9 /* FoodBarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodBarcodeScanner.swift; sourceTree = "<group>"; };
+		11EAFCB535A6CA2B0947F0F8 /* WeeklySummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySummaryTests.swift; sourceTree = "<group>"; };
 		155933B10FD61C987C55AB53 /* DailyHomeMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyHomeMetrics.swift; sourceTree = "<group>"; };
 		1AD602160788F41D1391E65D /* LogbookWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookWidgets.swift; sourceTree = "<group>"; };
 		1E01EA3BDB7FE86F2E70E861 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
@@ -154,6 +161,7 @@
 		5D11DD51C8B369C6A7EE50C2 /* exercise-catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "exercise-catalog.json"; sourceTree = "<group>"; };
 		6E049F4BAFA0ED6D4BC5D950 /* LogbookUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LogbookUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E67739DBF289F05EADEB404 /* UsabilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsabilityUITests.swift; sourceTree = "<group>"; };
+		6EACE183FCA4C6572423D191 /* SectionColourUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionColourUITests.swift; sourceTree = "<group>"; };
 		6FA7ABE697B2EAE6550C9C8E /* DeviceWidgetPreviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceWidgetPreviewScreen.swift; sourceTree = "<group>"; };
 		74B7682C66C65A873E12D5FB /* DayTracking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTracking.swift; sourceTree = "<group>"; };
 		7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStateFile.swift; sourceTree = "<group>"; };
@@ -190,12 +198,14 @@
 		DE3F5831FA983C2F7E4E44D1 /* DefaultTrainingWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultTrainingWidgets.swift; sourceTree = "<group>"; };
 		DF10F2926E3DF1D03EF0456B /* WidgetPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPresentation.swift; sourceTree = "<group>"; };
 		DFBAE10381A59A0D44902F3C /* MealManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealManagementScreen.swift; sourceTree = "<group>"; };
+		E31089CBD6D2B270A7D53912 /* WeeklySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySummary.swift; sourceTree = "<group>"; };
 		E41790F232E617CD6154D5A0 /* FoodCatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodCatalogService.swift; sourceTree = "<group>"; };
 		E4D44AD7193185A3F5F59065 /* LogbookWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LogbookWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E53AF4C63550141DCFC86C18 /* LogbookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogbookStore.swift; sourceTree = "<group>"; };
 		E62C1FDE4B60758D70687470 /* SetupProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupProgressTests.swift; sourceTree = "<group>"; };
 		E646748C0468B693804E89B9 /* PersonalizationAndCycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalizationAndCycleTests.swift; sourceTree = "<group>"; };
 		EC4AE7F58D68B2041FCD5CE7 /* BackupImportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImportUITests.swift; sourceTree = "<group>"; };
+		ECE074A481C4CC82CCDCC1BF /* SectionColours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionColours.swift; sourceTree = "<group>"; };
 		F13EBE0A07298FA44EE072F7 /* WidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntents.swift; sourceTree = "<group>"; };
 		F2B70F6228C3CA91357AA565 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 		F30ABEA84B32618DF4114B18 /* DatePersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatePersistenceTests.swift; sourceTree = "<group>"; };
@@ -289,8 +299,10 @@
 				516CD93D2CEF2CF547041F8B /* IndividualCheckInWidgetView.swift */,
 				B072F009194A00FC8AB83AB6 /* LogbookModels.swift */,
 				40A81C807F561E7930166461 /* LogbookWidgetViews.swift */,
+				ECE074A481C4CC82CCDCC1BF /* SectionColours.swift */,
 				7BE4754682E019B766CE2BE0 /* SharedStateFile.swift */,
 				856100ACA15B96602A7781D0 /* WatchSnapshot.swift */,
+				E31089CBD6D2B270A7D53912 /* WeeklySummary.swift */,
 				F13EBE0A07298FA44EE072F7 /* WidgetIntents.swift */,
 				DF10F2926E3DF1D03EF0456B /* WidgetPresentation.swift */,
 				46F14BEA73DF745FD2BE66C1 /* WidgetWaterInbox.swift */,
@@ -322,6 +334,7 @@
 				9CDC5F57F188ECA719B4A17C /* PhaseThreeUITests.swift */,
 				9E7039DE36B56B803F40E04C /* PhaseTwoUITests.swift */,
 				DD26BC7A308E917A82A7A8BD /* RefinementUITests.swift */,
+				6EACE183FCA4C6572423D191 /* SectionColourUITests.swift */,
 				6E67739DBF289F05EADEB404 /* UsabilityUITests.swift */,
 			);
 			path = LogbookUITests;
@@ -350,6 +363,7 @@
 				E62C1FDE4B60758D70687470 /* SetupProgressTests.swift */,
 				AF202AC514F10AD63B66C593 /* TrainingPhaseTwoTests.swift */,
 				3B635D6F2DDAD88C05B52888 /* UsabilityTests.swift */,
+				11EAFCB535A6CA2B0947F0F8 /* WeeklySummaryTests.swift */,
 				2E8B5B98956D89C77CF275F4 /* WorkoutMuscleMapTests.swift */,
 			);
 			path = LogbookTests;
@@ -528,6 +542,7 @@
 			files = (
 				049EF6B80F772C3CD6861582 /* LogbookModels.swift in Sources */,
 				11FD8DE3F0DFF2AD7A22A22B /* LogbookWatchApp.swift in Sources */,
+				95588DECE2817FEB7B99B1E3 /* SectionColours.swift in Sources */,
 				AA4DD10385FC9F20409671CC /* WatchSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -564,11 +579,13 @@
 				9A90C68C64711C67B252C8A3 /* PhaseFiveReviewScreen.swift in Sources */,
 				0BA330938855F03A133FD527 /* PhaseFourReviewScreen.swift in Sources */,
 				5B85E9D4CDC93FBE6C426AFC /* ReminderService.swift in Sources */,
+				BB7006346C1AE1F704812CCE /* SectionColours.swift in Sources */,
 				F30C207E6329A495AD612EE1 /* SetupScreen.swift in Sources */,
 				CC7E98ADB5CC37857127A5A7 /* SharedStateFile.swift in Sources */,
 				9B18211AF32E22DA844A1E96 /* TrackingCalendarViews.swift in Sources */,
 				38FE7A3DF61D60752A88CB41 /* WatchBridge.swift in Sources */,
 				9063C04458A798D5F0FA6F25 /* WatchSnapshot.swift in Sources */,
+				769194F952AEF0D19CF5F7EE /* WeeklySummary.swift in Sources */,
 				190A6FDE6F4F02ED8E9B4BE1 /* WidgetIntents.swift in Sources */,
 				4B342AC161108B91DE85ADF7 /* WidgetPresentation.swift in Sources */,
 				61BC427CDE850C2BA66BEAE9 /* WidgetReviewScreen.swift in Sources */,
@@ -595,6 +612,7 @@
 				26B31FCB3DCC7DE97A455A9D /* SetupProgressTests.swift in Sources */,
 				F21A72E39A65111B431D7B7E /* TrainingPhaseTwoTests.swift in Sources */,
 				C8464A3D401367447BD4D73A /* UsabilityTests.swift in Sources */,
+				FB1330010C8A7A419B2005EF /* WeeklySummaryTests.swift in Sources */,
 				1E932709B9D0CAC57CCBA8AB /* WorkoutMuscleMapTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -611,6 +629,7 @@
 				BCE97465FF19FA6EC007E2E7 /* PhaseThreeUITests.swift in Sources */,
 				5181C19897AA97E3297DE2FC /* PhaseTwoUITests.swift in Sources */,
 				41B0EF3AC42EB83F088EEC51 /* RefinementUITests.swift in Sources */,
+				DD02F76B92D49173F1116A2C /* SectionColourUITests.swift in Sources */,
 				50D7DE4020A55E60D3F9CDEF /* UsabilityUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -625,6 +644,7 @@
 				DA8C91E03259D6E0D0E700E5 /* LogbookModels.swift in Sources */,
 				BC0EAFB9F70CA960CA3D9F35 /* LogbookWidgetViews.swift in Sources */,
 				428F5644E93243A421D3BBEE /* LogbookWidgets.swift in Sources */,
+				9B169D4BFB05422F671C4B61 /* SectionColours.swift in Sources */,
 				7B01FC3710F8E2DBB5789DAE /* SharedStateFile.swift in Sources */,
 				51F189544CB18682472883BB /* WidgetIntents.swift in Sources */,
 				93F469684ADEF142DC143917 /* WidgetPresentation.swift in Sources */,

@@ -360,7 +360,7 @@ private struct HomePageGrid: View {
     }
 
     private func widgetContent(for widget: HomeWidget, width: CGFloat, height: CGFloat) -> some View {
-        SharedHomeWidgetView(widget: widget, width: width, height: height, editing: editing, open: open, openCheckIn: openCheckIn, openFoodFocus: openFoodFocus, startWorkout: startWorkout)
+        SharedHomeWidgetView(widget: widget, width: width, height: height, sectionOverride: page.visualSection, editing: editing, open: open, openCheckIn: openCheckIn, openFoodFocus: openFoodFocus, startWorkout: startWorkout)
     }
 }
 
@@ -369,6 +369,8 @@ struct SharedHomeWidgetView: View {
     let widget: HomeWidget
     let width: CGFloat
     let height: CGFloat
+    var sectionOverride: LogbookSection? = nil
+    private var palette: ThemePalette { store.state.home.theme.palette.tinted(for: sectionOverride ?? widget.visualSection) }
     var editing = false
     var open: (LogbookRoute) -> Void = { _ in }
     var openCheckIn: (CheckInSection) -> Void = { _ in }
@@ -381,12 +383,12 @@ struct SharedHomeWidgetView: View {
     var body: some View {
         if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.variant != "Workout Calendar" && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
             Button { open(route(for: widget.kind)) } label: {
-                HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state).frame(width: width, height: height)
+                HomeWidgetCard(widget: widget, palette: palette, state: store.state).frame(width: width, height: height)
             }.buttonStyle(.plain).disabled(editing)
         } else if widget.kind == .nextWorkout || (widget.kind == .trainingStreak && widget.variant == "Habits Streak") || (widget.kind == .vitals && widget.variant == "Daily Check-in") || (widget.kind == .calories && widget.variant != "Nutrition Today") {
             DefaultDailyWidgetView(
                 widget: widget,
-                palette: store.state.home.theme.palette,
+                palette: palette,
                 state: store.state,
                 openFood: { open(.food) },
                 openTraining: { open(.training) },
@@ -398,7 +400,7 @@ struct SharedHomeWidgetView: View {
         } else if widget.kind == .workoutSplit || (widget.kind == .calendarHeatmap && widget.variant == "Workout Calendar") {
             DefaultTrainingWidgetView(
                 widget: widget,
-                palette: store.state.home.theme.palette,
+                palette: palette,
                 state: store.state,
                 openTraining: { open(.training) }
             )
@@ -407,7 +409,7 @@ struct SharedHomeWidgetView: View {
         } else if [.meals, .easyNext].contains(widget.kind) || (widget.kind == .calories && widget.variant == "Nutrition Today") || (widget.kind == .fibre && widget.variant == "Nutrition Streak") {
             DefaultFoodHomeWidgetView(
                 widget: widget,
-                palette: store.state.home.theme.palette,
+                palette: palette,
                 state: store.state,
                 availableHeight: height,
                 openFood: openFoodFocus
@@ -417,10 +419,10 @@ struct SharedHomeWidgetView: View {
             .accessibilityIdentifier("home-widget-food-\(widget.kind.rawValue)")
             .accessibilityValue("\(width)|\(height)")
             .disabled(editing)
-        } else if [.graph, .calendarHeatmap, .personalRecords].contains(widget.kind) || (widget.kind == .mealTiming && widget.variant == "Nutrition Adherence") {
+        } else if [.weeklySummary, .graph, .calendarHeatmap, .personalRecords].contains(widget.kind) || (widget.kind == .mealTiming && widget.variant == "Nutrition Adherence") {
             DefaultProgressHomeWidget(
                 widget: widget,
-                palette: store.state.home.theme.palette,
+                palette: palette,
                 state: store.state,
                 availableHeight: height,
                 openHistory: { open(.history) },
@@ -443,7 +445,7 @@ struct SharedHomeWidgetView: View {
                 default: open(route(for: widget.kind))
                 }
             } label: {
-                HomeWidgetCard(widget: widget, palette: store.state.home.theme.palette, state: store.state)
+                HomeWidgetCard(widget: widget, palette: palette, state: store.state)
                     .frame(width: width, height: height)
             }
             .accessibilityIdentifier("home-widget-\(widget.kind.rawValue)")
@@ -600,6 +602,7 @@ private struct DefaultProgressHomeWidget: View {
     var body: some View {
         Group {
             switch widget.kind {
+            case .weeklySummary: weeklySummaryWidget
             case .graph: chartWidget
             case .calendarHeatmap: heatmapWidget
             case .personalRecords: recordsWidget
@@ -608,7 +611,7 @@ private struct DefaultProgressHomeWidget: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(state.home.theme.tokens.surfaceTint.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
+        .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
         .accessibilityElement(children: .contain)
@@ -629,6 +632,36 @@ private struct DefaultProgressHomeWidget: View {
 
     private var emptyMetricSymbol: String {
         switch selectedMetric { case .weight: "scalemass"; case .strength: "dumbbell"; case .sleep: "moon.stars"; case .calories: "flame"; case .protein: "fork.knife" }
+    }
+
+    private var weeklySummaryWidget: some View {
+        let summary = WeeklySummary(state: state)
+        let compact = widget.size == .small
+        let sleep = summary.averageSleepMinutes.map { "\($0 / 60)h \($0 % 60)m" } ?? "Not logged"
+        let weight = summary.weightChangeKilograms.map { value in
+            let amount = state.home.preferredWeightUnit == "lb" ? value * 2.2046226218 : value
+            return (amount > 0 ? "+" : "") + amount.formatted(.number.precision(.fractionLength(1))) + " " + state.home.preferredWeightUnit
+        } ?? (summary.weighInDays == 1 ? "1 weigh-in" : "Not logged")
+        return Button { openHistory() } label: {
+            VStack(alignment: .leading, spacing: compact ? 5 : 10) {
+                Label("THIS WEEK", systemImage: "calendar").font(.system(size: compact ? 9 : 10.5, weight: .semibold)).foregroundStyle(palette.mutedColor)
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: compact ? 6 : 10) {
+                    weeklyMetric("Workouts", value: String(summary.workouts), symbol: "dumbbell.fill", compact: compact)
+                    weeklyMetric("Food", value: summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged", symbol: "fork.knife", compact: compact)
+                    weeklyMetric("Sleep", value: sleep, symbol: "moon.fill", compact: compact)
+                    weeklyMetric("Weight", value: weight, symbol: "scalemass.fill", compact: compact)
+                }.frame(maxHeight: .infinity)
+            }.padding(compact ? 10 : 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("home-weekly-summary")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("This week: \(summary.workouts) completed workouts. Food: \(summary.foodDays == 0 ? "Not logged" : "\(summary.foodDays) days logged"). Sleep: \(sleep). Weight: \(weight). Open History.")
+    }
+    private func weeklyMetric(_ title: String, value: String, symbol: String, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label(title, systemImage: symbol).font(.system(size: compact ? 8 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
+            Text(value).font(.system(size: compact ? 11 : widget.size == .large ? 21 : 15, weight: .semibold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.85).foregroundStyle(palette.textColor)
+        }
     }
 
     private var chartWidget: some View {
@@ -898,6 +931,9 @@ private struct HomeWidgetCard: View {
         let totals = state.nutritionTotals(on: today)
         let targets = state.nutritionTargets(on: today)
         switch widget.kind {
+        case .weeklySummary:
+            let week = WeeklySummary(state: state)
+            return ("\(week.workouts) workouts", week.foodDays == 0 ? "Food not logged this week" : "\(week.foodDays) days with food logged")
         case .calories:
             if widget.variant == "Nutrition Today" {
                 let values = NutritionHistorySeries.calories(from: state.nutrition.logs, since: LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now))
@@ -1046,7 +1082,7 @@ private struct HomeWidgetCard: View {
         .padding(widget.size == .large ? 15 : widget.size == .small ? 10 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // A tinted glass surface keeps the theme visible while protecting text contrast.
-        .background(themeTokens.surfaceTint.opacity(themeTokens.cardOpacity), in: RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
+        .background(palette.surfaceColor.opacity(themeTokens.cardOpacity), in: RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
         .overlay(RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle).stroke(palette.light ? palette.accentColor.opacity(themeTokens.borderOpacity) : .white.opacity(themeTokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(themeTokens.shadowOpacity), radius: themeTokens.cardShadowRadius, x: 0, y: 7)
         .contentShape(RoundedRectangle(cornerRadius: themeTokens.cornerRadius, style: cardCornerStyle))
@@ -1387,7 +1423,7 @@ private struct DefaultFoodHomeWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(state.home.theme.tokens.surfaceTint.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
+        .background(palette.surfaceColor.opacity(state.home.theme.tokens.cardOpacity), in: RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: state.home.theme.tokens.cornerRadius, style: .continuous).stroke(palette.accentColor.opacity(state.home.theme.tokens.borderOpacity), lineWidth: 0.9))
         .shadow(color: .black.opacity(state.home.theme.tokens.shadowOpacity), radius: state.home.theme.tokens.cardShadowRadius, x: 0, y: 7)
     }
