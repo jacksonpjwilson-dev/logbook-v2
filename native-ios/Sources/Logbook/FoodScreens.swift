@@ -873,6 +873,16 @@ private struct ManualFoodEntryScreen: View {
     @FocusState private var numericFieldFocused: String?
 
     var body: some View {
+        Group {
+            if let createdFood {
+                FoodQuantityConfirmationScreen(food: createdFood, meal: meal, date: date)
+            } else {
+                entryForm
+            }
+        }
+    }
+
+    private var entryForm: some View {
         NavigationStack {
             Form {
                 Section("Food and serving") {
@@ -902,9 +912,6 @@ private struct ManualFoodEntryScreen: View {
             .onChange(of: basisUnit) { _, unit in
                 let amount = FoodPortionUnit.defaultAmount(unit)
                 basisAmount = String(Int(amount)); logAmount = String(Int(amount))
-            }
-            .sheet(item: $createdFood, onDismiss: { dismiss() }) { food in
-                FoodQuantityConfirmationScreen(food: food, meal: meal, date: date).presentationDetents([.medium, .large])
             }
             .navigationTitle("Manual Entry")
         .logbookPageStyle(.food)
@@ -942,6 +949,7 @@ private struct ManualFoodEntryScreen: View {
         let food = FoodDefinition(id: "personal-\(UUID().uuidString)", name: name.trimmingCharacters(in: .whitespacesAndNewlines), basisAmount: basis, basisUnit: basisUnit, calories: cals, protein: p, carbohydrates: c, fat: f, source: "Personal manual entry", isPersonal: true)
         guard food.multiplier(for: quantity, unit: basisUnit) != nil else { return }
         store.addFoodDefinition(food)
+        numericFieldFocused = nil
         createdFood = food
     }
 }

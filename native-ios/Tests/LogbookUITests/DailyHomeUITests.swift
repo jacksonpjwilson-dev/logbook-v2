@@ -121,6 +121,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "The Home hydration action persists to today's water log")
+        tapBack(in: app, expectingTitle: "Nutrition")
         tapBack(in: app)
         app.buttons["Food page"].tap()
 
@@ -343,7 +344,7 @@ final class DailyHomeUITests: XCTestCase {
             "Dragging a workout handle should update the saved split order"
         )
         XCTAssertNotEqual(rows.element(boundBy: 0).identifier, firstID)
-        app.buttons["Done"].tap()
+        app.navigationBars["Manage Program"].buttons["Done"].tap()
 
         rows.firstMatch.tap()
         XCTAssertTrue(app.buttons["workout-template-add-exercise"].waitForExistence(timeout: 5))
@@ -1450,6 +1451,8 @@ final class DailyHomeUITests: XCTestCase {
         let savedWeight = app.descendants(matching: .any)["weight-current-value"]
         XCTAssertTrue(savedWeight.waitForExistence(timeout: 5))
         XCTAssertTrue(savedWeight.label.contains("78"), "The daily check-in fixture weight is corrected before history inspection")
+        let weightSaved = app.alerts["Weight saved"]
+        if weightSaved.waitForExistence(timeout: 2) { weightSaved.buttons["OK"].tap() }
 
         let addSupplement = app.buttons["supplement-add"]
         scrollToElement(addSupplement, in: app)

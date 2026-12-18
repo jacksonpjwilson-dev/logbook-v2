@@ -34,7 +34,7 @@ final class PhaseThreeUITests: XCTestCase {
         for (id, title) in [("personal", "My Foods"), ("recent", "Recent Foods"), ("search", "Search Foods")] {
             if id == "personal" { app.buttons["Nutrition options"].tap() }
             else { app.buttons["food-add-food"].tap() }
-            let action = app.buttons[id == "personal" ? "food-library-personal" : "food-option-\(id)"]
+            let action = id == "personal" ? app.buttons["food-library-personal"] : app.sheets["Add Food"].buttons.matching(identifier: "food-option-\(id)").firstMatch
             XCTAssertTrue(action.waitForExistence(timeout: 5)); action.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8))
             capture(app, "Phase3-Food-\(id)")
@@ -96,7 +96,7 @@ final class PhaseThreeUITests: XCTestCase {
                 XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 8)); app.buttons["Food tab"].tap()
                 XCTAssertTrue(app.staticTexts["food-calories-total"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Food")
-                back(from: "Food", in: app)
+                back(from: "Nutrition", in: app)
                 XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 8)); app.buttons["History tab"].tap()
                 XCTAssertTrue(app.buttons["history-category-sleep"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-History")
