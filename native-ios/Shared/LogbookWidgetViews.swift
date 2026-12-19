@@ -35,22 +35,10 @@ struct NutritionDeviceWidgetContent: View {
     }
 
     private var ring: some View {
-        ZStack {
-            Circle().stroke(palette.trackColor, lineWidth: small ? 5 : 10)
-            Circle().trim(from: 0, to: calorieProgress)
-                .stroke(palette.accentColor, style: StrokeStyle(lineWidth: small ? 5 : 10, lineCap: .round))
-                .rotationEffect(.degrees(-90)).opacity(calorieProgress > 0 ? 1 : 0)
-            VStack(spacing: 0) {
-                Text(snapshot.caloriesRemaining.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
-                    .font(.system(size: small ? 20 : large ? 36 : 27, weight: .bold, design: .rounded))
-                    .minimumScaleFactor(0.6).lineLimit(1)
-                Text(snapshot.targets.calories == nil ? "Set goal" : "kcal left")
-                    .font(.system(size: small ? 8 : 11, weight: .medium)).foregroundStyle(palette.mutedColor)
-            }.padding(5)
-        }
-        .padding(small ? 3 : 7)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(snapshot.caloriesRemaining.map { "\(Int($0)) calories remaining" } ?? "Set calorie goal")
+        NutritionRingPlot(totals: snapshot.totals, goals: snapshot.targets, palette: palette, concentric: large)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(snapshot.caloriesRemaining.map { "\(Int($0)) calories remaining" } ?? "Set calorie goal")
+            .accessibilityIdentifier(large ? "device-widget-macro-rings" : "device-widget-calorie-ring")
     }
 
     private var calorieProgress: Double {
@@ -58,12 +46,30 @@ struct NutritionDeviceWidgetContent: View {
         return min(1, max(0, (snapshot.totals.calories ?? 0) / goal))
     }
 
-    private var macroBars: some View {
-        VStack(spacing: small ? 3 : large ? 9 : 6) {
-            macro("Protein", color: palette.semanticColor(.food), symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
-            macro("Carbs", color: palette.semanticColor(.hydration), symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
-            macro("Fat", color: palette.semanticColor(.sleep), symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
-        }.frame(maxWidth: .infinity)
+    @ViewBuilder private var macroBars: some View {
+        if large {
+            HStack(alignment: .top, spacing: 8) {
+                macroColumn("Protein", color: palette.semanticColor(.food), goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
+                macroColumn("Carbs", color: palette.semanticColor(.training), goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
+                macroColumn("Fat", color: palette.semanticColor(.achievements), goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
+            }
+        } else {
+            VStack(spacing: small ? 3 : 6) {
+                macro("Protein", color: palette.semanticColor(.food), symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
+                macro("Carbs", color: palette.semanticColor(.training), symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
+                macro("Fat", color: palette.semanticColor(.achievements), symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
+            }.frame(maxWidth: .infinity)
+        }
+    }
+
+    private func macroColumn(_ title: String, color: Color, goal: Double?, consumed: Double?) -> some View {
+        VStack(spacing: 4) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(color)
+            Text(goal.map { "\(Int(consumed ?? 0))/\(Int($0))g" } ?? "\(Int(consumed ?? 0))g")
+                .font(.subheadline.weight(.semibold))
+            Text(snapshot.remaining(goal: goal, eaten: consumed).map { "\(Int($0)) g left" } ?? "Set goal")
+                .font(.caption2).foregroundStyle(palette.mutedColor)
+        }.lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
     }
 
     private func macro(_ title: String, color: Color, symbol: String, goal: Double?, consumed: Double?) -> some View {
@@ -75,7 +81,7 @@ struct NutritionDeviceWidgetContent: View {
                     .foregroundStyle(palette.mutedColor)
             }.font(.system(size: small ? 8 : 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             GeometryReader { geometry in
-                Capsule().fill(palette.trackColor)
+                Capsule().fill(palette.progressTrackColor)
                 Capsule().fill(color)
                     .frame(width: geometry.size.width * WidgetProgress.fraction(consumed ?? 0, goal: goal))
             }.frame(height: small ? 3 : 5)

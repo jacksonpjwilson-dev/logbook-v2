@@ -3,7 +3,7 @@ import SwiftUI
 enum NutritionVisualization: String, Codable, CaseIterable, Identifiable {
     case calorieRing, macroRings
     var id: String { rawValue }
-    var title: String { self == .calorieRing ? "Calorie ring & macro bars" : "Concentric macro rings" }
+    var title: String { self == .calorieRing ? "Calorie ring & macro bars" : "Concentric macro rings (Large)" }
 }
 
 enum WidgetSurfaceTreatment: String { case frosted, satin, solid }
@@ -61,7 +61,7 @@ struct NutritionMacroRings: View {
     private var totals: NutritionTargets { state.nutritionTotals(on: LocalDay.string()) }
     private var goals: NutritionTargets { state.nutritionTargets(on: LocalDay.string()) }
     private var metrics: [(String, Double, Double?, LogbookSection)] {
-        [("Protein", totals.protein ?? 0, goals.protein, .food), ("Carbs", totals.carbohydrates ?? 0, goals.carbohydrates, .hydration), ("Fat", totals.fat ?? 0, goals.fat, .sleep)]
+        [("Protein", totals.protein ?? 0, goals.protein, .food), ("Carbs", totals.carbohydrates ?? 0, goals.carbohydrates, .training), ("Fat", totals.fat ?? 0, goals.fat, .achievements)]
     }
     var body: some View {
         GeometryReader { bounds in
@@ -111,22 +111,8 @@ struct NutritionMacroRings: View {
             .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
     }
     private func ringPlot(diameter: CGFloat, tight: Bool) -> some View {
-        let thickness: CGFloat = tight ? 2 : compact ? 3.5 : 6
-        return ZStack {
-            ForEach(Array(metrics.enumerated()), id: \.offset) { index, metric in
-                let inset = CGFloat(index) * (thickness + (tight ? 2 : compact ? 3 : 5))
-                let progress = WidgetProgress.fraction(metric.1, goal: metric.2)
-                Circle().stroke(palette.trackColor, lineWidth: thickness).padding(inset)
-                if progress > 0 {
-                    Circle().trim(from: 0, to: progress).stroke(palette.semanticColor(metric.3), style: StrokeStyle(lineWidth: thickness, lineCap: .round)).rotationEffect(.degrees(-90)).padding(inset)
-                }
-            }
-            VStack(spacing: 1) {
-                Text(goals.calories.map { max(0, $0 - (totals.calories ?? 0)).formatted(.number.precision(.fractionLength(0))) } ?? "—")
-                    .font(.system(size: tight ? 11 : compact ? 16 : min(30, diameter * 0.18), weight: .bold, design: .rounded)).minimumScaleFactor(0.65).lineLimit(1)
-                Text("kcal left").font(.system(size: tight ? 6 : compact ? 7 : 10))
-            }.padding(tight ? 9 : compact ? 19 : 37).foregroundStyle(palette.textColor)
-        }.frame(width: diameter, height: diameter)
+        NutritionRingPlot(totals: totals, goals: goals, palette: palette, concentric: !compact)
+            .frame(width: diameter, height: diameter)
     }
     private var accessibilitySummary: String {
         let calories = goals.calories.map { String(Int(max(0, $0 - (totals.calories ?? 0)))) } ?? "target not set"
@@ -185,4 +171,62 @@ extension HomeState {
         }
         return true
     }
+}
+
+/// All text is constrained to the innermost ring's safe square, not the outer circle.
+/// The inscribed square prevents long grouped calorie values from touching the stroke.
+enum NutritionRingLayout {
+    static func metrics(diameter: CGFloat, concentric: Bool = true) -> (stroke: CGFloat, step: CGFloat, textWidth: CGFloat) {
+        let diameter = max(0, diameter)
+        let stroke = max(1, diameter * 0.045)
+        let step = stroke * 1.55
+        let hole = max(0, diameter - stroke * 2 - (concentric ? step * 4 : 0))
+        return (stroke, step, max(0, hole * 0.68))
+    }
+}
+
+struct NutritionRingPlot: View {
+    let totals: NutritionTargets
+    let goals: NutritionTargets
+    let palette: ThemePalette
+    var concentric = true
+    var body: some View {
+        GeometryReader { geometry in
+            let diameter = max(0, min(geometry.size.width, geometry.size.height))
+            let layout = NutritionRingLayout.metrics(diameter: diameter, concentric: concentric)
+            let values: [(Double, Double?, LogbookSection)] = concentric ? [
+                (totals.protein ?? 0, goals.protein, .food),
+                (totals.carbohydrates ?? 0, goals.carbohydrates, .training),
+                (totals.fat ?? 0, goals.fat, .achievements)
+            ] : [(totals.calories ?? 0, goals.calories, .food)]
+            ZStack {
+                ForEach(Array(values.enumerated()), id: \.offset) { index, metric in
+                    let inset = layout.stroke / 2 + CGFloat(index) * layout.step
+                    let progress = WidgetProgress.fraction(metric.0, goal: metric.1)
+                    Circle().inset(by: inset).stroke(palette.progressTrackColor, lineWidth: layout.stroke)
+                    if progress > 0 {
+                        Circle().inset(by: inset).trim(from: 0, to: progress)
+                            .stroke(palette.semanticColor(metric.2), style: StrokeStyle(lineWidth: layout.stroke, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                }
+                VStack(spacing: diameter < 85 ? 0 : 2) {
+                    Text(goals.calories.map { max(0, $0 - (totals.calories ?? 0)).formatted(.number.precision(.fractionLength(0))) } ?? "—")
+                        .font(.system(size: diameter * (concentric ? 0.16 : 0.23), weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.4)
+                    Text(goals.calories == nil ? "Set goal" : "kcal left")
+                        .font(.system(size: max(5, diameter * (concentric ? 0.065 : 0.10)), weight: .medium))
+                        .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.5)
+                }
+                .frame(width: layout.textWidth, height: layout.textWidth)
+                .foregroundStyle(palette.textColor)
+            }.frame(width: diameter, height: diameter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// Geometry can transiently collapse while sheets and the keyboard change safe areas.
+enum LayoutDimension {
+    static func nonnegative(_ value: CGFloat) -> CGFloat { value.isFinite ? max(0, value) : 0 }
 }

@@ -568,6 +568,7 @@ struct CustomExerciseScreen: View {
 struct ActiveWorkoutScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
+    @State private var setError: String?
     @State private var showExercisePicker = false
     @State private var replacingExerciseID: UUID?
     @State private var showFinishConfirmation = false
@@ -579,6 +580,7 @@ struct ActiveWorkoutScreen: View {
     var onStart: (() -> Void)?
 
     private var session: WorkoutSession? { store.state.training.activeSession }
+    private var completedSetCount: Int { session?.exercises.flatMap(\.sets).filter(\.completed).count ?? 0 }
     private var focusedExerciseID: UUID? { session?.currentExerciseID }
 
     var body: some View {
@@ -588,6 +590,7 @@ struct ActiveWorkoutScreen: View {
                     VStack(spacing: 0) {
                         restTimerCard(for: session)
                         List {
+                            Section { controlCentre(session) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                             ForEach(session.exercises) { exercise in
                             let isExpanded = (expandedExerciseID ?? focusedExerciseID) == exercise.id
                             Section {
@@ -738,8 +741,12 @@ struct ActiveWorkoutScreen: View {
             }
             .confirmationDialog("Save this workout with unfinished sets?", isPresented: $showFinishConfirmation, titleVisibility: .visible) {
                 Button("Finish & Save", role: .destructive) {
-                    _ = store.finishWorkout(confirmIncomplete: true)
-                    completedSessionForSummary = store.state.training.completedSessions.last
+                    let finishingID = session?.id
+                    guard store.finishWorkout(confirmIncomplete: true) == -1 else {
+                        setError = store.persistenceError ?? "The workout could not be saved. Your active workout is preserved."
+                        return
+                    }
+                    completedSessionForSummary = store.state.training.completedSessions.first { $0.id == finishingID }
                     showCompletionSummary = completedSessionForSummary != nil
                     if completedSessionForSummary == nil { dismiss() }
                 }
@@ -750,6 +757,8 @@ struct ActiveWorkoutScreen: View {
                 Button("Discard workout", role: .destructive) { store.discardWorkout(); dismiss() }
                 Button("Keep working", role: .cancel) { }
             }
+            .sensoryFeedback(.success, trigger: completedSetCount) { old, new in new > old }
+            .sensoryFeedback(.success, trigger: showCompletionSummary) { _, shown in shown }
             .onAppear {
                 if session == nil { onStart?() }
                 expandCurrentExerciseIfNeeded()
@@ -766,6 +775,60 @@ struct ActiveWorkoutScreen: View {
     private func expandCurrentExerciseIfNeeded() {
         guard expandedExerciseID == nil, let session else { return }
         expandedExerciseID = focusedExerciseID ?? session.exercises.first?.id
+    }
+
+    private func controlCentre(_ session: WorkoutSession) -> some View {
+        let sets = session.exercises.flatMap(\.sets)
+        let current = session.exercises.first { $0.id == (expandedExerciseID ?? focusedExerciseID) } ?? session.exercises.first
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(session.templateName).font(.headline)
+                Spacer()
+                Text("\(sets.filter(\.completed).count)/\(sets.count) sets").font(.caption.monospacedDigit())
+            }
+            ProgressView(value: Double(sets.filter(\.completed).count), total: Double(max(1, sets.count)))
+                .tint(LogbookArea.training.accent(store.state.home.theme.palette))
+            if let current {
+                HStack {
+                    Button("Previous exercise", systemImage: "chevron.left") { selectExercise(in: session, current: current.id, offset: -1) }.labelStyle(.iconOnly)
+                    Spacer()
+                    Menu(current.name) {
+                        ForEach(session.exercises) { exercise in
+                            Button("\(exercise.name) · \(exercise.sets.filter(\.completed).count)/\(exercise.sets.count)") { expandedExerciseID = exercise.id }
+                        }
+                    }.font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Button("Next exercise", systemImage: "chevron.right") { selectExercise(in: session, current: current.id, offset: 1) }.labelStyle(.iconOnly)
+                }
+                if let previous = store.state.training.visibleCompletedSessions.sorted(by: { $0.startedAt > $1.startedAt }).compactMap({ $0.exercises.first { $0.exerciseID == current.exerciseID && ($0.trackingMode ?? .weightAndReps) == (current.trackingMode ?? .weightAndReps) } }).first {
+                    Text("Previous: " + previous.sets.filter(\.completed).map { set in
+                        switch current.trackingMode ?? .weightAndReps {
+                        case .weightAndReps: return "\((set.weightKg ?? 0).formatted()) kg × \(set.reps)"
+                        case .repsOnly: return "\(set.reps) reps"
+                        case .duration: return "\(set.durationSeconds ?? 0)s"
+                        case .weightAndDistance: return "\((set.weightKg ?? 0).formatted()) kg · \((set.distanceMeters ?? 0).formatted()) m"
+                        }
+                    }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                }
+                if let nextSet = current.sets.first(where: { !$0.completed }) {
+                    Button("Complete Set", systemImage: "checkmark.circle.fill") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        if store.toggleSet(exerciseID: current.id, setID: nextSet.id) { setError = nil; expandedExerciseID = nil }
+                        else { setError = store.persistenceError ?? "Enter valid measurements in the set row before completing it." }
+                    }.buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
+                        .accessibilityIdentifier("active-complete-current-set")
+                }
+                if let setError { Text(setError).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+    }
+
+    private func selectExercise(in session: WorkoutSession, current: UUID, offset: Int) {
+        guard let index = session.exercises.firstIndex(where: { $0.id == current }) else { return }
+        let target = min(max(0, index + offset), session.exercises.count - 1)
+        guard session.exercises.indices.contains(target) else { return }
+        expandedExerciseID = session.exercises[target].id
+        setError = nil
     }
 
     private func restTimerCard(for session: WorkoutSession) -> some View {
@@ -804,6 +867,9 @@ struct ActiveWorkoutScreen: View {
                         .accessibilityIdentifier("rest-toggle")
                         .accessibilityLabel(timer.isPaused ? "Resume rest timer" : "Pause rest timer")
                         .accessibilityValue(timer.isPaused ? "Paused" : "Running")
+                        Button("−15 sec") { store.subtractFifteenSecondsFromRestTimer() }
+                            .disabled(remaining == 0)
+                            .accessibilityIdentifier("rest-subtract-15")
                         Button("+15 sec") { store.addFifteenSecondsToRestTimer() }
                             .accessibilityIdentifier("rest-add-15")
                         Button("Skip") { store.skipRestTimer() }
@@ -909,11 +975,15 @@ private struct WorkoutCompletionSummaryScreen: View {
                 if !records.isEmpty {
                     Section {
                         ForEach(records) { record in
-                            LabeledContent(record.exerciseName, value: "e1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg")
+                            PersonalRecordAchievementCard(record: record)
                         }
                     } header: {
                         Text("Personal records").accessibilityIdentifier("workout-summary-pr-section")
                     }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+                }
+                if let next = store.state.training.scheduledTemplate {
+                    Section("Next workout") { Text(next.name).font(.headline); Text("\(next.exercises.count) exercises").font(.caption).foregroundStyle(.secondary) }
+                        .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                 }
                 if !session.notes.isEmpty { Section("Workout notes") { Text(session.notes) }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity)) }
             }
@@ -1066,5 +1136,32 @@ private struct WorkoutSetEditor: View {
 
     private var distance: Binding<Double> {
         Binding(get: { set.distanceMeters ?? 0 }, set: { store.updateSetDistance(exerciseID: exercise.id, setID: set.id, weightKg: set.weightKg, distanceMeters: $0 > 0 ? $0 : nil) })
+    }
+}
+
+/// A genuine derived record, never awarded for first-session baselines or imported order.
+struct PersonalRecordAchievementCard: View {
+    @EnvironmentObject private var store: LogbookStore
+    let record: WorkoutPersonalRecord
+    var compact = false
+    private var palette: ThemePalette { store.state.home.theme.palette }
+    private var unit: String { store.state.home.preferredWeightUnit }
+    private func amount(_ kg: Double) -> String { (unit == "lb" ? kg * 2.2046226218 : kg).formatted(.number.precision(.fractionLength(1))) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 2 : 7) {
+            HStack {
+                Image(systemName: "trophy.fill").foregroundStyle(palette.semanticColor(.achievements))
+                Text(record.exerciseName).font(compact ? .caption.weight(.semibold) : .headline).foregroundStyle(palette.textColor)
+                Spacer(minLength: 0)
+            }
+            Text("Estimated one-rep maximum").font(compact ? .system(size: 8) : .caption).foregroundStyle(palette.mutedColor)
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(amount(record.previousBestKg)) → \(amount(record.estimatedOneRepMaxKg)) \(unit)").font(compact ? .system(size: 9, weight: .semibold) : .subheadline.weight(.semibold))
+                Spacer(minLength: 0)
+                Text("+\(amount(record.estimatedOneRepMaxKg - record.previousBestKg)) \(unit)").font(compact ? .system(size: 8, weight: .semibold) : .caption.weight(.semibold)).foregroundStyle(palette.semanticColor(.achievements))
+            }
+            Text("\(amount(record.weightKg)) \(unit) × \(record.reps) reps · \(record.date.formatted(date: .abbreviated, time: .omitted))")
+                .font(compact ? .system(size: 8) : .caption).foregroundStyle(palette.mutedColor)
+        }.foregroundStyle(palette.textColor).padding(.vertical, compact ? 1 : 6).lineLimit(compact ? 1 : 3).minimumScaleFactor(0.7)
     }
 }

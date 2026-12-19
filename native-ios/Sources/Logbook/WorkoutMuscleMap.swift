@@ -139,7 +139,7 @@ struct MuscleGroupGraphic: View {
     var body: some View {
         GeometryReader { geometry in
             let aspect: CGFloat = 361.15625 / 541.8666667
-            let height = min(geometry.size.height, (geometry.size.width - 3) / (2 * aspect))
+            let height = max(0, min(LayoutDimension.nonnegative(geometry.size.height), max(0, LayoutDimension.nonnegative(geometry.size.width) - 3) / (2 * aspect)))
             HStack(spacing: 3) {
                 ForEach(["front", "back"], id: \.self) { view in
                     ZStack(alignment: .topLeading) {

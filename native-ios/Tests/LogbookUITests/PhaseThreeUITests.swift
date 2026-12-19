@@ -34,7 +34,7 @@ final class PhaseThreeUITests: XCTestCase {
         for (id, title) in [("personal", "My Foods"), ("recent", "Recent Foods"), ("search", "Search Foods")] {
             if id == "personal" { app.buttons["Nutrition options"].tap() }
             else { app.buttons["food-add-food"].tap() }
-            let action = id == "personal" ? app.buttons["food-library-personal"] : app.sheets["Add Food"].buttons.matching(identifier: "food-option-\(id)").firstMatch
+            let action = id == "personal" ? app.buttons["food-library-personal"] : app.buttons.matching(identifier: "food-option-\(id)").firstMatch
             XCTAssertTrue(action.waitForExistence(timeout: 5)); action.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 8))
             capture(app, "Phase3-Food-\(id)")

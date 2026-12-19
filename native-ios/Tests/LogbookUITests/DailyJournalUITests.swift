@@ -5,6 +5,61 @@ final class DailyJournalUITests: XCTestCase {
     private func app(_ extra: [String], id: String = UUID().uuidString) -> XCUIApplication {
         let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--qa-storage-id=\(id)"] + extra; app.launch(); return app
     }
+    func testWeightChartSelectionShowsActualMeasurementAndRemembersRange() throws {
+        let id = UUID().uuidString
+        let app = app(["--qa-phase5-page=weight"], id: id)
+        XCTAssertTrue(app.navigationBars["Weight"].waitForExistence(timeout: 12))
+        let surface = app.descendants(matching: .any)["chart-selection-surface-weight"].firstMatch
+        for _ in 0..<4 { if surface.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(surface.isHittable)
+        surface.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let selected = app.staticTexts["chart-selected-value"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5)); XCTAssertTrue(selected.label.contains("kg"))
+        let range = app.descendants(matching: .any)["chart-range-weight"].firstMatch
+        XCTAssertTrue(range.exists); range.tap(); app.buttons["All time"].tap()
+        capture(app, "Shared-weight-chart-all-time-and-selection")
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.navigationBars["Weight"].waitForExistence(timeout: 12))
+        for _ in 0..<4 { if app.descendants(matching: .any)["chart-range-weight"].firstMatch.isHittable { break }; app.swipeUp() }
+        XCTAssertEqual(app.descendants(matching: .any)["chart-range-weight"].firstMatch.value as? String, "All time")
+    }
+
+    func testDockHighlightsDestinationAndActiveTabReturnsHome() throws {
+        let app = app([])
+        for label in ["Food tab", "History tab", "Sleep tab", "Settings tab", "Training tab"] {
+            let tab = app.buttons[label]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10)); XCTAssertFalse(tab.isSelected)
+            tab.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tab)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed)
+            tab.tap()
+            XCTAssertTrue(app.buttons["Daily page"].waitForExistence(timeout: 8))
+            XCTAssertFalse(tab.isSelected)
+        }
+    }
+
+    func testNutritionRangeExplorerSelectsActualCaloriesAndAllMacros() throws {
+        let app = app(["--qa-phase5-page=food"])
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 12))
+        let tools = app.buttons["food-tools-disclosure"]
+        for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(tools.isHittable); tools.tap()
+        let explore = app.buttons["nutrition-explore-trends"]
+        for _ in 0..<8 { if explore.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(explore.isHittable); explore.tap()
+        XCTAssertTrue(app.navigationBars["Nutrition trends"].waitForExistence(timeout: 5))
+        let picker = app.segmentedControls["nutrition-explore-metric"]
+        for (title, key, value) in [("Protein", "protein", "35 g"), ("Carbs", "carbohydrates", "50 g"), ("Fats", "fat", "12 g"), ("Calories", "calories", "450 kcal")] {
+            picker.buttons[title].tap()
+            let surface = app.descendants(matching: .any)["chart-selection-surface-nutrition-\(key)"].firstMatch
+            XCTAssertTrue(surface.isHittable)
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            XCTAssertTrue(app.staticTexts["chart-selected-value"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["chart-selected-value"].label.contains(value), "The chart must expose actual logged values and correct units")
+        }
+        capture(app, "Nutrition-range-explorer-actual-macros")
+    }
+
     func testDailySequenceDismissalPersistsWithoutFalseWorkoutOrRepeatedPrompt() throws {
         let id = UUID().uuidString
         let app = app(["--qa-empty-home", "--qa-daily-first-open"], id: id)

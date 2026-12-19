@@ -192,7 +192,9 @@ struct WorkoutLiveActivityWidget: Widget {
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
             } compactTrailing: {
-                Text("\(context.state.completedSets)/\(context.state.plannedSets)").font(.caption2.monospacedDigit())
+                if context.state.restEndsAt != nil || context.state.pausedRestSeconds != nil {
+                    workoutElapsed(context.state).frame(width: 58)
+                } else { Text("\(context.state.completedSets)/\(context.state.plannedSets)").font(.caption2.monospacedDigit()) }
             } minimal: {
                 Image(systemName: "dumbbell.fill")
             }
@@ -208,8 +210,9 @@ private struct LiveWorkoutLockScreen: View {
         HStack(spacing: 14) {
             Image(systemName: "dumbbell.fill").font(.title2).foregroundStyle(.cyan)
             VStack(alignment: .leading, spacing: 4) {
-                Text(context.attributes.workoutName).font(.headline).lineLimit(1)
-                Text(context.state.isPaused ? "Paused" : "Workout in progress").font(.caption).foregroundStyle(.secondary)
+                Text(context.attributes.workoutName).font(.headline).lineLimit(1).privacySensitive()
+                if let exercise = context.state.currentExerciseName { Text(exercise).font(.caption).lineLimit(1).privacySensitive() }
+                workoutElapsed(context.state).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
@@ -225,7 +228,12 @@ private struct LiveWorkoutLockScreen: View {
 
 private func workoutElapsed(_ state: WorkoutActivityAttributes.ContentState) -> some View {
     Group {
-        if state.isPaused { Text("Paused") }
+        if state.isCompleted == true { Text("Workout saved") }
+        else if let seconds = state.pausedRestSeconds { Text("Rest paused · \(seconds)s") }
+        else if let end = state.restEndsAt, end > state.lastUpdated {
+            Label { Text(timerInterval: state.lastUpdated...end, countsDown: true).monospacedDigit() } icon: { Image(systemName: "timer") }
+        }
+        else if state.isPaused { Text("Paused · \((state.elapsedSeconds ?? 0) / 60) min") }
         else { Text(timerInterval: state.activeClockStart...Date.distantFuture, countsDown: false).monospacedDigit() }
     }
     .font(.caption.monospacedDigit())

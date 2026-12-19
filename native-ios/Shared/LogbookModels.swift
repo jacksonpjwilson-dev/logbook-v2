@@ -166,6 +166,9 @@ struct ThemePalette {
         }
     }
     var trackColor: Color { Color(hex: trackHex) }
+    /// Decorative empty progress is subdued; readable chart lines and actual progress
+    /// retain the existing contrast-protected colours.
+    var progressTrackColor: Color { trackColor.opacity(light ? 0.18 : 0.22) }
     var protectedSurfaces: [String] {
         PaletteRenderCache.shared.surfaces(renderKey) {
             [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
@@ -566,6 +569,13 @@ struct WorkoutRestTimer: Codable, Hashable {
             let remaining = remainingSeconds(at: date)
             endsAt = date.addingTimeInterval(TimeInterval(min(600, remaining + 15)))
         }
+    }
+
+    mutating func subtractFifteenSeconds(at date: Date = .now) {
+        let remaining = max(0, remainingSeconds(at: date) - 15)
+        activeDurationSeconds = max(0, currentDurationSeconds - 15)
+        if isPaused { pausedRemainingSeconds = remaining }
+        else { endsAt = date.addingTimeInterval(TimeInterval(remaining)) }
     }
 
     mutating func skip(at date: Date = .now) {

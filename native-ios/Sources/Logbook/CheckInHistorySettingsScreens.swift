@@ -564,7 +564,7 @@ private struct SupplementEditorScreen: View {
 
 struct HistoryDetailScreen: View {
     @EnvironmentObject private var store: LogbookStore
-    @State private var range = 30
+    @AppStorage("logbook.history.range", store: LogbookChartPreferences.defaults) private var range = 30
     @State private var showingWorkoutCalendar = false
     @State private var workoutToDeletePermanently: UUID?
     @State private var selectedHistoryDate: String?
@@ -572,9 +572,9 @@ struct HistoryDetailScreen: View {
     init(initialDate: String? = nil) {
         _selectedHistoryDate = State(initialValue: initialDate)
     }
-    private let ranges = [7, 30, 90]
+    private let ranges = [7, 30, 90, 365, 0]
     private var cutoff: String {
-        LocalDay.string(Calendar.current.date(byAdding: .day, value: -range + 1, to: .now) ?? .now)
+        range == 0 ? "0000-01-01" : LocalDay.string(Calendar.current.date(byAdding: .day, value: -range + 1, to: .now) ?? .now)
     }
     private var weights: [WeightLog] { store.state.checkins.weights.filter { $0.deletedAt == nil && $0.date >= cutoff }.sorted { $0.date < $1.date } }
     private var sleepByDate: [DailyHistoryPoint] {
@@ -653,46 +653,31 @@ struct HistoryDetailScreen: View {
                     ForEach(activeSessions) { session in
                         NavigationLink(session.templateName, destination: WorkoutHistoryDetailScreen(sessionID: session.id))
                     }
+                    if let selectedDay = LocalDay.formatter.date(from: date) { HistoricalDayJournalContent(date: selectedDay, includeWorkouts: false) }
                     Button("Close selected day") { selectedHistoryDate = nil }
                         .accessibilityIdentifier("history-close-selected-day")
                 }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             }
             Section {
-                Picker("Range", selection: $range) { ForEach(ranges, id: \.self) { Text("\($0) days").tag($0) } }
+                Picker("Range", selection: $range) { ForEach(ranges, id: \.self) { Text($0 == 0 ? "All time" : $0 == 365 ? "1 year" : "\($0) days").tag($0) } }
                     .pickerStyle(.segmented)
                 if weights.isEmpty { ContentUnavailableView("No weight records", systemImage: "scalemass", description: Text("Log a weight check-in to start this chart.")) }
                 else {
-                    Chart(weights) { point in
-                        LineMark(x: .value("Date", point.date), y: .value("Weight", displayedWeight(point.kilograms)))
-                            .interpolationMethod(.catmullRom).foregroundStyle(store.state.home.theme.palette.accentColor)
-                        PointMark(x: .value("Date", point.date), y: .value("Weight", displayedWeight(point.kilograms)))
-                            .foregroundStyle(store.state.home.theme.palette.accentColor)
-                    }
-                    .frame(height: 180)
-                    .chartYAxisLabel("\(store.state.home.preferredWeightUnit)")
+                    LogbookTrendChart(points: weights.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: displayedWeight(point.kilograms)) } }, title: "Weight", unit: store.state.home.preferredWeightUnit, section: .weight, preferenceKey: "history-weights", compact: true, filterRange: false, domain: WeightChartScale.domain(values: weights.map { displayedWeight($0.kilograms) }, unit: store.state.home.preferredWeightUnit)).frame(height: 180)
                 }
             } header: { Text("Body") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
 
             Section("Nutrition") {
                 if caloriesByDate.isEmpty { Text("Calories appear on days with logged food. Missing days are left blank.").font(.footnote).foregroundStyle(.secondary) }
                 else {
-                    Chart(caloriesByDate) { point in
-                        BarMark(x: .value("Date", point.date), y: .value("Calories", point.value))
-                            .foregroundStyle(store.state.home.theme.palette.accentColor.gradient)
-                    }
-                    .frame(height: 170)
+                    LogbookTrendChart(points: caloriesByDate.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: "Calories", unit: "kcal", section: .food, preferenceKey: "history-caloriesByDate", compact: true, filterRange: false).frame(height: 170)
                     ForEach(caloriesByDate.suffix(7)) { point in LabeledContent(point.date, value: "\(Int(point.value)) kcal") }
                 }
                 if proteinByDate.isEmpty {
                     Text("Protein appears on days with logged food.").font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    Chart(proteinByDate) { point in
-                        BarMark(x: .value("Date", point.date), y: .value("Protein", point.value))
-                            .foregroundStyle(store.state.home.theme.palette.accentColor.gradient)
-                    }
-                    .frame(height: 150)
-                    .chartYAxisLabel("g protein")
+                    LogbookTrendChart(points: proteinByDate.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: "Protein", unit: "g protein", section: .food, preferenceKey: "history-proteinByDate", compact: true, filterRange: false).frame(height: 150)
                     .accessibilityIdentifier("history-protein-chart")
                 }
             }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
@@ -709,14 +694,7 @@ struct HistoryDetailScreen: View {
                         Text("Complete compatible weighted sets to build this exercise’s estimated 1RM trend.")
                             .font(.footnote).foregroundStyle(.secondary)
                     } else {
-                        Chart(strengthByDate) { point in
-                            LineMark(x: .value("Date", point.date), y: .value("Estimated 1RM", point.value))
-                                .interpolationMethod(.catmullRom).foregroundStyle(store.state.home.theme.palette.accentColor)
-                            PointMark(x: .value("Date", point.date), y: .value("Estimated 1RM", point.value))
-                                .foregroundStyle(store.state.home.theme.palette.accentColor)
-                        }
-                        .frame(height: 150)
-                        .chartYAxisLabel("kg · estimated 1RM")
+                        LogbookTrendChart(points: strengthByDate.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: "Estimated 1RM", unit: "kg · estimated 1RM", section: .training, preferenceKey: "history-strengthByDate", compact: true, filterRange: false).frame(height: 150)
                         .accessibilityIdentifier("history-strength-chart")
                     }
                 } else {
@@ -750,11 +728,7 @@ struct HistoryDetailScreen: View {
                 } else {
                     ForEach(records) { record in
                         NavigationLink(destination: WorkoutHistoryDetailScreen(sessionID: record.sessionID)) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(record.exerciseName).font(.headline)
-                                Text("Estimated 1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg · \(record.date.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
+                            PersonalRecordAchievementCard(record: record)
                         }
                         .accessibilityIdentifier("history-pr-\(record.sessionID.uuidString)-\(record.exerciseID)")
                     }
@@ -787,15 +761,7 @@ struct HistoryDetailScreen: View {
                 if sleepByDate.isEmpty {
                     Text("Sleep charts use recorded check-ins only.").foregroundStyle(.secondary)
                 } else {
-                    Chart(sleepByDate) { point in
-                        LineMark(x: .value("Date", point.date), y: .value("Hours", point.value))
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(store.state.home.theme.palette.accentColor)
-                        PointMark(x: .value("Date", point.date), y: .value("Hours", point.value))
-                            .foregroundStyle(store.state.home.theme.palette.accentColor)
-                    }
-                    .frame(height: 170)
-                    .chartYAxisLabel("hours · includes naps")
+                    LogbookTrendChart(points: sleepByDate.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: "Sleep", unit: "hours · includes naps", section: .sleep, preferenceKey: "history-sleepByDate", compact: true, filterRange: false).frame(height: 170)
                     ForEach(sleepByDate.suffix(7)) { point in
                         LabeledContent(point.date, value: "\(point.value.formatted(.number.precision(.fractionLength(1)))) hours")
                     }
@@ -1002,7 +968,7 @@ struct WorkoutHistoryDetailScreen: View {
                     if !records.isEmpty {
                         Section("Personal records") {
                             ForEach(records) { record in
-                                LabeledContent(record.exerciseName, value: "e1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg")
+                                PersonalRecordAchievementCard(record: record)
                             }
                         }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     }
@@ -1110,6 +1076,8 @@ private struct HistoryWorkoutSetEditor: View {
 struct WorkoutCalendarScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var monthDirection = 1
     @State private var month: Date
     @State private var selectedDate: Date
     @State private var historyPath: [UUID] = []
@@ -1197,8 +1165,17 @@ struct WorkoutCalendarScreen: View {
                         }
                     }
 
+                    .id(LocalDay.string(month))
+                    .transition(.asymmetric(insertion: .move(edge: monthDirection > 0 ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
                     Divider()
                     VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Button("Previous day", systemImage: "chevron.left") { if let previous = calendar.date(byAdding: .day, value: -1, to: selectedDate) { selectedDate = previous } }.labelStyle(.iconOnly)
+                            Spacer()
+                            Button("Today") { selectedDate = calendar.startOfDay(for: .now) }
+                            Spacer()
+                            Button("Next day", systemImage: "chevron.right") { if let next = calendar.date(byAdding: .day, value: 1, to: selectedDate) { selectedDate = next } }.labelStyle(.iconOnly)
+                        }
                         Text(selectedDate.formatted(date: .complete, time: .omitted)).font(.headline)
                             .accessibilityIdentifier("workout-calendar-selected-date").accessibilityValue(LocalDay.string(selectedDate))
                         if selectedSessions.isEmpty {
@@ -1224,6 +1201,7 @@ struct WorkoutCalendarScreen: View {
                             }
                         }
                     }
+                    HistoricalDayJournalContent(date: selectedDate)
                 }
                 .padding()
             }
@@ -1254,8 +1232,11 @@ struct WorkoutCalendarScreen: View {
     private func changeMonth(by amount: Int) {
         guard let next = calendar.date(byAdding: .month, value: amount, to: month),
               let start = calendar.date(from: calendar.dateComponents([.year, .month], from: next)) else { return }
-        month = start
-        selectedDate = start
+        monthDirection = amount
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            month = start
+            selectedDate = start
+        }
     }
 }
 

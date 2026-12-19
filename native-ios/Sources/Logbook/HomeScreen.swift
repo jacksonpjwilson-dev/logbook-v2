@@ -8,6 +8,7 @@ struct HomeScreen: View {
     @State private var pageIndex = 0
     @State private var isEditing = false
     @State private var showEditor = false
+    @State private var foodLoggingRequest: FoodLoggingRequest?
 
     private var theme: LogbookTheme { store.state.home.theme }
     private var palette: ThemePalette { theme.palette }
@@ -18,12 +19,12 @@ struct HomeScreen: View {
                 ThemeBackdrop(theme: theme)
                 VStack(spacing: 0) {
                     header
-                    pageIndicator.padding(.horizontal, 14).padding(.bottom, 4)
                     TabView(selection: $pageIndex) {
                         ForEach(store.state.home.pages.indices, id: \.self) { index in
                             let page = store.state.home.pages[index]
                             HomePageGrid(
                                 page: page,
+                                revision: store.state.lastModified,
                                 editing: isEditing,
                                 open: { route in path = [route] },
                                 openCheckIn: { section in
@@ -31,8 +32,15 @@ struct HomeScreen: View {
                                     path = [.checkins]
                                 },
                                 openFoodFocus: { destination in
-                                    store.focusFood(destination)
-                                    path = [.food]
+                                    switch destination {
+                                    case .addFood:
+                                        foodLoggingRequest = FoodLoggingRequest(meal: store.state.nutrition.meals.first ?? MealSlot(name: "Meal 1"), date: LocalDay.string())
+                                    case .meal(let id):
+                                        if let meal = store.state.nutrition.meals.first(where: { $0.id == id }) { foodLoggingRequest = FoodLoggingRequest(meal: meal, date: LocalDay.string()) }
+                                    default:
+                                        store.focusFood(destination)
+                                        path = [.food]
+                                    }
                                 },
                                 startWorkout: { template in
                                     store.startWorkout(template)
@@ -41,6 +49,7 @@ struct HomeScreen: View {
                                 },
                                 remove: { id in store.removeHomeWidget(id, pageID: page.id) }
                             )
+                            .equatable()
                             .tag(index)
                             .padding(.horizontal, 14)
                             .padding(.top, 8)
@@ -48,11 +57,11 @@ struct HomeScreen: View {
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .frame(maxHeight: .infinity)
-
+                    pageIndicator.padding(.horizontal, 14).padding(.bottom, 4)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            .frame(width: LayoutDimension.nonnegative(proxy.size.width), height: LayoutDimension.nonnegative(proxy.size.height))
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             LogbookDock(path: $path, tokens: theme.tokens, isDefault: theme == .defaultTheme)
@@ -69,6 +78,9 @@ struct HomeScreen: View {
         .alert("Layout kept", isPresented: Binding(get: { store.persistenceError != nil }, set: { if !$0 { store.clearPersistenceError() } })) {
             Button("OK", role: .cancel) { store.clearPersistenceError() }
         } message: { Text(store.persistenceError ?? "") }
+        .sheet(item: $foodLoggingRequest) { request in
+            FoodQuickLoggingSheet(meal: request.meal, date: request.date)
+        }
         .sheet(isPresented: $showEditor) {
             WidgetGalleryScreen(pageID: store.state.home.pages.indices.contains(pageIndex) ? store.state.home.pages[pageIndex].id : nil)
                 .presentationDetents([.large])
@@ -81,28 +93,10 @@ struct HomeScreen: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(displayDate)
-                    .font(.system(size: 10, weight: .medium))
-                    .tracking(0.6)
+            HStack(spacing: 8) {
+                Text(displayDate).font(.system(size: 10, weight: .medium)).tracking(0.6)
+                    .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 6)
-
-            }
-            .foregroundStyle(palette.mutedColor)
-            HStack(spacing: 10) {
-                HStack(spacing: 0) {
-                    if let name = store.state.profileFirstName {
-                        Text(name).lineLimit(1).truncationMode(.tail)
-                        Text("'s Logbook").fixedSize()
-                    } else {
-                        Text("Logbook").fixedSize()
-                    }
-                }
-                .font(.system(size: 27, weight: .semibold, design: .rounded))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(store.state.dashboardTitle)
-                .accessibilityIdentifier("home-personalized-title")
-                Spacer(minLength: 0)
                 if !isEditing, store.state.training.activeSession != nil {
                     Button { path = [.training] } label: {
                         Label("Resume", systemImage: "play.fill")
@@ -143,13 +137,28 @@ struct HomeScreen: View {
                     .accessibilityLabel("Edit Home Screen")
                     .foregroundStyle(palette.textColor)
                 }
-
             }
-            .foregroundStyle(palette.textColor)
+            HStack(spacing: 10) {
+                HStack(spacing: 0) {
+                    if let name = store.state.profileFirstName {
+                        Text(name).lineLimit(1).truncationMode(.tail)
+                        Text("'s Logbook").fixedSize()
+                    } else {
+                        Text("Logbook").fixedSize()
+                    }
+                }
+                .font(.system(size: 27, weight: .semibold, design: .rounded))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(store.state.dashboardTitle)
+                .accessibilityIdentifier("home-personalized-title")
+                Spacer(minLength: 6)
+                Text(currentPageName).font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(maxWidth: 130, alignment: .trailing)
+                    .accessibilityIdentifier("home-page-title")
+            }.foregroundStyle(palette.textColor)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 2)
-        .padding(.bottom, 3)
+        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 3)
     }
 
     private var currentPageName: String {
@@ -163,8 +172,10 @@ struct HomeScreen: View {
     }
 
     private var pageIndicator: some View {
+        GeometryReader { geometry in
+        ScrollViewReader { scroll in
         ScrollView(.horizontal) {
-        HStack(spacing: 3) {
+        HStack(spacing: 0) {
             ForEach(store.state.home.pages.indices, id: \.self) { index in
                 Button {
                     // Programmatic page selection must finish atomically. Native
@@ -174,13 +185,11 @@ struct HomeScreen: View {
                     transaction.disablesAnimations = true
                     withTransaction(transaction) { pageIndex = index }
                 } label: {
-                    Text(store.state.home.pages[index].name)
-                        .font(.system(size: 11, weight: index == pageIndex ? .semibold : .medium))
-                        .foregroundStyle(index == pageIndex ? palette.textColor : palette.mutedColor)
-                        .padding(.horizontal, 11).frame(height: 30)
-                        .background(index == pageIndex ? palette.textColor.opacity(palette.light ? 0.10 : 0.16) : Color.clear, in: Capsule())
-                        .contentShape(Capsule())
+                    Capsule().fill(index == pageIndex ? palette.textColor : palette.mutedColor.opacity(0.45))
+                        .frame(width: index == pageIndex ? 17 : 6, height: 6)
+                        .frame(width: 30, height: 30).contentShape(Rectangle())
                 }
+                .id(index)
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(store.state.home.pages[index].name) page")
                 .accessibilityAddTraits(index == pageIndex ? .isSelected : [])
@@ -193,8 +202,11 @@ struct HomeScreen: View {
                     if moved { pageIndex = index }; return moved
                 } isTargeted: { targeted in if targeted && isEditing { pageIndex = index } }
             }
-        }
+        }.frame(minWidth: geometry.size.width)
         }.scrollIndicators(.hidden)
+        .onChange(of: pageIndex) { _, index in scroll.scrollTo(index, anchor: .center) }
+        }
+        }.frame(height: 30)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Home Screen pages")
         .accessibilityIdentifier("home-current-page")
@@ -202,12 +214,13 @@ struct HomeScreen: View {
     }
 }
 
-private struct HomePageGrid: View {
+private struct HomePageGrid: View, Equatable {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var accessibleRowHeight: CGFloat = 150
     let page: HomePage
+    let revision: Date
     let editing: Bool
     let open: (LogbookRoute) -> Void
     let openCheckIn: (CheckInSection) -> Void
@@ -216,6 +229,12 @@ private struct HomePageGrid: View {
     let remove: (UUID) -> Void
     @State private var wigglePhase = false
     @State private var resizingWidgetID: UUID?
+
+    // Index/header changes must not rebuild every chart and widget mid-deceleration.
+    // Actual data edits, themes, customization and environment changes remain live.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.page == rhs.page && lhs.revision == rhs.revision && lhs.editing == rhs.editing
+    }
 
     private let gap: CGFloat = 9
 
@@ -260,6 +279,7 @@ private struct HomePageGrid: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(editing && !reduceMotion ? .easeInOut(duration: 0.22) : nil, value: page.widgets)
         .dropDestination(for: String.self) { items, location in
             guard editing, let raw = items.first else { return false }
             let ids = raw.split(separator: ":").compactMap { UUID(uuidString: String($0)) }
@@ -398,7 +418,10 @@ struct SharedHomeWidgetView: View {
     }
     @ViewBuilder
     var body: some View {
-        if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.variant != "Workout Calendar" && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
+        if widget.kind == .supplements {
+            InteractiveSupplementWidget(size: widget.size, palette: palette, open: { openCheckIn(.supplements) })
+                .frame(width: width, height: height).disabled(editing)
+        } else if widget.size != .large && (([.graph, .workoutSplit].contains(widget.kind) || (widget.kind == .calendarHeatmap && widget.variant != "Workout Calendar" && widget.size == .small)) || (widget.kind == .calories && widget.variant == "Nutrition Today")) {
             Button { open(route(for: widget.kind)) } label: {
                 HomeWidgetCard(widget: widget, palette: palette, state: store.state).frame(width: width, height: height)
             }.buttonStyle(.plain).disabled(editing)
@@ -407,6 +430,7 @@ struct SharedHomeWidgetView: View {
                 widget: widget,
                 palette: palette,
                 state: store.state,
+                addFood: { openFoodFocus(.addFood) },
                 openFood: { open(.food) },
                 openTraining: { open(.training) },
                 openCheckIn: openCheckIn,
@@ -443,7 +467,15 @@ struct SharedHomeWidgetView: View {
                 state: store.state,
                 availableHeight: height,
                 openHistory: { open(.history) },
-                openHistoryDate: { open(.historyDate($0)) }
+                openHistoryDate: { open(.historyDate($0)) },
+                logMeasurement: { metric in
+                    switch metric {
+                    case "weight": openCheckIn(.weight)
+                    case "sleep": openCheckIn(.sleep)
+                    case "strength": open(.training)
+                    default: openFoodFocus(.addFood)
+                    }
+                }
             )
             .frame(width: width, height: height)
             .disabled(editing)
@@ -539,6 +571,7 @@ private struct DefaultProgressHomeWidget: View {
     var availableHeight: CGFloat = 320
     let openHistory: () -> Void
     let openHistoryDate: (String) -> Void
+    var logMeasurement: (String) -> Void = { _ in }
     @State private var cachedWeeklySummary: WeeklySummary?
     @State private var summaryDay = ""
     @State private var selectedMetric: ProgressMetric = .weight
@@ -719,6 +752,8 @@ private struct DefaultProgressHomeWidget: View {
                     Image(systemName: emptyMetricSymbol).font(.system(size: availableHeight < 280 ? 26 : 38)).foregroundStyle(palette.mutedColor)
                     Text("No \(selectedMetric.title.lowercased()) data").font(.system(size: availableHeight < 280 ? 17 : 22, weight: .semibold))
                     Text(emptyMetricMessage).font(.system(size: availableHeight < 280 ? 11 : 14)).multilineTextAlignment(.center).foregroundStyle(palette.mutedColor)
+                    Button(selectedMetric == .weight ? "Log Weight" : selectedMetric == .sleep ? "Log Sleep" : selectedMetric == .strength ? "Open Training" : "Add Food") { logMeasurement(selectedMetric.rawValue) }
+                        .font(.caption.weight(.semibold)).accessibilityIdentifier("progress-empty-action")
                 }.padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityIdentifier("progress-empty-state")
             } else {
                 if selectedMetric == .weight {
@@ -744,22 +779,9 @@ private struct DefaultProgressHomeWidget: View {
     }
 
     private var progressPlot: some View {
-                Chart(series) { point in
-                    if let date = LocalDay.formatter.date(from: point.date) {
-                        LineMark(x: .value("Date", date), y: .value(unit, point.value))
-                            .interpolationMethod(selectedMetric == .weight ? .linear : .catmullRom).foregroundStyle(palette.semanticColor(selectedMetric == .weight ? .weight : selectedMetric == .sleep ? .sleep : selectedMetric == .strength ? .training : .food))
-                        PointMark(x: .value("Date", date), y: .value(unit, point.value))
-                            .foregroundStyle(palette.semanticColor(selectedMetric == .weight ? .weight : selectedMetric == .sleep ? .sleep : selectedMetric == .strength ? .training : .food))
-                    }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisGridLine()
-                        AxisTick()
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
-                    }
-                }
-                .chartYAxisLabel(unit)
+                LogbookTrendChart(points: series.compactMap { point in
+                    LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) }
+                }, title: selectedMetric.title, unit: unit, section: selectedMetric == .weight ? .weight : selectedMetric == .sleep ? .sleep : selectedMetric == .strength ? .training : .food, preferenceKey: "home-progress", allowsDrag: false, compact: true, filterRange: false)
                 .frame(maxHeight: .infinity)
                 .accessibilityIdentifier("progress-metric-chart")
     }
@@ -895,10 +917,7 @@ private struct DefaultProgressHomeWidget: View {
                 Text("Complete a workout to set your exercise baselines.").font(.system(size: widget.size == .large ? 17 : 10)).lineLimit(3)
             } else {
                 ForEach(records.prefix(widget.size == .large ? 3 : 1)) { record in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(record.exerciseName).font(.system(size: widget.size == .large ? 17 : 13, weight: .semibold)).lineLimit(1)
-                        Text("e1RM \(record.estimatedOneRepMaxKg.formatted(.number.precision(.fractionLength(1)))) kg").font(.system(size: widget.size == .large ? 14 : 10)).foregroundStyle(palette.mutedColor)
-                    }
+                    PersonalRecordAchievementCard(record: record, compact: true)
                 }
             }
             Spacer(minLength: 0)
@@ -1201,10 +1220,8 @@ private struct HomeWidgetCard: View {
                 }
             }.font(.system(size: widget.size == .large ? 17 : 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else if !recordedSeries.isEmpty {
-            Chart(recordedSeries) { point in
-                LineMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
-                PointMark(x: .value("Date", point.date), y: .value("Recorded value", point.value)).foregroundStyle(palette.accentColor)
-            }.chartXAxis(.hidden).chartYAxis(.hidden).accessibilityLabel("\(recordedSeries.count) recorded data points")
+            LogbookTrendChart(points: recordedSeries.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: widget.variant ?? widget.kind.title, unit: "", section: widget.visualSection, preferenceKey: "widget-\(widget.kind.rawValue)", allowsDrag: false, compact: true, filterRange: false)
+                .chartXAxis(.hidden).chartYAxis(.hidden).accessibilityLabel("\(recordedSeries.count) recorded data points")
         } else if widget.kind == .muscleGroups {
             MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.exercises.map(\.muscle) ?? [], accent: LogbookArea.training.accent(palette))
         } else if widget.variant == "Calories & Protein Remaining", state.home.theme == .defaultTheme {
@@ -1497,23 +1514,9 @@ private struct DefaultFoodHomeWidgetView: View {
                 if let goal = trend.value(todayTargets) { Text("Daily target · \(Int(goal)) \(trend == .calories ? "kcal" : "g")").font(.caption.weight(.medium)) }
             }.foregroundStyle(palette.mutedColor).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            let start = Calendar.current.startOfDay(for: days.first?.date ?? .now)
-            let end = Calendar.current.date(byAdding: .day, value: 7, to: start) ?? .now
-            Chart(days) { day in
-                if let value = trend.value(day.value) {
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value(trend.title, value)).foregroundStyle(palette.semanticColor(trend == .carbs ? .hydration : trend == .fats ? .sleep : .food).gradient)
-                }
-                if let goal = trend.value(day.targets) {
-                    let dayStart = Calendar.current.startOfDay(for: day.date)
-                    let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? day.date
-                    RuleMark(xStart: .value("Day start", dayStart), xEnd: .value("Day end", dayEnd), y: .value("Daily target", goal))
-                        .foregroundStyle(palette.mutedColor.opacity(0.6)).lineStyle(StrokeStyle(dash: [3, 3]))
-                }
-            }
-            .chartXScale(domain: start...end)
-            .chartXAxis { AxisMarks(values: .stride(by: .day, count: 1)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-            .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
-            .chartYAxisLabel(trend == .calories ? "kcal" : "g")
+            LogbookTrendChart(points: days.compactMap { day in
+                trend.value(day.value).map { LogbookTrendPoint(date: day.date, value: $0, goal: trend.value(day.targets)) }
+            }, title: trend.title, unit: trend == .calories ? "kcal" : "g", section: trend == .carbs ? .training : trend == .fats ? .achievements : .food, preferenceKey: "home-nutrition", allowsDrag: false, compact: true, bars: true, filterRange: false)
             .accessibilityLabel("\(trend.title), last seven days. Dashed segments show each date’s saved target.")
         }
     }
@@ -1725,7 +1728,7 @@ struct ThemeBackdrop: View {
                 else { Image(tokens.backgroundAsset)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .frame(width: LayoutDimension.nonnegative(proxy.size.width), height: LayoutDimension.nonnegative(proxy.size.height))
                     .clipped()
                     .overlay {
                         LinearGradient(
@@ -1742,7 +1745,7 @@ struct ThemeBackdrop: View {
     }
 }
 
-private struct LogbookDock: View {
+struct LogbookDock: View {
     @EnvironmentObject private var store: LogbookStore
     @Binding var path: [LogbookRoute]
     let tokens: ThemeTokens
@@ -1750,24 +1753,42 @@ private struct LogbookDock: View {
     private let items: [(LogbookRoute, String, String)] = [
         (.training, "Training", "dumbbell.fill"), (.food, "Food", "fork.knife"), (.history, "History", "chart.bar.fill"), (.checkins, "Sleep", "moon.fill"), (.settings, "Settings", "gearshape.fill")
     ]
+    private func selected(_ route: LogbookRoute) -> Bool {
+        guard let first = path.first else { return false }
+        if case .historyDate = first { return route == .history }
+        return first == route
+    }
+    private func accent(_ route: LogbookRoute) -> Color {
+        let palette = store.state.home.theme.palette
+        switch route {
+        case .training: return palette.semanticColor(.training)
+        case .food: return palette.semanticColor(.food)
+        case .history, .historyDate: return palette.semanticColor(.progress)
+        case .checkins: return palette.semanticColor(.sleep)
+        case .settings: return palette.accentColor
+        }
+    }
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.0) { item in
                 Button {
-                    if item.0 == .checkins { store.focusCheckIn(.sleep) }
-                    path = [item.0]
+                    if selected(item.0) { path = [] }
+                    else {
+                        if item.0 == .checkins { store.focusCheckIn(.sleep) }
+                        path = [item.0]
+                    }
                 } label: {
-                    let selected = path.last == item.0 || (path.isEmpty && item.0 == .training)
+                    let selected = selected(item.0)
                     VStack(spacing: 4) {
                         Image(systemName: item.2).font(.system(size: 16, weight: .semibold)).frame(height: 18)
                         Text(item.1).font(.system(size: 9, weight: .semibold, design: .rounded)).lineLimit(1)
                     }
-                    .foregroundStyle(selected ? store.state.home.theme.palette.accentColor : store.state.home.theme.palette.textColor)
+                    .foregroundStyle(selected ? accent(item.0) : store.state.home.theme.palette.mutedColor)
                     .frame(maxWidth: .infinity).padding(.vertical, isDefault ? 7 : 9)
                     .background {
-                        if isDefault && selected {
+                        if selected {
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(tokens.accent.opacity(0.17))
+                                .fill(accent(item.0).opacity(0.14))
                                 .padding(.horizontal, 2)
                         }
                     }
@@ -1775,6 +1796,8 @@ private struct LogbookDock: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(item.1) tab")
+                .accessibilityAddTraits(selected(item.0) ? .isSelected : [])
+                .accessibilityHint(selected(item.0) ? "Return to Home" : "Open \(item.1)")
             }
         }
         .padding(.horizontal, 5)

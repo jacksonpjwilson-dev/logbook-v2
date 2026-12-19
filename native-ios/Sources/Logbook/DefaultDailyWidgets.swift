@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One functional Daily renderer for every theme and supported footprint.
 struct DefaultDailyWidgetView: View {
@@ -6,6 +7,7 @@ struct DefaultDailyWidgetView: View {
     let widget: HomeWidget
     let palette: ThemePalette
     let state: LogbookState
+    var addFood: () -> Void = {}
     let openFood: () -> Void
     let openTraining: () -> Void
     let openCheckIn: (CheckInSection) -> Void
@@ -18,6 +20,14 @@ struct DefaultDailyWidgetView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("home-widget-kcal")
                 .accessibilityLabel("Calories and macros remaining. View Food.")
+                .overlay(alignment: .bottomLeading) {
+                    Button(action: addFood) {
+                        if widget.size == .small { Image(systemName: "plus.circle.fill").font(.caption.weight(.semibold)) }
+                        else { Label("Add Food", systemImage: "plus.circle.fill").font(.caption.weight(.semibold)) }
+                    }.accessibilityLabel("Add Food")
+                        .buttonStyle(.plain).foregroundStyle(palette.accentColor)
+                        .padding(.horizontal, widget.size == .small ? 10 : 16).padding(.bottom, widget.size == .small ? 8 : 12).accessibilityIdentifier("home-calories-add-food")
+                }
         case .nextWorkout: workoutWidget
         case .trainingStreak:
             HabitsContent(state: state, palette: palette, openCheckIn: openCheckIn)
@@ -183,18 +193,19 @@ private struct NutritionRemainingContent: View {
             let small = geometry.size.width < 250
             let vertical = size == .large
             let compactVertical = geometry.size.height < 280
+            let tightHorizontal = !vertical && geometry.size.height < 135
             DailyPanel(palette: palette) {
-                VStack(spacing: vertical ? 7 : 4) {
+                VStack(spacing: tightHorizontal ? 2 : vertical ? 7 : 4) {
                     DashboardWidgetHeader(title: "Calories & macros remaining", symbol: "flame.fill", palette: palette, section: .food, compact: small)
-                    if visualization == .macroRings {
-                        NutritionMacroRings(state: state, palette: palette, compact: small || compactVertical).frame(maxHeight: .infinity)
+                    if visualization == .macroRings && size == .large {
+                        NutritionMacroRings(state: state, palette: palette, compact: false).frame(maxHeight: .infinity)
                     } else if vertical {
                         ring(diameter: compactVertical ? max(65, min(100, geometry.size.height - 150)) : min(150, geometry.size.height * 0.37), caption: true)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         macros(compact: compactVertical)
                     } else if small {
-                        HStack(spacing: 10) {
-                            ring(diameter: max(42, min(58, geometry.size.height * 0.36)), caption: false)
+                        HStack(spacing: tightHorizontal ? 6 : 10) {
+                            ring(diameter: max(tightHorizontal ? 28 : 42, min(58, geometry.size.height * (tightHorizontal ? 0.28 : 0.36))), caption: false)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(goals.calories.map { "\(Int(consumed)) / \(Int($0))" } ?? "Set your target")
                                     .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -206,34 +217,23 @@ private struct NutritionRemainingContent: View {
                         else { macros(compact: true) }
                     } else {
                         HStack(spacing: 16) {
-                            ring(diameter: min(90, max(58, geometry.size.height * 0.52)), caption: true)
-                            macros(compact: false)
+                            ring(diameter: min(90, max(tightHorizontal ? 40 : 58, geometry.size.height * (tightHorizontal ? 0.40 : 0.52))), caption: true)
+                            macros(compact: tightHorizontal)
                         }.frame(maxHeight: .infinity)
                     }
                     HStack { Spacer(); Text("View Food"); Image(systemName: "chevron.right") }
                         .font(.system(size: small ? 9 : 11, weight: .semibold)).foregroundStyle(palette.accentColor)
                 }
                 .foregroundStyle(palette.textColor)
-                .padding(small ? 9 : 12)
+                .padding(tightHorizontal ? (small ? 6 : 9) : small ? 9 : 12)
             }
         }
     }
 
     private func ring(diameter: CGFloat, caption: Bool) -> some View {
         VStack(spacing: 4) {
-            ZStack {
-                Circle().stroke(palette.trackColor, lineWidth: diameter > 80 ? 9 : 5)
-                Circle().trim(from: 0, to: WidgetProgress.fraction(consumed, goal: goals.calories))
-                    .stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 80 ? 9 : 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).opacity(WidgetProgress.fraction(consumed, goal: goals.calories) > 0 ? 1 : 0)
-                VStack(spacing: 1) {
-                    Text(goals.calories == nil ? "—" : remaining.formatted())
-                        .font(.system(size: diameter * 0.24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("kcal left").font(.system(size: diameter > 80 ? 10 : 7, weight: .medium))
-                }.padding(5)
-            }
+            NutritionRingPlot(totals: totals, goals: goals, palette: palette, concentric: false)
             .frame(width: diameter, height: diameter)
-            .accessibilityIdentifier("calorie-progress-ring")
             if caption {
                 Text(goals.calories.map { "\(Int(consumed).formatted()) / \(Int($0).formatted()) kcal logged" } ?? "Set a calorie target")
                     .font(.system(size: diameter > 100 ? 11 : 9, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
@@ -241,14 +241,15 @@ private struct NutritionRemainingContent: View {
             }
         }
         .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("calorie-progress-ring")
         .accessibilityLabel("Calories remaining, \(remaining) kilocalories. \(Int(consumed)) of \(Int(goals.calories ?? 0)) logged.")
     }
 
     private var compactMacroColumns: some View {
         HStack(spacing: 5) {
             compactMacro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette))
-            compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: LogbookArea.hydration.accent(palette))
-            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.recovery.accent(palette))
+            compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.semanticColor(.training))
+            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.semanticColor(.achievements))
         }.accessibilityIdentifier("calorie-macro-bars")
     }
     private func compactMacro(_ title: String, consumed: Double, goal: Double?, color: Color) -> some View {
@@ -262,8 +263,8 @@ private struct NutritionRemainingContent: View {
     private func macros(compact: Bool) -> some View {
         VStack(spacing: compact ? 3 : 6) {
             macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette), compact: compact)
-            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: LogbookArea.hydration.accent(palette), compact: compact)
-            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: LogbookArea.recovery.accent(palette), compact: compact)
+            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.semanticColor(.training), compact: compact)
+            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.semanticColor(.achievements), compact: compact)
         }.accessibilityIdentifier("calorie-macro-bars")
     }
 
@@ -279,7 +280,7 @@ private struct NutritionRemainingContent: View {
             }.lineLimit(1).minimumScaleFactor(0.8)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(palette.trackColor)
+                    Capsule().fill(palette.progressTrackColor)
                     Capsule().fill(color).frame(width: proxy.size.width * (goal.map { $0 > 0 ? min(1, consumed / $0) : 0 } ?? 0))
                 }
             }.frame(height: compact ? 3.5 : 6)
@@ -386,4 +387,78 @@ private struct DailyPanel<Content: View>: View {
 
 private func sleepDuration(_ minutes: Int) -> String {
     "\(minutes / 60)h \(minutes % 60)m"
+}
+
+/// Inline actions share the same scheduled-dose model as Check-In and history.
+struct InteractiveSupplementWidget: View {
+    @EnvironmentObject private var store: LogbookStore
+    let size: WidgetSize
+    let palette: ThemePalette
+    let open: () -> Void
+    @State private var date = Calendar.current.startOfDay(for: Date.now)
+    @State private var undoIDs: [UUID] = []
+    @State private var feedbackToken = 0
+    private var metrics: DailyHomeMetrics { DailyHomeMetrics(state: store.state, date: date) }
+    private func taken(_ id: UUID) -> Bool {
+        store.state.checkins.doses.contains { $0.supplementID == id && $0.date == LocalDay.string(date) && $0.deletedAt == nil && $0.explicitlyMarked && $0.taken }
+    }
+    var body: some View {
+        GeometryReader { geometry in
+            let limit = max(0, min(size == .small ? 1 : 8, Int((geometry.size.height - 104) / 40)))
+            DailyPanel(palette: palette) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Button(action: open) {
+                        DashboardWidgetHeader(title: "Supplements", symbol: "pills.fill", palette: palette, section: .supplements, compact: size == .small)
+                    }.buttonStyle(.plain)
+                    Text("\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count) taken").font(.headline).foregroundStyle(palette.textColor).accessibilityIdentifier("supplement-widget-count")
+                    if metrics.dueSupplements.isEmpty {
+                        Button(store.state.checkins.supplements.contains(where: { $0.deletedAt == nil }) ? "None scheduled today" : "Set up supplements", action: open).font(.caption)
+                    } else {
+                        ForEach(Array(metrics.dueSupplements.prefix(limit))) { supplement in
+                            Button {
+                                let previous = taken(supplement.id)
+                                store.markSupplement(supplement, taken: !previous, on: date)
+                                if taken(supplement.id) != previous { feedbackToken += 1 }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: taken(supplement.id) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(taken(supplement.id) ? Color.green : palette.mutedColor)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(supplement.name).lineLimit(1)
+                                        if size != .small, let dose = supplement.doseDescription, !dose.isEmpty { Text(dose).font(.caption2).foregroundStyle(palette.mutedColor).lineLimit(1) }
+                                    }
+                                    Spacer(minLength: 0)
+                                }.font(.caption).foregroundStyle(palette.textColor)
+                            }.buttonStyle(.plain).accessibilityLabel("\(supplement.name), \(taken(supplement.id) ? "taken, undo" : "not taken, mark taken")").accessibilityIdentifier("supplement-widget-toggle-\(supplement.id)")
+                        }
+                        if metrics.dueSupplements.count > limit { Button("View all \(metrics.dueSupplements.count)", action: open).font(.caption) }
+                        Spacer(minLength: 0)
+                        if !undoIDs.isEmpty {
+                            Button("Undo mark all") {
+                                let previous = metrics.takenSupplementCount
+                                store.markSupplements(Set(undoIDs), taken: false, on: date)
+                                if metrics.takenSupplementCount != previous { feedbackToken += 1 }
+                                undoIDs = []
+                            }.font(.caption).accessibilityIdentifier("supplement-widget-undo-all")
+                        } else if size != .small && !metrics.supplementsComplete {
+                            Button("Mark all remaining taken") {
+                                let pending = metrics.dueSupplements.filter { !taken($0.id) }
+                                store.markSupplements(Set(pending.map(\.id)), taken: true, on: date)
+                                undoIDs = pending.filter { taken($0.id) }.map(\.id)
+                                if !undoIDs.isEmpty { feedbackToken += 1 }
+                            }.font(.caption).accessibilityIdentifier("supplement-widget-mark-all")
+                        }
+                    }
+                }.padding(12)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshDay() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in refreshDay() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in refreshDay() }
+        .sensoryFeedback(.selection, trigger: feedbackToken)
+    }
+    private func refreshDay() {
+        let today = Calendar.current.startOfDay(for: Date.now)
+        if date != today { date = today; undoIDs = [] }
+    }
 }

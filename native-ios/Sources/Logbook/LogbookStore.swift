@@ -780,6 +780,7 @@ final class LogbookStore: ObservableObject {
             state.training.activeSession?.exercises[exerciseIndex].sets[setIndex].completed.toggle()
             state.training.activeSession?.exercises[exerciseIndex].hasStarted = true
         }
+        guard state.training.activeSession?.exercises.first(where: { $0.id == exerciseID })?.sets.first(where: { $0.id == setID })?.completed == !set.completed else { return false }
         if isCompleting, let setIndex, shouldStartRestTimer(after: exerciseID, setIndex: setIndex),
            let changedExercise = state.training.activeSession?.exercises.first(where: { $0.id == exerciseID }) {
             transact { state in
@@ -826,6 +827,15 @@ final class LogbookStore: ObservableObject {
         transact { state in
             var timer = state.training.activeSession?.restTimer ?? WorkoutRestTimer()
             timer.addFifteenSeconds()
+            state.training.activeSession?.restTimer = timer
+        }
+    }
+
+    func subtractFifteenSecondsFromRestTimer() {
+        guard state.training.activeSession != nil else { return }
+        transact { state in
+            var timer = state.training.activeSession?.restTimer ?? WorkoutRestTimer()
+            timer.subtractFifteenSeconds()
             state.training.activeSession?.restTimer = timer
         }
     }
@@ -1029,7 +1039,7 @@ final class LogbookStore: ObservableObject {
             state.nutrition.logs.append(log)
             if !state.nutrition.foods.contains(where: { $0.id == food.id }) { state.nutrition.foods.append(food) }
         }
-        return true
+        return state.nutrition.logs.contains { $0.id == log.id && $0.deletedAt == nil }
     }
 
     func updateFoodLog(_ id: UUID, foodName: String, mealID: UUID, mealName: String, quantity: Double, unit: String, calories: Double, protein: Double, carbohydrates: Double, fat: Double, date: String) -> Bool {
@@ -1472,17 +1482,25 @@ final class LogbookStore: ObservableObject {
     }
 
     func markSupplement(_ supplement: Supplement, taken: Bool, on date: Date = .now) {
-        guard let activeSupplement = state.checkins.supplements.first(where: { $0.id == supplement.id && $0.deletedAt == nil }) else { return }
+        markSupplements([supplement.id], taken: taken, on: date)
+    }
+
+    /// One durable transaction and integration update for the explicitly selected scheduled doses.
+    func markSupplements(_ ids: Set<UUID>, taken: Bool, on date: Date = .now) {
         let weekday = Calendar.current.component(.weekday, from: date)
-        let isScheduled = activeSupplement.schedule.lowercased() == "daily" || activeSupplement.weekdays.contains(weekday)
-        guard isScheduled else { return }
+        let scheduled = state.checkins.supplements.filter {
+            ids.contains($0.id) && $0.deletedAt == nil && ($0.schedule.lowercased() == "daily" || $0.weekdays.contains(weekday))
+        }
+        guard !scheduled.isEmpty else { return }
         let key = LocalDay.string(date)
         transact { state in
-            if let index = state.checkins.doses.firstIndex(where: { $0.supplementID == supplement.id && $0.date == key && $0.deletedAt == nil }) {
-                state.checkins.doses[index].taken = taken
-                state.checkins.doses[index].explicitlyMarked = true
-            } else {
-                state.checkins.doses.append(SupplementDose(supplementID: supplement.id, supplementName: supplement.name, date: key, taken: taken, explicitlyMarked: true))
+            for supplement in scheduled {
+                if let index = state.checkins.doses.firstIndex(where: { $0.supplementID == supplement.id && $0.date == key && $0.deletedAt == nil }) {
+                    state.checkins.doses[index].taken = taken
+                    state.checkins.doses[index].explicitlyMarked = true
+                } else {
+                    state.checkins.doses.append(SupplementDose(supplementID: supplement.id, supplementName: supplement.name, date: key, taken: taken, explicitlyMarked: true))
+                }
             }
         }
     }

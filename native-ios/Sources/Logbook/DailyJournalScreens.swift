@@ -188,23 +188,21 @@ struct SleepJournalScreen: View {
             Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sleep-journal-date")
             JournalCard(title: "Last night's sleep", symbol: "moon.stars.fill", area: .recovery) {
                 let today = records.last { $0.wakeDate == LocalDay.string(date) }
-                Text(today.map { "\($0.durationMinutes / 60)h \($0.durationMinutes % 60)m" } ?? "Ready when you are").font(.largeTitle.bold())
+                Text(today.map { "\($0.durationMinutes / 60)h \($0.durationMinutes % 60)m" } ?? "Sleep not recorded").font(.largeTitle.bold())
                 ProgressView(value: Double(today?.durationMinutes ?? 0), total: Double(max(1, store.state.checkins.sleepGoalMinutes)))
                 Text("Goal \(store.state.checkins.sleepGoalMinutes / 60)h \(store.state.checkins.sleepGoalMinutes % 60)m").font(.subheadline)
                 if let today, !today.isDurationOnly { Text("\(today.bedtime.formatted(date: .omitted, time: .shortened)) – \(today.wakeTime.formatted(date: .omitted, time: .shortened))").foregroundStyle(store.state.home.theme.palette.mutedColor) }
                 Button(today == nil ? "Log Sleep" : "Edit Sleep") { editing = true }.journalPrimary(.recovery).accessibilityIdentifier("sleep-journal-log")
                 Button("Log a nap") { addingNap = true }.buttonStyle(.bordered).accessibilityIdentifier("sleep-journal-nap")
             }
-            JournalCard(title: "Seven nights", symbol: "chart.bar.fill", area: .recovery) {
-                Chart {
-                    ForEach(week) { log in BarMark(x: .value("Night", log.wakeDate), y: .value("Hours", Double(log.durationMinutes) / 60)).foregroundStyle(LogbookArea.recovery.accent(store.state.home.theme.palette)) }
-                    RuleMark(y: .value("Goal", Double(store.state.checkins.sleepGoalMinutes) / 60)).lineStyle(StrokeStyle(dash: [4])).foregroundStyle(store.state.home.theme.palette.mutedColor)
-                }.chartXScale(domain: weekKeys)
-                    .chartXAxis { AxisMarks(values: weekKeys) { value in
-                        AxisValueLabel { if let key = value.as(String.self), let day = LocalDay.formatter.date(from: key) { Text(day.formatted(.dateTime.weekday(.narrow))).foregroundStyle(store.state.home.theme.palette.mutedColor) } }
-                    } }
-                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 190)
-                Text(week.isEmpty ? "No recorded nights yet" : "Average \(String(format: "%.1f", Double(week.reduce(0) { $0 + $1.durationMinutes }) / Double(week.count) / 60)) hours · \(week.count) recorded nights")
+            JournalCard(title: "Sleep trend", symbol: "chart.bar.fill", area: .recovery) {
+                let points = records.compactMap { log -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: log.wakeDate) else { return nil }
+                    return LogbookTrendPoint(date: day, value: Double(log.durationMinutes) / 60, goal: Double(store.state.checkins.sleepGoalMinutes) / 60, goalDescription: "Current sleep goal")
+                }
+                LogbookTrendChart(points: points, title: "Nightly sleep", unit: "hours", section: .sleep, preferenceKey: "sleep", bars: true)
+                Text(week.isEmpty ? "No recorded nights in the last seven days" : "Last seven nights: average \(String(format: "%.1f", Double(week.reduce(0) { $0 + $1.durationMinutes }) / Double(week.count) / 60)) hours · \(week.count) recorded nights")
+                    .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
             }
             NavigationLink("Sleep history", destination: CheckInCategoryHistoryScreen(category: .sleep))
             NavigationLink("Sleep preferences", destination: DailyPreferencesScreen())
@@ -223,20 +221,22 @@ struct WeightJournalScreen: View {
     private func amount(_ kg: Double) -> Double { store.state.home.preferredWeightUnit == "lb" ? kg * 2.2046226218 : kg }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
-            JournalCard(title: "Latest weigh-in", symbol: "scalemass.fill", area: .weight) {
-                Text(records.last.map { "\(amount($0.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)" } ?? "Your next starting point").font(.largeTitle.bold())
-                if let last = records.last { Text(last.date).foregroundStyle(store.state.home.theme.palette.mutedColor) }
+            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("weight-journal-date")
+            JournalCard(title: "Weight check-in", symbol: "scalemass.fill", area: .weight) {
+                let today = records.first { $0.date == LocalDay.string(date) }
+                Text(today.map { "\(amount($0.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)" } ?? "Weight not recorded").font(.largeTitle.bold())
+                if today == nil, let last = records.last { Text("Previous: \(amount(last.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit) · \(last.date)").foregroundStyle(store.state.home.theme.palette.mutedColor) }
                 if records.count > 1 { Text("\(amount(records[records.count - 1].kilograms - records[records.count - 2].kilograms).formatted(.number.sign(strategy: .always()).precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit) since previous weigh-in") }
                 HStack { TextField("Today's weight", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder).accessibilityIdentifier("journal-weight-input"); Text(store.state.home.preferredWeightUnit) }
                 Button("Log Weight") { if let number = Double(value), store.addWeight(number, unit: store.state.home.preferredWeightUnit, date: date, confirmedReplace: false) { value = "" } else { error = true } }.journalPrimary(.weight).accessibilityIdentifier("journal-weight-save")
                 if records.contains(where: { $0.date == LocalDay.string(date) }) { NavigationLink("Edit today's weight", destination: CheckInEditorScreen(initialDate: date, focusSection: .weight)) }
             }
             JournalCard(title: "Weight trend", symbol: "chart.xyaxis.line", area: .weight) {
-                let recent = Array(records.suffix(30)); let values = recent.map { amount($0.kilograms) }; let low = values.min() ?? 0; let high = values.max() ?? 1; let pad = max(0.5, (high - low) * 0.2)
-                Chart(recent) { log in LineMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))); PointMark(x: .value("Date", LocalDay.formatter.date(from: log.date) ?? date), y: .value("Weight", amount(log.kilograms))) }.chartYScale(domain: (low - pad)...(high + pad))
-                    .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }
-                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 220)
-                if recent.isEmpty { Text("Record a weigh-in to start your trend.") }
+                let points = records.compactMap { log -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: log.date) else { return nil }
+                    return LogbookTrendPoint(date: day, value: amount(log.kilograms))
+                }
+                LogbookTrendChart(points: points, title: "Weight", unit: store.state.home.preferredWeightUnit, section: .weight, preferenceKey: "weight", domain: WeightChartScale.domain(values: points.map(\.value), unit: store.state.home.preferredWeightUnit))
             }
             NavigationLink("All weigh-ins", destination: CheckInCategoryHistoryScreen(category: .weight))
             NavigationLink("Units and preferences", destination: DailyPreferencesScreen())
@@ -251,7 +251,7 @@ struct SupplementJournalScreen: View {
     private var due: [Supplement] { store.state.checkins.supplements.filter { $0.deletedAt == nil && ($0.schedule.lowercased() == "daily" || $0.weekdays.contains(Calendar.current.component(.weekday, from: date))) } }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
-            JournalCard(title: "Today's routine", symbol: "pills.fill", area: .supplements) {
+            JournalCard(title: Calendar.current.isDateInToday(date) ? "Today's routine" : "Routine · \(date.formatted(date: .abbreviated, time: .omitted))", symbol: "pills.fill", area: .supplements) {
                 Text("\(status.takenCount) of \(status.dueCount) taken").font(.largeTitle.bold())
                 ProgressView(value: Double(status.takenCount), total: Double(max(1, status.dueCount))).tint(.green)
                 ForEach(due) { supplement in
@@ -260,10 +260,10 @@ struct SupplementJournalScreen: View {
                         HStack { Image(systemName: taken ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(taken ? Color(hex: store.state.home.theme.palette.readable(store.state.home.theme.palette.light ? "#258467" : "#85DBB7")) : store.state.home.theme.palette.mutedColor); VStack(alignment: .leading) { Text(supplement.name).font(.headline); if let dose = supplement.doseDescription { Text(dose).font(.caption) } }; Spacer() }.frame(minHeight: 52)
                     }.buttonStyle(.plain).accessibilityLabel(taken ? "Undo \(supplement.name)" : "Mark \(supplement.name) taken").accessibilityValue(taken ? "Taken" : "Pending").accessibilityIdentifier("routine-toggle-\(supplement.id)")
                 }
-                if due.isEmpty { Text("No supplements scheduled for this date.") }
-                Button("Mark All Taken") { for supplement in due { store.markSupplement(supplement, taken: true, on: date) } }.journalPrimary(.supplements).disabled(due.isEmpty || status.takenCount == status.dueCount)
+                if due.isEmpty { Text(store.state.checkins.supplements.contains(where: { $0.deletedAt == nil }) ? "No supplements scheduled for this date." : "Set up your supplement routine.") }
+                Button("Mark All Taken") { store.markSupplements(Set(due.map(\.id)), taken: true, on: date) }.journalPrimary(.supplements).disabled(due.isEmpty || status.takenCount == status.dueCount)
             }
-            NavigationLink("Manage routine", destination: CheckInEditorScreen(initialDate: date, focusSection: .supplements)).accessibilityIdentifier("supplement-manage")
+            NavigationLink(store.state.checkins.supplements.contains(where: { $0.deletedAt == nil }) ? "Manage routine" : "Set up supplements", destination: CheckInEditorScreen(initialDate: date, focusSection: .supplements)).accessibilityIdentifier("supplement-manage")
             NavigationLink("Supplement history", destination: CheckInCategoryHistoryScreen(category: .supplements))
         }.padding(16) }.navigationTitle("Supplements").logbookPageStyle(.supplements)
     }
@@ -332,6 +332,22 @@ struct TrainingScreen: View {
                 Text("\(store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil && $0.localDate >= LocalDay.string(week.first ?? .now) }.count) completed workouts this week").font(.headline)
                 Text("Planned sessions are never counted as completed.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
             }
+            JournalCard(title: "Training trends", symbol: "chart.bar.fill", area: .training) {
+                let sessions = store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil }
+                let grouped = Dictionary(grouping: sessions, by: \.localDate)
+                let frequency = grouped.compactMap { key, sessions -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: key) else { return nil }
+                    return LogbookTrendPoint(date: day, value: Double(sessions.count))
+                }
+                let volume = grouped.compactMap { key, sessions -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: key) else { return nil }
+                    let sets = sessions.flatMap(\.exercises).filter { ($0.trackingMode ?? .weightAndReps) == .weightAndReps }.flatMap(\.sets).filter(\.completed)
+                    guard !sets.isEmpty else { return nil }
+                    return LogbookTrendPoint(date: day, value: sets.reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) })
+                }
+                LogbookTrendChart(points: frequency, title: "Completed workouts", unit: "sessions", section: .training, preferenceKey: "training-frequency", bars: true)
+                LogbookTrendChart(points: volume, title: "Lifting volume", unit: "kg", section: .training, preferenceKey: "training-volume", bars: true)
+            }
             NavigationLink("Training history", destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)).accessibilityIdentifier("training-history")
             Button("Manage Program") { managing = true }.accessibilityIdentifier("training-manage-program")
         }.padding(16) }.navigationTitle("Training").logbookPageStyle(.training)
@@ -380,6 +396,14 @@ struct HydrationJournalScreen: View {
                 ForEach(entries) { log in HStack { Text("\(log.milliliters) mL"); Spacer(); Text(log.createdAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(store.state.home.theme.palette.mutedColor); Button(role: .destructive) { store.removeWater(log.id); undoWater = log.id } label: { Image(systemName: "trash").frame(width: 44, height: 44) }.accessibilityLabel("Remove \(log.milliliters) mL") } }
                 if let id = undoWater { Button("Undo removal") { _ = store.restoreDeletedWaterLog(id); undoWater = nil } }
             }
+            JournalCard(title: "Hydration trend", symbol: "chart.bar.fill", area: .hydration) {
+                let points = Dictionary(grouping: store.state.nutrition.water.filter { $0.deletedAt == nil }, by: \.date).compactMap { key, logs -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: key) else { return nil }
+                    return LogbookTrendPoint(date: day, value: Double(logs.reduce(0) { $0 + $1.milliliters }))
+                }
+                LogbookTrendChart(points: points, title: "Water", unit: "mL", section: .hydration, preferenceKey: "hydration", bars: true)
+                if let goal = store.state.nutrition.waterGoalMilliliters { Text("Current daily goal: \(goal) mL").font(.caption).foregroundStyle(.secondary) }
+            }
             NavigationLink("Hydration preferences", destination: DailyPreferencesScreen())
         }.padding(16) }.navigationTitle("Hydration").logbookPageStyle(.hydration)
     }
@@ -389,8 +413,8 @@ struct HydrationJournalScreen: View {
 struct HistoryScreen: View {
     @EnvironmentObject private var store: LogbookStore
     var initialDate: String? = nil
-    @State private var range = 30
-    private var start: Date { Calendar.current.date(byAdding: .day, value: -range + 1, to: .now) ?? .now }
+    @AppStorage("logbook.progress.range", store: LogbookChartPreferences.defaults) private var range = 30
+    private var start: Date { range == 0 ? .distantPast : Calendar.current.date(byAdding: range == 365 ? .year : .day, value: range == 365 ? -1 : -range + 1, to: Calendar.current.startOfDay(for: .now)) ?? .now }
     private var weights: [WeightLog] { store.state.checkins.weights.filter { $0.deletedAt == nil && $0.date >= LocalDay.string(start) && $0.date <= LocalDay.string() }.sorted { $0.date < $1.date } }
     var body: some View {
         Group {
@@ -400,15 +424,13 @@ struct HistoryScreen: View {
     }
     private var overview: some View {
         ScrollView { VStack(spacing: 18) {
-            Picker("Time range", selection: $range) { ForEach([7, 30, 90], id: \.self) { Text("\($0) days").tag($0) } }.pickerStyle(.segmented)
+            Picker("Time range", selection: $range) { ForEach([7, 30, 90, 365, 0], id: \.self) { Text($0 == 0 ? "All" : $0 == 365 ? "Year" : "\($0)d").tag($0) } }.pickerStyle(.segmented)
             JournalCard(title: "Weight trend", symbol: "chart.xyaxis.line", area: .weight) {
-                let values = weights.map { displayed($0.kilograms) }; let low = values.min() ?? 0; let high = values.max() ?? 1; let pad = max(0.5, (high - low) * 0.2)
-                Chart(weights) { record in
-                    LineMark(x: .value("Date", LocalDay.formatter.date(from: record.date) ?? .now), y: .value("Weight", displayed(record.kilograms)))
-                    PointMark(x: .value("Date", LocalDay.formatter.date(from: record.date) ?? .now), y: .value("Weight", displayed(record.kilograms)))
-                }.chartYScale(domain: (low - pad)...(high + pad))
-                    .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }
-                    .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().foregroundStyle(store.state.home.theme.palette.mutedColor) } }.frame(height: 200)
+                let points = weights.compactMap { log -> LogbookTrendPoint? in
+                    guard let day = LocalDay.formatter.date(from: log.date) else { return nil }
+                    return LogbookTrendPoint(date: day, value: displayed(log.kilograms))
+                }
+                LogbookTrendChart(points: points, title: "Weight", unit: store.state.home.preferredWeightUnit, section: .weight, preferenceKey: "progress-weight", compact: true, filterRange: false, domain: WeightChartScale.domain(values: points.map(\.value), unit: store.state.home.preferredWeightUnit)).frame(height: 200)
                 if let latest = weights.last { Text("Latest \(displayed(latest.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)").font(.headline) } else { Text("No weigh-ins in this range") }
                 NavigationLink("Weight history", destination: CheckInCategoryHistoryScreen(category: .weight)).accessibilityIdentifier("history-category-weight")
             }
@@ -419,6 +441,9 @@ struct HistoryScreen: View {
                 Text(targetDays.isEmpty ? "No target days yet" : "\(onTarget) of \(targetDays.count) logged days on target").font(.title2.bold())
                 ProgressView(value: Double(onTarget), total: Double(max(1, targetDays.count)))
                 Text("\(days.count) recorded days. Unlogged days are excluded.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                LogbookTrendChart(points: targetDays.compactMap { key in
+                    LocalDay.formatter.date(from: key).map { LogbookTrendPoint(date: $0, value: store.state.nutritionAdherence(on: key) == .onTarget ? 100 : 0) }
+                }, title: "Nutrition adherence", unit: "%", section: .food, preferenceKey: "adherence", compact: true, bars: true, filterRange: false, domain: 0...100).frame(height: 160)
                 NavigationLink("Nutrition history", destination: FoodHistoryScreen()).accessibilityIdentifier("history-category-nutrition")
             }
             JournalCard(title: "Training and achievements", symbol: "trophy.fill", area: .progress) {
@@ -447,3 +472,271 @@ private struct JournalPrimaryStyle: ViewModifier {
     }
 }
 extension View { fileprivate func journalPrimary(_ area: LogbookArea) -> some View { modifier(JournalPrimaryStyle(area: area)) } }
+
+enum LogbookChartPreferences {
+    static var defaults: UserDefaults {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--ui-testing"), let id = arguments.first(where: { $0.hasPrefix("--qa-storage-id=") }) else { return .standard }
+        return UserDefaults(suiteName: "com.logbook.qa.charts." + String(id.dropFirst("--qa-storage-id=".count))) ?? .standard
+    }
+}
+
+struct LogbookTrendPoint: Identifiable {
+    let date: Date
+    let value: Double
+    var goal: Double? = nil
+    var goalDescription = "Target"
+    var id: Date { date }
+}
+
+enum LogbookChartRange: String, CaseIterable {
+    case week, month, quarter, year, all
+    var title: String {
+        switch self { case .week: "7 days"; case .month: "30 days"; case .quarter: "90 days"; case .year: "1 year"; case .all: "All time" }
+    }
+    func start(now: Date, calendar: Calendar = .current) -> Date? {
+        let today = calendar.startOfDay(for: now)
+        switch self {
+        case .week: return calendar.date(byAdding: .day, value: -6, to: today)
+        case .month: return calendar.date(byAdding: .day, value: -29, to: today)
+        case .quarter: return calendar.date(byAdding: .day, value: -89, to: today)
+        case .year: return calendar.date(byAdding: .year, value: -1, to: today)
+        case .all: return nil
+        }
+    }
+}
+
+/// Presentation only: callers retain responsibility for each metric's established aggregation.
+/// Missing local days split lines; a recorded zero remains a real, selectable measurement.
+struct LogbookTrendChart: View {
+    @EnvironmentObject private var store: LogbookStore
+    let points: [LogbookTrendPoint]
+    let title: String
+    let unit: String
+    let section: LogbookSection
+    let preferenceKey: String
+    let anchor: Date
+    var compact = false
+    var bars = false
+    var filterRange = true
+    var allowsDrag = true
+    var domain: ClosedRange<Double>? = nil
+    @AppStorage private var rangeRaw: String
+    @State private var selection: Date?
+
+    init(points: [LogbookTrendPoint], title: String, unit: String, section: LogbookSection, preferenceKey: String, anchor: Date = .now, allowsDrag: Bool = true, compact: Bool = false, bars: Bool = false, filterRange: Bool = true, domain: ClosedRange<Double>? = nil) {
+        self.points = points; self.title = title; self.unit = unit; self.section = section; self.preferenceKey = preferenceKey; self.anchor = anchor
+        self.allowsDrag = allowsDrag; self.domain = domain
+        self.compact = compact; self.bars = bars; self.filterRange = filterRange
+        _rangeRaw = AppStorage(wrappedValue: LogbookChartRange.month.rawValue, "logbook.chart.range.\(preferenceKey)", store: LogbookChartPreferences.defaults)
+    }
+    private var palette: ThemePalette { store.state.home.theme.palette }
+    private var visible: [LogbookTrendPoint] {
+        let start = (LogbookChartRange(rawValue: rangeRaw) ?? .month).start(now: anchor)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: anchor)) ?? anchor
+        return points.filter { $0.value.isFinite && (!filterRange || (($0.date < end) && (start == nil || $0.date >= start!))) }.sorted { $0.date < $1.date }
+    }
+    private var selected: LogbookTrendPoint? {
+        guard let selection else { return nil }
+        return visible.min { abs($0.date.timeIntervalSince(selection)) < abs($1.date.timeIntervalSince(selection)) }
+    }
+    private var series: [(point: LogbookTrendPoint, segment: Int)] {
+        let values = visible
+        var segment = 0
+        return values.enumerated().map { index, point in
+            if index > 0, (Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: values[index - 1].date), to: Calendar.current.startOfDay(for: point.date)).day ?? 0) > 1 { segment += 1 }
+            return (point, segment)
+        }
+    }
+    var body: some View {
+        Group {
+            if compact {
+                interactiveChart.overlay(alignment: .topLeading) {
+                    if let selected { Text("\(selected.date.formatted(date: .abbreviated, time: .omitted)) · \(selected.value.formatted(.number.precision(.fractionLength(0...1)))) \(unit)").font(.caption2).padding(4).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5)) }
+                }
+            } else { detailedChart }
+        }.onChange(of: rangeRaw) { _, _ in selection = nil }
+        .accessibilityElement(children: .contain)
+    }
+    private var detailedChart: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.subheadline.weight(.semibold))
+                Spacer()
+                Picker("Chart range", selection: $rangeRaw) {
+                    ForEach(LogbookChartRange.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }.pickerStyle(.menu).font(.caption)
+                    .accessibilityIdentifier("chart-range-\(preferenceKey)")
+                    .accessibilityValue((LogbookChartRange(rawValue: rangeRaw) ?? .month).title)
+            }
+            if let selected {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(selected.date.formatted(date: .abbreviated, time: .omitted)): \(selected.value.formatted(.number.precision(.fractionLength(0...2)))) \(unit)").font(.caption.weight(.semibold))
+                    if let goal = selected.goal { Text("\(selected.goalDescription) \(goal.formatted()) \(unit) · \((selected.value - goal).formatted(.number.sign(strategy: .always()).precision(.fractionLength(0...2)))) \(unit)").font(.caption2) }
+                }.foregroundStyle(palette.textColor)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("chart-selected-value")
+            }
+            if visible.isEmpty {
+                ContentUnavailableView("No recorded \(title.lowercased())", systemImage: "chart.xyaxis.line", description: Text("Only recorded days contribute to this trend."))
+            } else {
+                interactiveChart.frame(height: 200)
+                Text("Recorded-day average \((visible.reduce(0) { $0 + $1.value } / Double(visible.count)).formatted(.number.precision(.fractionLength(0...2)))) \(unit) · \(visible.count) \(visible.count == 1 ? "day" : "days")")
+                    .font(.caption2).foregroundStyle(palette.mutedColor)
+            }
+        }
+        .onChange(of: rangeRaw) { _, _ in selection = nil }
+    }
+    @ViewBuilder private var interactiveChart: some View {
+        if allowsDrag { plot.chartXSelection(value: $selection) }
+        else { plot }
+    }
+    private var plot: some View {
+        Chart {
+            ForEach(series, id: \.point.id) { item in
+                if bars {
+                    BarMark(x: .value("Date", item.point.date, unit: .day), y: .value(title, item.point.value)).foregroundStyle(palette.semanticColor(section))
+                    if item.point.value == 0 { PointMark(x: .value("Recorded zero", item.point.date), y: .value(title, 0)).foregroundStyle(palette.semanticColor(section)).symbolSize(12) }
+                } else {
+                    LineMark(x: .value("Date", item.point.date), y: .value(title, item.point.value), series: .value("Recorded segment", item.segment))
+                        .foregroundStyle(palette.semanticColor(section)).lineStyle(StrokeStyle(lineWidth: 2))
+                    PointMark(x: .value("Date", item.point.date), y: .value(title, item.point.value))
+                        .foregroundStyle(palette.semanticColor(section)).symbolSize(18)
+                }
+                if let goal = item.point.goal {
+                    let end = Calendar.current.date(byAdding: .day, value: 1, to: item.point.date) ?? item.point.date
+                    RuleMark(xStart: .value("Target day", item.point.date), xEnd: .value("Target day end", end), y: .value("Target", goal))
+                        .foregroundStyle(palette.mutedColor.opacity(0.45)).lineStyle(StrokeStyle(dash: [3, 3]))
+                }
+            }
+            if let selected {
+                RuleMark(x: .value("Selected date", selected.date)).foregroundStyle(palette.mutedColor.opacity(0.5))
+            }
+        }
+        .chartYScale(domain: section == .weight ? WeightChartScale.domain(values: visible.map(\.value), unit: unit) : domain ?? automaticDomain)
+        .chartXAxis { AxisMarks { AxisGridLine().foregroundStyle(palette.mutedColor.opacity(0.12)); AxisValueLabel().foregroundStyle(palette.mutedColor) } }
+        .chartYAxis { AxisMarks { AxisGridLine().foregroundStyle(palette.mutedColor.opacity(0.12)); AxisValueLabel().foregroundStyle(palette.mutedColor) } }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                Rectangle().fill(.clear).contentShape(Rectangle())
+                    .accessibilityIdentifier("chart-selection-surface-\(preferenceKey)")
+                    .onTapGesture { location in
+                        guard let frame = proxy.plotFrame else { return }
+                        selection = proxy.value(atX: location.x - geometry[frame].minX, as: Date.self)
+                    }
+            }
+        }
+    }
+    private var automaticDomain: ClosedRange<Double> {
+        let values = visible.flatMap { [$0.value] + ($0.goal.map { [$0] } ?? []) }
+        let low = min(0, values.min() ?? 0)
+        let high = max(low + 1, values.max() ?? 1)
+        return low...(high * 1.05)
+    }
+}
+
+/// Every section is bound to the selected local day, including its edit destinations.
+struct HistoricalDayJournalContent: View {
+    @EnvironmentObject private var store: LogbookStore
+    let date: Date
+    var includeWorkouts = true
+    private var key: String { LocalDay.string(date) }
+    private var state: LogbookState { store.state }
+    private var unit: String { state.home.preferredWeightUnit }
+    private func weight(_ kg: Double) -> String { (unit == "lb" ? kg * 2.2046226218 : kg).formatted(.number.precision(.fractionLength(1))) }
+    var body: some View {
+        VStack(spacing: 14) {
+            if includeWorkouts { workouts }
+            food
+            sleep
+            weighIn
+            supplements
+            hydration
+        }.accessibilityIdentifier("historical-daily-journal")
+    }
+    private var workouts: some View {
+        JournalCard(title: "Training", symbol: "dumbbell.fill", area: .training) {
+            let sessions = state.training.visibleCompletedSessions.filter { $0.localDate == key }.sorted { $0.startedAt < $1.startedAt }
+            if sessions.isEmpty {
+                Text(state.dailyJournal?.plans[key]?.intention == .rest ? "Planned rest day" : "No workout recorded")
+            }
+            ForEach(sessions) { session in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(session.templateName).font(.headline)
+                    MuscleGroupGraphic(muscles: MuscleRegion.targets(name: session.templateName, exerciseMuscles: session.exercises.map(\.muscle), manual: nil).map(\.rawValue), accent: store.state.home.theme.palette.semanticColor(.training)).frame(height: 120)
+                    Text("\(session.exercises.count) exercises · \(session.exercises.flatMap(\.sets).filter(\.completed).count) completed sets")
+                    Text("\(max(0, Int(((session.finishedAt ?? session.startedAt).timeIntervalSince(session.startedAt) - session.pausedSeconds) / 60))) min")
+                    ForEach(state.training.personalRecordEvents.filter { $0.sessionID == session.id }) { PersonalRecordAchievementCard(record: $0) }
+                    NavigationLink("View Session", destination: WorkoutHistoryDetailScreen(sessionID: session.id))
+                }
+            }
+        }
+    }
+    private var food: some View {
+        JournalCard(title: "Nutrition", symbol: "fork.knife", area: .food) {
+            let logs = state.nutrition.logs.filter { $0.date == key && $0.deletedAt == nil }
+            let totals = state.nutritionTotals(on: key)
+            let goals = state.nutritionTargets(on: key)
+            if logs.isEmpty { Text("Food not recorded").foregroundStyle(.secondary) }
+            else {
+                Text("\(Int(totals.calories ?? 0)) kcal · P \(Int(totals.protein ?? 0)) g · C \(Int(totals.carbohydrates ?? 0)) g · F \(Int(totals.fat ?? 0)) g")
+                let mealIDs = Array(Set(logs.map(\.mealID))).sorted { $0.uuidString < $1.uuidString }
+                ForEach(mealIDs, id: \.self) { id in
+                    let mealLogs = logs.filter { $0.mealID == id }
+                    LabeledContent(mealLogs.first?.mealName ?? "Meal", value: "\(Int(mealLogs.reduce(0) { $0 + $1.calories })) kcal")
+                }
+            }
+            if let calories = goals.calories {
+                let historical = state.nutrition.targetHistory?.contains { $0.effectiveDate <= key } == true
+                Text("\(historical ? "Dated" : "Current comparison") target: \(Int(calories)) kcal").font(.caption).foregroundStyle(.secondary)
+            }
+            NavigationLink(logs.isEmpty ? "Log Food" : "View Food Diary", destination: FoodScreen(initialDate: date))
+        }
+    }
+    private var sleep: some View {
+        JournalCard(title: "Sleep", symbol: "moon.fill", area: .recovery) {
+            let nights = state.checkins.sleep.filter { $0.deletedAt == nil && $0.wakeDate == key }
+            if nights.isEmpty { Text("Sleep not recorded") }
+            ForEach(nights) { log in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(log.isNap ? "Nap" : "Night"): \(log.durationMinutes / 60)h \(log.durationMinutes % 60)m")
+                    if log.durationOnly != true && log.importedDurationOnly != true {
+                        Text("\(log.bedtime.formatted(date: .abbreviated, time: .shortened)) – \(log.wakeTime.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+                    }
+                }
+            }
+            Text("Current sleep goal: \(state.checkins.sleepGoalMinutes / 60)h \(state.checkins.sleepGoalMinutes % 60)m").font(.caption).foregroundStyle(.secondary)
+            NavigationLink(nights.isEmpty ? "Log Sleep" : "Edit Sleep", destination: CheckInEditorScreen(initialDate: date, focusSection: .sleep))
+        }
+    }
+    private var weighIn: some View {
+        JournalCard(title: "Weight", symbol: "scalemass.fill", area: .weight) {
+            if let log = state.checkins.weights.first(where: { $0.deletedAt == nil && $0.date == key }) {
+                Text("\(weight(log.kilograms)) \(unit)").font(.title2.weight(.semibold))
+                if let previous = state.checkins.weights.filter({ $0.deletedAt == nil && $0.date < key }).max(by: { $0.date < $1.date }) {
+                    Text("\(weight(log.kilograms - previous.kilograms)) \(unit) since \(previous.date)").font(.caption)
+                }
+            } else { Text("Weight not recorded") }
+            NavigationLink("Log or Edit Weight", destination: CheckInEditorScreen(initialDate: date, focusSection: .weight))
+        }
+    }
+    private var supplements: some View {
+        JournalCard(title: "Supplements", symbol: "pills.fill", area: .supplements) {
+            let doses = state.checkins.doses.filter { $0.deletedAt == nil && $0.date == key && $0.explicitlyMarked }
+            if doses.isEmpty { Text("No supplement doses recorded") }
+            ForEach(doses) { dose in
+                Label(dose.supplementName, systemImage: dose.taken ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(dose.taken ? .green : .secondary)
+            }
+            Text("Recorded dose history is preserved; the current routine may differ.").font(.caption).foregroundStyle(.secondary)
+            NavigationLink("View or Edit Routine", destination: SupplementJournalScreen(date: date))
+        }
+    }
+    private var hydration: some View {
+        JournalCard(title: "Hydration", symbol: "drop.fill", area: .hydration) {
+            let entries = state.nutrition.water.filter { $0.deletedAt == nil && $0.date == key }
+            Text(entries.isEmpty ? "Water not recorded" : "\(entries.reduce(0) { $0 + $1.milliliters }) mL")
+            NavigationLink("View or Log Water", destination: FoodScreen(initialDate: date))
+        }
+    }
+}

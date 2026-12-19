@@ -20,7 +20,12 @@ final class WorkoutActivityController {
             plannedSets: sets.count,
             activeClockStart: session.startedAt.addingTimeInterval(session.pausedSeconds),
             isPaused: session.pausedAt != nil,
-            lastUpdated: .now
+            lastUpdated: .now,
+            currentExerciseName: session.exercises.first(where: { $0.id == session.currentExerciseID })?.name,
+            restEndsAt: (session.restTimer?.remainingSeconds() ?? 0) > 0 ? session.restTimer?.endsAt : nil,
+            pausedRestSeconds: session.restTimer?.pausedRemainingSeconds,
+            elapsedSeconds: max(0, Int((session.finishedAt ?? session.pausedAt ?? .now).timeIntervalSince(session.startedAt) - session.pausedSeconds)),
+            isCompleted: session.finishedAt != nil
         )
         do {
             activity = try Activity.request(
@@ -41,7 +46,12 @@ final class WorkoutActivityController {
             plannedSets: sets.count,
             activeClockStart: session.startedAt.addingTimeInterval(session.pausedSeconds),
             isPaused: session.pausedAt != nil,
-            lastUpdated: .now
+            lastUpdated: .now,
+            currentExerciseName: session.exercises.first(where: { $0.id == session.currentExerciseID })?.name,
+            restEndsAt: (session.restTimer?.remainingSeconds() ?? 0) > 0 ? session.restTimer?.endsAt : nil,
+            pausedRestSeconds: session.restTimer?.pausedRemainingSeconds,
+            elapsedSeconds: max(0, Int((session.finishedAt ?? session.pausedAt ?? .now).timeIntervalSince(session.startedAt) - session.pausedSeconds)),
+            isCompleted: session.finishedAt != nil
         )
         Task { await current.update(ActivityContent(state: state, staleDate: Date.now.addingTimeInterval(15 * 60))) }
     }
@@ -54,7 +64,12 @@ final class WorkoutActivityController {
             plannedSets: sets.count,
             activeClockStart: session.startedAt.addingTimeInterval(session.pausedSeconds),
             isPaused: false,
-            lastUpdated: .now
+            lastUpdated: .now,
+            currentExerciseName: nil,
+            restEndsAt: nil,
+            pausedRestSeconds: nil,
+            elapsedSeconds: max(0, Int((session.finishedAt ?? session.pausedAt ?? .now).timeIntervalSince(session.startedAt) - session.pausedSeconds)),
+            isCompleted: session.finishedAt != nil
         )
         Task { await current.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(Date.now.addingTimeInterval(60))) }
         activity = nil

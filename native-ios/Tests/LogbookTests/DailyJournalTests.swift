@@ -2,6 +2,44 @@ import XCTest
 @testable import Logbook
 
 final class DailyJournalTests: XCTestCase {
+    @MainActor
+    func testBulkSupplementCompletionPersistsAndUndoKeepsExistingDoses() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bulk-doses-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let day = try XCTUnwrap(LocalDay.formatter.date(from: "2026-12-18"))
+        let weekday = Calendar.current.component(.weekday, from: day)
+        let a = Supplement(name: "Already taken", doseDescription: "One tablet")
+        let b = Supplement(name: "Remaining", doseDescription: "Two capsules")
+        let c = Supplement(name: "Another weekday", schedule: "weekdays", weekdays: [weekday % 7 + 1])
+        var state = LogbookState.empty
+        state.checkins.supplements = [a, b, c]
+        state.checkins.doses = [SupplementDose(supplementID: a.id, supplementName: a.name, date: LocalDay.string(day), taken: true, explicitlyMarked: true)]
+        let repository = LogbookRepository(url: url)
+        try repository.save(state)
+        let store = LogbookStore(repository: repository)
+        store.markSupplements([b.id, c.id], taken: true, on: day)
+        XCTAssertEqual(DailyHomeMetrics(state: store.state, date: day).takenSupplementCount, 2)
+        XCTAssertFalse(store.state.checkins.doses.contains { $0.supplementID == c.id })
+        let reloaded = LogbookStore(repository: repository)
+        XCTAssertEqual(DailyHomeMetrics(state: reloaded.state, date: day).takenSupplementCount, 2)
+        reloaded.markSupplements([b.id], taken: false, on: day)
+        XCTAssertEqual(DailyHomeMetrics(state: reloaded.state, date: day).takenSupplementCount, 1)
+        XCTAssertTrue(reloaded.state.checkins.doses.first { $0.supplementID == a.id }?.taken == true)
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: day))
+        XCTAssertEqual(DailyHomeMetrics(state: reloaded.state, date: tomorrow).takenSupplementCount, 0)
+    }
+
+    func testChartRangesUseLocalCalendarAcrossDaylightSaving() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Toronto"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12)))
+        let start = try XCTUnwrap(LogbookChartRange.week.start(now: now, calendar: calendar))
+        XCTAssertEqual(calendar.component(.day, from: start), 4)
+        XCTAssertEqual(calendar.component(.hour, from: start), 0)
+        XCTAssertEqual(calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: now)).day, 6)
+        XCTAssertNil(LogbookChartRange.all.start(now: now, calendar: calendar))
+    }
+
     func testLegacyStateDecodesWithoutJournalAndPreservesRecords() throws {
         var state = LogbookState.empty
         state.checkins.weights = [WeightLog(date: "2026-12-14", kilograms: 80)]

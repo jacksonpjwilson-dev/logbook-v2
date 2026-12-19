@@ -2,6 +2,48 @@ import XCTest
 @testable import Logbook
 
 final class DashboardPolishTests: XCTestCase {
+    func testOlderLiveActivityContentDecodesAndRestMetadataRoundTrips() throws {
+        let data = Data(#"{"completedSets":1,"plannedSets":4,"activeClockStart":0,"isPaused":false,"lastUpdated":10}"#.utf8)
+        var content = try JSONDecoder().decode(WorkoutActivityAttributes.ContentState.self, from: data)
+        XCTAssertEqual(content.completedSets, 1)
+        XCTAssertNil(content.currentExerciseName)
+        XCTAssertNil(content.restEndsAt)
+        XCTAssertNil(content.isCompleted)
+        content.currentExerciseName = "Bench press"
+        content.restEndsAt = Date(timeIntervalSinceReferenceDate: 100)
+        content.elapsedSeconds = 30
+        content.isCompleted = false
+        let decoded = try JSONDecoder().decode(WorkoutActivityAttributes.ContentState.self, from: JSONEncoder().encode(content))
+        XCTAssertEqual(decoded, content)
+    }
+
+    func testCalorieTextRemainsInsideInnermostRingAtEveryWidgetSize() {
+        for diameter in [36.0, 48, 62, 82, 142, 240] {
+            let layout = NutritionRingLayout.metrics(diameter: diameter)
+            let innerRadius = diameter / 2 - layout.stroke - 2 * layout.step
+            // The corner of the square containing BOTH labels stays inside the clear hole.
+            XCTAssertLessThan(layout.textWidth / 2 * sqrt(2), innerRadius)
+            XCTAssertGreaterThan(layout.textWidth, 0)
+        }
+    }
+
+    func testSubtractRestPreservesPausedStateAndTimestampRecovery() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var timer = WorkoutRestTimer()
+        timer.start(seconds: 90, at: now)
+        timer.subtractFifteenSeconds(at: now.addingTimeInterval(20))
+        XCTAssertEqual(timer.remainingSeconds(at: now.addingTimeInterval(20)), 55)
+        XCTAssertEqual(timer.remainingSeconds(at: now.addingTimeInterval(45)), 30)
+        timer.pause(at: now.addingTimeInterval(45))
+        timer.subtractFifteenSeconds(at: now.addingTimeInterval(60))
+        XCTAssertTrue(timer.isPaused)
+        XCTAssertEqual(timer.remainingSeconds(at: now.addingTimeInterval(600)), 15)
+        timer.subtractFifteenSeconds(at: now.addingTimeInterval(600))
+        XCTAssertEqual(timer.remainingSeconds(at: now.addingTimeInterval(600)), 0)
+        timer.subtractFifteenSeconds(at: now.addingTimeInterval(600))
+        XCTAssertEqual(timer.remainingSeconds(at: now.addingTimeInterval(600)), 0)
+    }
+
     func testVisualizationDecodesLegacyWidgetsAndPreservesCustomization() throws {
         // Optional presentation preferences must decode old backups unchanged.
         let widget = HomeWidget(kind: .calories, size: .large, row: 0, column: 0)

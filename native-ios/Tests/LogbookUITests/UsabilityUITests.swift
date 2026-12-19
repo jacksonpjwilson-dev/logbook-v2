@@ -36,6 +36,44 @@ final class UsabilityUITests: XCTestCase {
         XCTAssertTrue(selected.waitForExistence(timeout: 8))
         XCTAssertEqual(selected.value as? String, key, "Symbols must retain exact-day routing")
     }
+    func testEmptyNutritionTracksAndLargeOnlyRingsAcrossNeutralAndDarkThemes() throws {
+        for theme in ["default", "monochrome", "midnight-glass"] {
+            let app = launch(extra: ["--qa-device-widgets", "--qa-nutrition-empty", "--qa-theme=\(theme)"])
+            XCTAssertTrue(app.staticTexts["device-widget-preview-index"].waitForExistence(timeout: 15))
+            for number in 1...3 {
+                let id = number == 3 ? "device-widget-macro-rings" : "device-widget-calorie-ring"
+                let ring = app.descendants(matching: .any)[id].firstMatch
+                XCTAssertTrue(ring.exists)
+                XCTAssertEqual(Int(ring.label.filter(\.isNumber)), 2000, "An unlogged food day retains its exact target and zero consumed progress, regardless of localized grouping")
+                XCTAssertTrue(ring.label.contains("calories remaining"))
+                capture(app, "Native-empty-\(theme)-size-\(number)")
+                app.buttons["device-widget-preview-next"].tap()
+            }
+            app.terminate()
+        }
+    }
+
+    func testCustomWaterKeyboardPreservesTotalsAndLayout() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15)); app.buttons["Food tab"].tap()
+        let tools = app.buttons["food-tools-disclosure"]
+        for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(tools.isHittable); tools.tap()
+        let custom = app.buttons["water-custom-entry"]
+        for _ in 0..<8 { if custom.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(custom.isHittable)
+        let total = app.staticTexts["food-water-total"]
+        let baseline = try XCTUnwrap(Int(total.label.components(separatedBy: " mL")[0].filter(\.isNumber)))
+        custom.tap()
+        XCTAssertTrue(app.navigationBars["Add water"].waitForExistence(timeout: 5))
+        let amount = app.textFields["water-entry-amount"]
+        amount.tap(); amount.typeText("375")
+        app.navigationBars["Add water"].buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
+        XCTAssertEqual(Int(total.label.components(separatedBy: " mL")[0].filter(\.isNumber)), baseline + 375)
+        capture(app, "Custom-water-keyboard-layout")
+    }
+
     func testNativeWidgetLayoutsAllIPhoneSizesAndWaterPreview() throws {
         let app = launch(extra: ["--qa-device-widgets"])
         let index = app.staticTexts["device-widget-preview-index"]
@@ -43,6 +81,9 @@ final class UsabilityUITests: XCTestCase {
         for number in 1...6 {
             XCTAssertEqual(index.label, "\(number) of 6")
             if number <= 3 {
+                let ringID = number == 3 ? "device-widget-macro-rings" : "device-widget-calorie-ring"
+                XCTAssertTrue(app.descendants(matching: .any)[ringID].firstMatch.exists)
+                if number < 3 { XCTAssertFalse(app.descendants(matching: .any)["device-widget-macro-rings"].exists, "Small and Medium must remain single-ring layouts") }
                 let water = app.staticTexts["device-widget-water-total"]
                 XCTAssertTrue(water.exists)
                 app.buttons["device-widget-add-water"].tap()

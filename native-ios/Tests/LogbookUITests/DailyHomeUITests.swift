@@ -3,6 +3,11 @@ import XCTest
 final class DailyHomeUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+        addUIInterruptionMonitor(withDescription: "Dismiss a transient notification covering test controls") { interruption in
+            guard interruption.identifier == "NotificationShortLookView" else { return false }
+            interruption.swipeUp()
+            return true
+        }
     }
 
     func testDailyHomeLayoutAndCaptureAllHomePages() throws {
@@ -129,9 +134,10 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(homeMeal.waitForExistence(timeout: 5))
         let mealID = String(homeMeal.identifier.dropFirst("food-home-meal-".count))
         homeMeal.tap()
-        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["add-to-meal-\(mealID)"].waitForExistence(timeout: 5), "A Home meal row opens the corresponding meal expanded in Food")
-        tapBack(in: app)
+        XCTAssertTrue(app.navigationBars["Add Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["food-quick-meal-\(mealID)"].firstMatch.exists, "A Home meal row directly opens logging for that exact meal")
+        XCTAssertTrue(app.searchFields.firstMatch.exists, "The shared sheet exposes food selection immediately")
+        app.buttons["food-add-done"].tap()
         app.buttons["Nutrition page"].tap()
         app.buttons["food-home-all-meals"].tap()
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
@@ -837,7 +843,7 @@ final class DailyHomeUITests: XCTestCase {
         for option in ["food-option-search", "food-option-scan", "food-option-manual", "food-option-recent"] {
             XCTAssertTrue(app.buttons[option].waitForExistence(timeout: 3), "Add Food must retain the four approved entry options")
         }
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
+        app.buttons.matching(identifier: "food-option-search").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5))
         let foodSearch = app.searchFields.firstMatch
         XCTAssertTrue(foodSearch.waitForExistence(timeout: 5))
@@ -858,8 +864,8 @@ final class DailyHomeUITests: XCTestCase {
 
         scrollToElement(addFood, in: app)
         addFood.tap()
-        XCTAssertTrue(app.sheets["Add Food"].buttons.matching(identifier: "food-option-manual").firstMatch.waitForExistence(timeout: 3))
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-manual").firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "food-option-manual").firstMatch.waitForExistence(timeout: 3))
+        app.buttons.matching(identifier: "food-option-manual").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Manual Entry"].waitForExistence(timeout: 5))
         replaceText(in: app.textFields["manual-food-name"], with: "QA Manual Oats")
         replaceText(in: app.textFields["manual-food-calories"], with: "380")
@@ -873,7 +879,9 @@ final class DailyHomeUITests: XCTestCase {
         replaceText(in: manualAmount, with: "50")
         XCTAssertEqual(manualAmount.value as? String, "50", "Consumed quantity is replaced in the shared sheet, preserving the 100 g nutrition definition")
         app.buttons["food-confirm-log"].tap()
-        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Saving manual food returns to the selected Food day")
+        XCTAssertTrue(app.buttons["food-quick-undo"].waitForExistence(timeout: 5), "The confirmed manual quantity can be undone without leaving the shared sheet")
+        app.buttons["food-add-done"].tap()
+        XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Done returns to the selected Food day")
 
         let foodTotal = app.staticTexts["food-calories-total"]
         scrollToElement(foodTotal, in: app, towardTop: true)
@@ -925,7 +933,7 @@ final class DailyHomeUITests: XCTestCase {
         let addAgain = app.buttons["food-add-food"]
         scrollToElement(addAgain, in: app, towardTop: true)
         addAgain.tap()
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-scan").firstMatch.tap()
+        app.buttons.matching(identifier: "food-option-scan").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Scan Barcode"].waitForExistence(timeout: 5))
         app.buttons["barcode-manual-fallback"].tap()
         XCTAssertTrue(app.navigationBars["Manual Entry"].waitForExistence(timeout: 5), "Barcode entry always offers a safe manual fallback")
@@ -1020,7 +1028,7 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5), "Saving a recipe returns to the Food log")
         scrollToElement(addFoodForRecipeSearch, in: app, towardTop: true)
         addFoodForRecipeSearch.tap()
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
+        app.buttons.matching(identifier: "food-option-search").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Search Foods"].waitForExistence(timeout: 5))
         let recipeSearch = app.searchFields.firstMatch
         recipeSearch.tap()
@@ -1058,7 +1066,7 @@ final class DailyHomeUITests: XCTestCase {
         let addFood = app.buttons["food-add-food"]
         scrollToElement(addFood, in: app)
         addFood.tap()
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-search").firstMatch.tap()
+        app.buttons.matching(identifier: "food-option-search").firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -1074,7 +1082,7 @@ final class DailyHomeUITests: XCTestCase {
 
         scrollToElement(addFood, in: app)
         addFood.tap()
-        app.sheets["Add Food"].buttons.matching(identifier: "food-option-recent").firstMatch.tap()
+        app.buttons.matching(identifier: "food-option-recent").firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Recent Foods"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["food-search-result-qa-breakfast"].waitForExistence(timeout: 5))
         let recentSearch = app.searchFields.firstMatch

@@ -1,9 +1,11 @@
 import SwiftUI
+import WidgetKit
 
 @main
 struct LogbookApp: App {
     @StateObject private var store = Self.makeStore()
     @State private var path = NavigationPath()
+    @State private var isKeyboardVisible = false
     @State private var selectedHomeRoutes: [LogbookRoute] = []
     @State private var showLaunchScreen = !Self.isUITesting || ProcessInfo.processInfo.arguments.contains("--qa-launch-video")
     @State private var showSetup = false
@@ -75,6 +77,9 @@ struct LogbookApp: App {
             store.installDashboardStateQAFixture(value)
         }
         if ProcessInfo.processInfo.arguments.contains("--qa-usability") { store.installUsabilityQAFixture() }
+        if ProcessInfo.processInfo.arguments.contains("--qa-nutrition-empty") {
+            for log in store.state.nutrition.logs where log.deletedAt == nil { store.deleteFoodLog(log.id) }
+        }
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--qa-profile-name=") }) {
             store.updateProfileName(String(argument.dropFirst("--qa-profile-name=".count)))
         }
@@ -119,22 +124,35 @@ struct LogbookApp: App {
                         #endif
                     }
                         .navigationDestination(for: LogbookRoute.self) { route in
-                            switch route {
-                            case .training: TrainingScreen()
-                            case .food: FoodScreen()
-                            case .history: HistoryScreen()
-                            case .historyDate(let date): HistoryScreen(initialDate: date)
-                            case .checkins: CheckInScreen()
-                            case .settings: SettingsScreen()
+                            Group {
+                                switch route {
+                                case .training: TrainingScreen()
+                                case .food: FoodScreen()
+                                case .history: HistoryScreen()
+                                case .historyDate(let date): HistoryScreen(initialDate: date)
+                                case .checkins: CheckInScreen()
+                                case .settings: SettingsScreen()
+                                }
+                            }
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                if !isKeyboardVisible {
+                                    LogbookDock(path: homeRouteBinding, tokens: store.state.home.theme.tokens, isDefault: store.state.home.theme == .defaultTheme)
+                                        .frame(height: 58).padding(.horizontal, 14).padding(.bottom, 8)
+                                }
                             }
                         }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.keyboardWillShowNotification)) { _ in isKeyboardVisible = true }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.keyboardWillHideNotification)) { _ in isKeyboardVisible = false }
                 .onChange(of: path.count) { _, count in if count == 0 { selectedHomeRoutes = [] } }
                 .environmentObject(store)
                 .preferredColorScheme(store.state.home.theme.palette.light ? .light : .dark)
                 .tint(store.state.home.theme.palette.accentColor)
                 .task {
                     presentDailyIfNeeded()
+                    // Synthetic UI repositories must never publish their records to a real Watch or Live Activity.
+                    guard !Self.isUITesting else { return }
+                    WidgetCenter.shared.reloadAllTimelines()
                     WatchBridge.shared.activate()
                     WatchBridge.shared.send(state: store.state)
                     if let active = store.state.training.activeSession {

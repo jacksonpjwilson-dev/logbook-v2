@@ -4,6 +4,7 @@ import SwiftUI
 private enum FoodEntryMode: String { case search, recent, personal, scan, manual }
 private enum FoodPresentedSheet: Identifiable {
     case addFood(mode: FoodEntryMode, meal: MealSlot, date: String)
+    case quickLogging(meal: MealSlot, date: String)
     case quantity(food: FoodDefinition, meal: MealSlot, date: String)
     case manageMeals
     case targets(date: String)
@@ -16,6 +17,7 @@ private enum FoodPresentedSheet: Identifiable {
     var id: String {
         switch self {
         case .addFood(let mode, let meal, let date): "add-\(mode.rawValue)-\(meal.id)-\(date)"
+        case .quickLogging(let meal, let date): "quick-\(meal.id)-\(date)"
         case .quantity(let food, let meal, let date): "quantity-\(food.id)-\(meal.id)-\(date)"
         case .manageMeals: "manage-meals"
         case .targets(let date): "targets-\(date)"
@@ -64,6 +66,10 @@ struct FoodScreen: View {
     @State private var undoFoodID: UUID?
     @State private var showTools = false
     @State private var quickQuery = ""
+
+    init(initialDate: Date = .now) {
+        _selectedDate = State(initialValue: Calendar.current.startOfDay(for: initialDate))
+    }
 
     private var dateKey: String { LocalDay.string(selectedDate) }
     private var selectedDateBinding: Binding<Date> {
@@ -117,6 +123,11 @@ struct FoodScreen: View {
                 if let log = logs.filter({ added.contains($0.id) }).max(by: { $0.confirmedAt < $1.confirmedAt }) { undoFoodID = log.id }
             }
             .onChange(of: selectedDate) { _, _ in undoFoodID = nil }
+            .task(id: undoFoodID) {
+                guard let id = undoFoodID else { return }
+                do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                if undoFoodID == id { undoFoodID = nil }
+            }
             .safeAreaInset(edge: .bottom) { if let id = undoFoodID { HStack { Text("Food added"); Spacer(); Button("Undo") { store.deleteFoodLog(id); undoFoodID = nil }; Button("Dismiss", systemImage: "xmark") { undoFoodID = nil }.labelStyle(.iconOnly) }.padding().background(.regularMaterial) } }
         .logbookPageStyle(.food)
             .navigationDestination(isPresented: $showingFoodHistory) { FoodHistoryScreen() }
@@ -140,6 +151,7 @@ struct FoodScreen: View {
                     switch sheet {
                     case .addFood(let mode, let meal, let date):
                         FoodAddFlowScreen(mode: mode, meal: meal, date: date).presentationDetents([.large])
+                    case .quickLogging(let meal, let date): FoodQuickLoggingSheet(meal: meal, date: date)
                     case .quantity(let food, let meal, let date): FoodQuantityConfirmationScreen(food: food, meal: meal, date: date).presentationDetents([.medium, .large])
                     case .manageMeals: MealManagementScreen()
                     case .targets(let date):
@@ -179,7 +191,7 @@ struct FoodScreen: View {
         case .addFood:
             selectedDate = Calendar.current.startOfDay(for: .now)
             selectedMealID = suggestedMealID
-            addFoodMenu = true
+            presentedSheet = .quickLogging(meal: currentMeal, date: dateKey)
         case .water:
             selectedDate = Calendar.current.startOfDay(for: .now)
             showingHydration = true
@@ -260,7 +272,7 @@ struct FoodScreen: View {
 
     }
     private func quickAction(_ title: String, symbol: String, mode: FoodEntryMode) -> some View {
-        Button { if mode == .search { addFoodMenu = true } else { presentFoodEntry(mode) } } label: {
+        Button { if mode == .search { presentedSheet = .quickLogging(meal: currentMeal, date: dateKey) } else { presentFoodEntry(mode) } } label: {
             VStack(spacing: 6) { Image(systemName: symbol); Text(title).font(.caption.weight(.semibold)) }
                 .frame(maxWidth: .infinity, minHeight: 58).padding(.horizontal, 5)
                 .foregroundStyle(mode == .search ? store.state.home.theme.palette.onAccentColor : store.state.home.theme.palette.textColor)
@@ -423,16 +435,10 @@ struct FoodScreen: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("food-trend-metric")
-            Chart(days, id: \.key) { item in
-                if let value = trendMetric.value(in: item.value) {
-                    BarMark(x: .value("Day", item.key), y: .value(trendMetric.title, value))
-                    .foregroundStyle(.blue.gradient)
-                }
-                if trendMetric == .calories, let goal = store.state.nutritionTargets(on: item.key).calories {
-                    RuleMark(y: .value("Target", goal)).foregroundStyle(.secondary.opacity(0.5)).lineStyle(StrokeStyle(dash: [3, 3]))
-                }
-            }
-            .frame(height: 150)
+            NavigationLink("Explore nutrition trends", destination: NutritionTrendsScreen(date: selectedDate)).accessibilityIdentifier("nutrition-explore-trends")
+            LogbookTrendChart(points: days.compactMap { item in
+                trendMetric.value(in: item.value).map { LogbookTrendPoint(date: item.date, value: $0, goal: trendMetric.value(in: store.state.nutritionTargets(on: item.key))) }
+            }, title: trendMetric.title, unit: trendMetric.unit, section: .food, preferenceKey: "food-\(trendMetric.rawValue)", compact: true, bars: true, filterRange: false).frame(height: 150)
             .accessibilityIdentifier("food-seven-day-chart")
             .accessibilityLabel("\(trendMetric.title) over the last seven days")
             HStack {
@@ -525,6 +531,7 @@ struct FoodScreen: View {
         (0..<7).compactMap { offset in
             guard let date = Calendar.current.date(byAdding: .day, value: offset - 6, to: end) else { return nil }
             let key = LocalDay.string(date)
+            guard store.state.nutrition.logs.contains(where: { $0.deletedAt == nil && $0.date == key }) else { return nil }
             return (key, date, store.state.nutritionTotals(on: key))
         }
     }
@@ -573,6 +580,108 @@ private struct MacroTile: View {
         .accessibilityElement(children: .combine)
     }
 
+}
+
+struct FoodLoggingRequest: Identifiable {
+    let id = UUID()
+    let meal: MealSlot
+    let date: String
+}
+
+/// Shared, date-bound logging flow. Selecting a food never writes a food log.
+struct FoodQuickLoggingSheet: View {
+    @EnvironmentObject private var store: LogbookStore
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State var meal: MealSlot
+    let date: String
+    @State private var selectedFood: FoodDefinition?
+    @State private var recentOnly = false
+    @State private var frequentOnly = false
+    @State private var library = "all"
+    @State private var showCreate = false
+    @State private var showScan = false
+    @State private var undoID: UUID?
+    @State private var title = "Add Food"
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let food = selectedFood {
+                    FoodQuantityConfirmationScreen(food: food, meal: meal, date: date, embedded: true, onConfirmed: {
+                        undoID = store.state.nutrition.logs.last(where: { $0.foodID == food.id && $0.mealID == meal.id && $0.date == date && $0.deletedAt == nil })?.id
+                        selectedFood = nil
+                    }, onCancel: { selectedFood = nil })
+                } else {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Picker("Meal", selection: $meal) {
+                                ForEach(store.state.nutrition.meals.isEmpty ? [meal] : store.state.nutrition.meals) { Text($0.name).tag($0) }
+                            }.accessibilityIdentifier("food-quick-meal-\(meal.id.uuidString)")
+                            Spacer()
+                            Text(date).font(.caption).foregroundStyle(.secondary)
+                        }.padding(.horizontal)
+                        Picker("Food library", selection: $library) {
+                            Text("All foods").tag("all")
+                            Text("Recent").tag("recent")
+                            Text("Frequent").tag("frequent")
+                        }.pickerStyle(.segmented).padding(.horizontal)
+                            .onChange(of: library) { _, value in recentOnly = value == "recent"; frequentOnly = value == "frequent" }
+                        HStack {
+                            Button("Search", systemImage: "magnifyingglass") { recentOnly = false; frequentOnly = false; library = "all"; title = "Search Foods" }.accessibilityIdentifier("food-option-search")
+                            Spacer(minLength: 2)
+                            Button("Scan", systemImage: "barcode.viewfinder") { showScan = true }.accessibilityIdentifier("food-option-scan")
+                            Spacer(minLength: 2)
+                            Button("Create", systemImage: "plus.circle") { showCreate = true }.accessibilityIdentifier("food-option-manual")
+                            Spacer(minLength: 2)
+                            Button("Recent", systemImage: "clock") { recentOnly = true; frequentOnly = false; library = "recent"; title = "Recent Foods" }.accessibilityIdentifier("food-option-recent")
+                        }.font(.caption).padding(.horizontal).padding(.top, 8)
+                        FoodSearchScreen(recentOnly: recentOnly, frequentOnly: frequentOnly, onSelect: { selectedFood = $0 })
+                    }
+                    .navigationTitle(title)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Menu {
+                                Button("Create New Food", systemImage: "plus.circle") { showCreate = true }
+                                    .accessibilityIdentifier("food-library-create-custom")
+                                Button("Scan Barcode", systemImage: "barcode.viewfinder") { showScan = true }
+                            } label: { Label("Add options", systemImage: "plus.circle") }
+                        }
+                    }
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .logbookPageStyle(.food)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.accessibilityIdentifier("food-add-done") } }
+            .safeAreaInset(edge: .bottom) {
+                if let undoID {
+                    HStack {
+                        Label("Food added", systemImage: "checkmark.circle")
+                        Spacer()
+                        Button("Undo") { store.deleteFoodLog(undoID); self.undoID = nil }
+                            .accessibilityIdentifier("food-quick-undo")
+                        Button("Dismiss", systemImage: "xmark") { self.undoID = nil }.labelStyle(.iconOnly)
+                    }.padding().background(.regularMaterial)
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selectedFood?.id)
+        .sensoryFeedback(.success, trigger: undoID) { _, value in value != nil }
+        .task(id: undoID) {
+            guard let id = undoID else { return }
+            do { try await Task.sleep(for: .seconds(8)) } catch { return }
+            if undoID == id { undoID = nil }
+        }
+        .sheet(isPresented: $showCreate) {
+            ManualFoodEntryScreen(meal: meal, date: date, onCreated: { food in
+                selectedFood = food
+                showCreate = false
+            })
+        }
+        .sheet(isPresented: $showScan) { FoodAddFlowScreen(mode: .scan, meal: meal, date: date) }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
 }
 
 private struct FoodAddFlowScreen: View {
@@ -670,6 +779,7 @@ private struct FoodSearchScreen: View {
     @EnvironmentObject private var store: LogbookStore
     let recentOnly: Bool
     var personalOnly = false
+    var frequentOnly = false
     let onSelect: (FoodDefinition) -> Void
     @State private var query = ""
     @State private var favoriteOnly = false
@@ -688,10 +798,16 @@ private struct FoodSearchScreen: View {
     private var visibleFoods: [FoodDefinition] {
         let savedRecipes = (store.state.nutrition.recipes ?? []).filter { $0.deletedAt == nil }.map { store.foodDefinition(for: $0) }
         let searchableFoods = store.state.nutrition.foods + savedRecipes
-        let local = (recentOnly ? recentFoods : searchableFoods).filter {
+        let frequency = Dictionary(grouping: store.state.nutrition.logs.filter { $0.deletedAt == nil }, by: \.foodID).mapValues(\.count)
+        let frequent = searchableFoods.filter { (frequency[$0.id] ?? 0) > 0 }.sorted {
+            let lhs = frequency[$0.id] ?? 0; let rhs = frequency[$1.id] ?? 0
+            return lhs == rhs ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : lhs > rhs
+        }
+        let local = (recentOnly ? recentFoods : frequentOnly ? frequent : searchableFoods).filter {
             (!personalOnly || $0.isPersonal == true) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || ($0.barcode?.contains(query) ?? false))
         }
-        let combined = local + (recentOnly || personalOnly ? [] : remoteFoods)
+        let ranked = query.isEmpty && !personalOnly && !frequentOnly ? recentFoods + local : local
+        let combined = ranked + (recentOnly || personalOnly || frequentOnly ? [] : remoteFoods)
         var seen = Set<String>()
         return combined.filter { food in
             seen.insert(food.id).inserted && (!favoriteOnly || favorites.contains(food.id))
@@ -707,7 +823,7 @@ private struct FoodSearchScreen: View {
             }
             if isSearching { ProgressView("Searching Canadian Nutrient File and Open Food Facts…") }
             if let searchError { Text(searchError).font(.footnote).foregroundStyle(.secondary) }
-            Section(recentOnly ? "Recently logged" : (favoriteOnly ? "Favorites" : "Foods")) {
+            Section(recentOnly ? "Recently logged" : frequentOnly ? "Frequently logged" : (favoriteOnly ? "Favorites" : "Foods")) {
                 ForEach(visibleFoods) { food in
                     HStack(spacing: 10) {
                         Button { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil); onSelect(food) } label: {
@@ -715,6 +831,9 @@ private struct FoodSearchScreen: View {
                                 Text(food.name).font(.headline)
                                 Text("\(food.calories.formatted(.number.precision(.fractionLength(0...2)))) kcal · \(food.protein.formatted(.number.precision(.fractionLength(0...2)))) g protein per \(food.basisAmount.formatted()) \(FoodPortionUnit.suffix(food.basisUnit))")
                                     .font(.caption).foregroundStyle(.secondary)
+                                if let last = store.state.nutrition.logs.filter({ $0.foodID == food.id && $0.deletedAt == nil }).max(by: { $0.confirmedAt < $1.confirmedAt }) {
+                                    Text("Last: \(last.quantity.formatted()) \(FoodPortionUnit.suffix(last.unit)) · \(last.calories.formatted(.number.precision(.fractionLength(0)))) kcal").font(.caption)
+                                }
                                 Text(food.source).font(.caption2).foregroundStyle(.tertiary)
                                 if let sourceURL = food.sourceURL, let url = URL(string: sourceURL) {
                                     Link("View source", destination: url).font(.caption2)
@@ -725,6 +844,9 @@ private struct FoodSearchScreen: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("food-search-result-\(food.id)")
+                        Button { onSelect(food) } label: { Image(systemName: "plus.circle.fill") }
+                            .buttonStyle(.plain).accessibilityLabel("Choose quantity for \(food.name)")
+                            .accessibilityIdentifier("food-search-plus-\(food.id)")
                         Button {
                             store.setFoodFavorite(food.id, isFavorite: !favorites.contains(food.id))
                         } label: {
@@ -764,7 +886,7 @@ private struct FoodSearchScreen: View {
     @MainActor private func runSearch(_ value: String) async {
         remoteFoods = []
         searchError = nil
-        guard !recentOnly, !personalOnly, value.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
+        guard !recentOnly, !personalOnly, !frequentOnly, value.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
         isSearching = true
         defer { isSearching = false }
         do {
@@ -783,12 +905,16 @@ private struct FoodQuantityConfirmationScreen: View {
     let food: FoodDefinition
     let meal: MealSlot
     let date: String
+    var embedded = false
+    var onConfirmed: (() -> Void)?
+    var onCancel: (() -> Void)?
     @State private var quantity: Double
     @State private var unit: String
     @State private var saveError: String?
     @FocusState private var quantityFocused: Bool
 
-    init(food: FoodDefinition, meal: MealSlot, date: String) {
+    init(food: FoodDefinition, meal: MealSlot, date: String, embedded: Bool = false, onConfirmed: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
+        self.embedded = embedded; self.onConfirmed = onConfirmed; self.onCancel = onCancel
         self.food = food; self.meal = meal; self.date = date
         let options = FoodQuantityConfirmationScreen.units(for: food)
         let initialUnit = options.first ?? food.basisUnit
@@ -815,7 +941,12 @@ private struct FoodQuantityConfirmationScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
+            if embedded { quantityForm } else { NavigationStack { quantityForm } }
+        }
+    }
+
+    private var quantityForm: some View {
             Form {
                 Section("Confirm amount · \(meal.name)") {
                     Text(food.name).font(.headline)
@@ -845,7 +976,7 @@ private struct FoodQuantityConfirmationScreen: View {
                         VStack(alignment: .leading, spacing: 4) { quantityMacros }
                     }.font(.subheadline)
                     Button("Add \(quantity.formatted()) \(FoodPortionUnit.suffix(unit)) to \(meal.name)") {
-                        if store.logFood(food, meal: meal, quantity: quantity, unit: unit, confirmed: true, date: date) { dismiss() }
+                        if store.logFood(food, meal: meal, quantity: quantity, unit: unit, confirmed: true, date: date) { if let onConfirmed { onConfirmed() } else { dismiss() } }
                         else { saveError = store.persistenceError ?? "The food could not be saved. Check the amount and try again." }
                     }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(LogbookArea.food.onAccent(store.state.home.theme.palette)).frame(maxWidth: .infinity)
                         .disabled(!quantity.isFinite || quantity <= 0 || multiplier <= 0).accessibilityIdentifier("food-confirm-log")
@@ -856,10 +987,9 @@ private struct FoodQuantityConfirmationScreen: View {
         .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if let onCancel { onCancel() } else { dismiss() } } }
 
             }
-        }
     }
     @ViewBuilder private var quantityMacros: some View {
         Text("Protein \(Int(food.protein * multiplier)) g")
@@ -874,7 +1004,9 @@ private struct ManualFoodEntryScreen: View {
     @Environment(\.dismiss) private var dismiss
     let meal: MealSlot
     let date: String
+    var onCreated: ((FoodDefinition) -> Void)? = nil
     @State private var name = ""
+    @State private var definitionError: String?
     @State private var basisAmount = "100"
     @State private var basisUnit = "g"
     @State private var logAmount = "100"
@@ -926,6 +1058,7 @@ private struct ManualFoodEntryScreen: View {
                 let amount = FoodPortionUnit.defaultAmount(unit)
                 basisAmount = String(Int(amount)); logAmount = String(Int(amount))
             }
+            .alert("Food not saved", isPresented: Binding(get: { definitionError != nil }, set: { if !$0 { definitionError = nil } })) { Button("OK", role: .cancel) { definitionError = nil } } message: { Text(definitionError ?? "") }
             .navigationTitle("Manual Entry")
         .logbookPageStyle(.food)
             .navigationBarTitleDisplayMode(.inline)
@@ -962,8 +1095,12 @@ private struct ManualFoodEntryScreen: View {
         let food = FoodDefinition(id: "personal-\(UUID().uuidString)", name: name.trimmingCharacters(in: .whitespacesAndNewlines), basisAmount: basis, basisUnit: basisUnit, calories: cals, protein: p, carbohydrates: c, fat: f, source: "Personal manual entry", isPersonal: true)
         guard food.multiplier(for: quantity, unit: basisUnit) != nil else { return }
         store.addFoodDefinition(food)
+        guard store.state.nutrition.foods.contains(where: { $0.id == food.id }) else {
+            definitionError = store.persistenceError ?? "The food definition could not be saved. Try again."
+            return
+        }
         numericFieldFocused = nil
-        createdFood = food
+        if let onCreated { onCreated(food) } else { createdFood = food }
     }
 }
 
@@ -1408,5 +1545,31 @@ struct NutritionTargetsScreen: View {
             guard let value = Double(raw) else { return false }
             return value.isFinite && value >= 0
         }
+    }
+}
+
+
+struct NutritionTrendsScreen: View {
+    @EnvironmentObject private var store: LogbookStore
+    let date: Date
+    @State private var metric: FoodTrendMetric = .calories
+    private var points: [LogbookTrendPoint] {
+        let dates = Set(store.state.nutrition.logs.filter { $0.deletedAt == nil && $0.date <= LocalDay.string(date) }.map(\.date))
+        return dates.compactMap { key in
+            guard let day = LocalDay.formatter.date(from: key), let value = metric.value(in: store.state.nutritionTotals(on: key)) else { return nil }
+            let historical = store.state.nutrition.targetHistory?.contains { $0.effectiveDate <= key } == true
+            return LogbookTrendPoint(date: day, value: value, goal: metric.value(in: store.state.nutritionTargets(on: key)), goalDescription: historical ? "Dated target" : "Current comparison target")
+        }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                JournalCard(title: "Nutrition trends", symbol: "chart.bar.fill", area: .food) {
+                    Picker("Metric", selection: $metric) { ForEach(FoodTrendMetric.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).accessibilityIdentifier("nutrition-explore-metric")
+                    LogbookTrendChart(points: points, title: metric.title, unit: metric.unit, section: metric == .carbohydrates ? .training : metric == .fat ? .achievements : .food, preferenceKey: "nutrition-\(metric.rawValue)", anchor: date, bars: true)
+                    Text("Unlogged days are missing, not zero. Values and targets use each recorded local date.").font(.caption).foregroundStyle(.secondary)
+                }
+            }.padding(16)
+        }.navigationTitle("Nutrition trends").logbookPageStyle(.food)
     }
 }
