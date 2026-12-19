@@ -139,22 +139,18 @@ struct HomeScreen: View {
                 }
             }
             HStack(spacing: 10) {
-                HStack(spacing: 0) {
-                    if let name = store.state.profileFirstName {
-                        Text(name).lineLimit(1).truncationMode(.tail)
-                        Text("'s Logbook").fixedSize()
-                    } else {
-                        Text("Logbook").fixedSize()
-                    }
-                }
+                // Scale the complete title together; fixing the suffix's width
+                // otherwise truncates the name before the title can shrink.
+                Text(store.state.dashboardTitle)
                 .font(.system(size: 27, weight: .semibold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(store.state.dashboardTitle)
                 .accessibilityIdentifier("home-personalized-title")
-                Spacer(minLength: 6)
                 Text(currentPageName).font(.system(size: 13, weight: .medium))
                     .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
-                    .frame(maxWidth: 130, alignment: .trailing)
+                    .frame(width: 86, alignment: .trailing)
                     .accessibilityIdentifier("home-page-title")
             }.foregroundStyle(palette.textColor)
         }

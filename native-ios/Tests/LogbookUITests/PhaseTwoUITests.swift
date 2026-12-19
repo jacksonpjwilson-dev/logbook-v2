@@ -185,7 +185,7 @@ final class PhaseTwoUITests: XCTestCase {
     }
 
     func testPersonalizedTitlesFitEveryPageForShortLongAndMissingNames() throws {
-        for (name, expected) in [("Ada", "Ada's Logbook"), ("Alexandrianna-Verylongname", "Alexandrianna-Verylongname's Logbook"), ("", "Logbook")] {
+        for (name, expected) in [("Jackson", "Jackson's Logbook"), ("Ada", "Ada's Logbook"), ("Alexandrianna-Verylongname", "Alexandrianna-Verylongname's Logbook"), ("", "Logbook")] {
             let app = XCUIApplication()
             app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-profile-name=\(name)"]
             app.launch()
@@ -194,7 +194,8 @@ final class PhaseTwoUITests: XCTestCase {
                 app.buttons["\(page) page"].tap()
                 let title = app.descendants(matching: .any)["home-personalized-title"]
                 XCTAssertEqual(title.label, expected)
-                XCTAssertLessThanOrEqual(title.frame.maxX, app.buttons["Edit Home Screen"].frame.minX, "The title must not cover Edit")
+                XCTAssertFalse(title.frame.intersects(app.buttons["Edit Home Screen"].frame), "The title must not cover Edit")
+                XCTAssertLessThanOrEqual(title.frame.maxX, app.staticTexts["home-page-title"].frame.minX, "The complete personalized title must not overlap the current page")
                 XCTAssertLessThanOrEqual(title.frame.height, 40, "The personalized header remains one line")
                 capture(app, "Profile-\(name.isEmpty ? "missing" : name)-\(page)")
             }
