@@ -540,14 +540,6 @@ struct LogbookTrendChart: View {
         guard let selection else { return nil }
         return visible.min { abs($0.date.timeIntervalSince(selection)) < abs($1.date.timeIntervalSince(selection)) }
     }
-    private var series: [(point: LogbookTrendPoint, segment: Int)] {
-        let values = visible
-        var segment = 0
-        return values.enumerated().map { index, point in
-            if index > 0, (Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: values[index - 1].date), to: Calendar.current.startOfDay(for: point.date)).day ?? 0) > 1 { segment += 1 }
-            return (point, segment)
-        }
-    }
     var body: some View {
         Group {
             if compact {
@@ -593,19 +585,19 @@ struct LogbookTrendChart: View {
     }
     private var plot: some View {
         Chart {
-            ForEach(series, id: \.point.id) { item in
+            ForEach(visible, id: \.id) { point in
                 if bars {
-                    BarMark(x: .value("Date", item.point.date, unit: .day), y: .value(title, item.point.value)).foregroundStyle(palette.semanticColor(section))
-                    if item.point.value == 0 { PointMark(x: .value("Recorded zero", item.point.date), y: .value(title, 0)).foregroundStyle(palette.semanticColor(section)).symbolSize(12) }
+                    BarMark(x: .value("Date", point.date, unit: .day), y: .value(title, point.value)).foregroundStyle(palette.semanticColor(section))
+                    if point.value == 0 { PointMark(x: .value("Recorded zero", point.date), y: .value(title, 0)).foregroundStyle(palette.semanticColor(section)).symbolSize(12) }
                 } else {
-                    LineMark(x: .value("Date", item.point.date), y: .value(title, item.point.value), series: .value("Recorded segment", item.segment))
+                    LineMark(x: .value("Date", point.date), y: .value(title, point.value))
                         .foregroundStyle(palette.semanticColor(section)).lineStyle(StrokeStyle(lineWidth: 2))
-                    PointMark(x: .value("Date", item.point.date), y: .value(title, item.point.value))
+                    PointMark(x: .value("Date", point.date), y: .value(title, point.value))
                         .foregroundStyle(palette.semanticColor(section)).symbolSize(18)
                 }
-                if let goal = item.point.goal {
-                    let end = Calendar.current.date(byAdding: .day, value: 1, to: item.point.date) ?? item.point.date
-                    RuleMark(xStart: .value("Target day", item.point.date), xEnd: .value("Target day end", end), y: .value("Target", goal))
+                if let goal = point.goal {
+                    let end = Calendar.current.date(byAdding: .day, value: 1, to: point.date) ?? point.date
+                    RuleMark(xStart: .value("Target day", point.date), xEnd: .value("Target day end", end), y: .value("Target", goal))
                         .foregroundStyle(palette.mutedColor.opacity(0.45)).lineStyle(StrokeStyle(dash: [3, 3]))
                 }
             }
