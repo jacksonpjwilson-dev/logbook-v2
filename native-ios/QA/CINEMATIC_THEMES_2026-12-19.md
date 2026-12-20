@@ -46,6 +46,10 @@ These are original generated artworks matched in subject/material/composition, *
 
 ## Publication, deployment and remaining gates
 
-Application source/published revision and normal device deployment receipt will be recorded after source checkpoint publication. Until then, the theme update is **not reported installed**; last normal installed source remains `ae4842f325960359fbc0fc22e30458e39b06e877`. Prior graph-source CI #244/#15 remains independent; no current theme CI pass inferred.
+Published application source **`3c3aa362be6708abe2c1f9028dc3d9f81bde5899`**, tree `9042b59b53a43b9e66a9560f06319af4c3d29726`, on unmerged `codex/default-theme-gate1`. All **180** app/resource/test inputs match the frozen final test/capture manifest and published commit, with zero mismatches. Signed build copy matches except the established App Group substitution. A subsequent QA-only commit records this result without changing application inputs.
+
+Permanent deployment script executed with the existing team/bundle/paired iPhone selector. It stopped safely at device discovery: paired **iPhone 16 Plus / iOS 27.2.1** reports **localNetwork transport, tunnel disconnected**. No available USB fallback was detected by the script. **Theme update NOT installed; normal launch/15-second survival is BLOCKED/unexecuted.** No app build was installed or user data touched by this attempt. Last normally installed source remains `ae4842f325960359fbc0fc22e30458e39b06e877`. Reconnect/unlock the paired iPhone to resume; do not uninstall/reset it.
+
+Exact-source [Daily Home QA #245](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/50562995622) observed **pending**, [Daily Journal QA #16](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/50562995620) **in progress**. No independent theme CI pass is claimed. Prior graph-source CI #244/#15 remains separate.
 
 Preserved unrelated older 20-line milestone/report copies, H01/P02/P03 tracker edits, Watch scheme changes and workspace user data. No production configuration change, main merge, data reset or HealthKit enablement. Remaining gates: exact-source independent CI, user visual acceptance, dedicated live-provider/hardware protection checks, and prior real widget/AppIntent/Watch/Live Activity/audio findings. This package does not claim to resolve unrelated historical UI/keyboard issues.
