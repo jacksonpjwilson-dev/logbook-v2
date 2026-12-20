@@ -23,6 +23,72 @@ final class PhaseThreeUITests: XCTestCase {
         }
     }
 
+    func testExplicitEmptyChestShouldersTargetsRenderAndPersistWithoutStartingEmptyPlan() throws {
+        let app = launch(extra: ["--qa-empty-chest-shoulders"])
+        XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+        XCTAssertTrue(app.buttons["training-configure-empty"].waitForExistence(timeout: 5))
+        app.buttons["training-configure-empty"].tap()
+        XCTAssertTrue(app.staticTexts["workout-target-summary"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["workout-target-summary"].label, "Chest · Shoulders")
+        XCTAssertFalse(app.buttons["workout-template-start"].exists)
+        XCTAssertTrue(app.buttons["workout-empty-add-exercises"].exists)
+        let configure = app.buttons["workout-configure-targets"]
+        for _ in 0..<4 { if configure.isHittable { break }; app.swipeUp() }
+        capture(app, "Exact-Chest-and-Shoulders-zero-exercises")
+        configure.tap()
+        XCTAssertTrue(app.buttons["Use exercise metadata"].waitForExistence(timeout: 3), "The entire Edit targets control must open its menu")
+        for _ in 0..<4 { if app.buttons["Quadriceps"].exists { break }; app.swipeUp() }
+        XCTAssertTrue(app.buttons["Quadriceps"].waitForExistence(timeout: 3)); app.buttons["Quadriceps"].tap()
+        XCTAssertEqual(app.staticTexts["workout-target-summary"].label, "Chest · Quadriceps · Shoulders")
+        capture(app, "Explicit-empty-plan-targets-and-safe-Add-Exercises")
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+        app.buttons["training-configure-empty"].tap()
+        XCTAssertTrue(app.staticTexts["workout-target-summary"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["workout-target-summary"].label, "Chest · Quadriceps · Shoulders", "Explicit configuration must persist with zero exercises")
+        XCTAssertFalse(app.buttons["workout-template-start"].exists)
+    }
+
+    func testPlannedExerciseVisibleActionsMoveReplaceAndConfirmRemoval() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+        app.buttons["Preview Workout"].tap()
+        let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "planned-exercise-actions-"))
+        for _ in 0..<8 { if actions.firstMatch.exists && actions.firstMatch.isHittable { break }; app.swipeUp() }
+        XCTAssertGreaterThanOrEqual(actions.count, 2)
+        let firstID = String(actions.element(boundBy: 0).identifier.dropFirst("planned-exercise-actions-".count))
+        let secondID = String(actions.element(boundBy: 1).identifier.dropFirst("planned-exercise-actions-".count))
+        let menu = app.buttons["planned-exercise-actions-\(firstID)"]
+        menu.tap(); app.buttons["Move down"].tap()
+        XCTAssertGreaterThan(app.buttons["planned-exercise-\(firstID)"].frame.minY, app.buttons["planned-exercise-\(secondID)"].frame.minY)
+        menu.tap(); app.buttons["Replace exercise"].tap()
+        XCTAssertTrue(app.navigationBars["Choose exercise"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("Flat barbell bench press")
+        let replacement = app.buttons["exercise-picker-result-builtin-2"]
+        XCTAssertTrue(replacement.waitForExistence(timeout: 5)); replacement.tap()
+        let changed = app.buttons["planned-exercise-\(firstID)"]
+        XCTAssertTrue(changed.waitForExistence(timeout: 5)); XCTAssertTrue(changed.label.contains("Flat barbell bench press"))
+        capture(app, "Plan-actions-reorder-and-replacement-preserve-row")
+        menu.tap(); app.buttons["Remove exercise"].tap()
+        let confirmation = app.sheets["Remove planned exercise?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3), "Removal must require explicit confirmation")
+        if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
+        else {
+            // iOS 27 adapts a menu-origin confirmation to a dismissible popover.
+            let outsideY = min(0.9, (confirmation.frame.maxY + 40) / app.frame.height)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: outsideY)).tap()
+        }
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirmation)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 3), .completed)
+        XCTAssertTrue(changed.exists, "Cancelling or dismissing must preserve the exercise")
+        menu.tap(); app.buttons["Remove exercise"].tap()
+        app.buttons["Remove Flat barbell bench press"].tap()
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: changed)
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
+        capture(app, "Plan-exercise-removal-requires-confirmation")
+    }
+
     func testFoodQuickActionsAndPersonalLibraryKeepSelectedDate() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15))

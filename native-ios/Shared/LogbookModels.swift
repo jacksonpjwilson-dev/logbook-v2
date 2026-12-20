@@ -660,6 +660,8 @@ struct WorkoutSession: Codable, Identifiable, Hashable {
     var scheduledTemplateID: UUID? = nil
     var wasScheduledWorkout: Bool? = nil
     var deletedAt: Date? = nil
+    /// Manual targets captured at start; subsequent plan edits cannot rewrite a session.
+    var targetMuscleIDs: [String]? = nil
     /// Optional, session-scoped dismissals. A dismissed suggestion never mutates
     /// the plan or a set and remains dismissed after restoring the draft.
     var declinedProgressionExerciseIDs: [UUID]? = nil
@@ -711,6 +713,7 @@ struct TrainingState: Codable {
     /// Nil on older installations; LogbookStore migrates the legacy single rotation lazily.
     var programs: [WorkoutProgram]? = nil
     var activeProgramID: UUID? = nil
+    var targetConfigurationVersion: Int? = nil
 
     var availablePrograms: [WorkoutProgram] {
         if let programs, !programs.isEmpty { return programs }

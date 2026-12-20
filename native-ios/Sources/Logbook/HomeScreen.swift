@@ -1219,7 +1219,7 @@ private struct HomeWidgetCard: View {
             LogbookTrendChart(points: recordedSeries.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: widget.variant ?? widget.kind.title, unit: "", section: widget.visualSection, preferenceKey: "widget-\(widget.kind.rawValue)", allowsDrag: false, compact: true, filterRange: false)
                 .chartXAxis(.hidden).chartYAxis(.hidden).accessibilityLabel("\(recordedSeries.count) recorded data points")
         } else if widget.kind == .muscleGroups {
-            MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.exercises.map(\.muscle) ?? [], accent: palette.graphicColor(.training))
+            MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.targetMuscles.map(\.rawValue) ?? [], accent: palette.graphicColor(.training))
         } else if widget.variant == "Calories & Protein Remaining", state.home.theme == .defaultTheme {
             CaloriesMacroVisual(state: state, palette: palette)
         } else if widget.variant == "Calories & Protein Remaining" {

@@ -53,6 +53,7 @@ final class LogbookStore: ObservableObject {
                let foods = try? JSONDecoder().decode([FoodDefinition].self, from: data) {
                 loaded.nutrition.foods = foods
             }
+            let migratedTargetConfiguration = Self.migrateKnownSplitTargets(&loaded.training)
             let repairedSupplements = BackupImporter.repairImportedSupplementSchedules(in: &loaded)
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
             let retiredHeatmaps = loaded.home.removeRetiredActivityHeatmaps()
@@ -66,7 +67,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if migratedTargetConfiguration || repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
@@ -194,6 +195,21 @@ final class LogbookStore: ObservableObject {
     }
 
     #if DEBUG
+    func installEmptyTargetQAFixture() {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-testing"),
+              let id = UUID(uuidString: "354BFF6E-4BD2-4ED5-8644-610DAEF1C098"),
+              !state.training.templates.contains(where: { $0.id == id }) else { return }
+        let template = WorkoutTemplate(targetMuscleIDs: ["Chest", "Shoulders"], id: id, name: "Chest and Shoulders")
+        let program = WorkoutProgram(name: "QA explicit targets", templateIDs: [id])
+        transact(updateIntegrations: false) { candidate in
+            candidate.training.templates = [template]
+            candidate.training.programs = [program]
+            candidate.training.activeProgramID = program.id
+            candidate.training.rotationIndex = 0
+            candidate.training.activeSession = nil
+        }
+    }
+
     func installUsabilityQAFixture() {
         guard ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
         let today = Calendar.current.startOfDay(for: .now)
@@ -476,8 +492,18 @@ final class LogbookStore: ObservableObject {
         return state.training.scheduledTemplate?.id == templateID
     }
 
+    private static func migrateKnownSplitTargets(_ training: inout TrainingState) -> Bool {
+        guard training.targetConfigurationVersion == nil else { return false }
+        for index in training.templates.indices where training.templates[index].exercises.isEmpty && training.templates[index].targetMuscleIDs == nil {
+            let targets = MuscleRegion.knownLegacySplitTargets(name: training.templates[index].name)
+            if !targets.isEmpty { training.templates[index].targetMuscleIDs = targets.map(\.rawValue).sorted() }
+        }
+        training.targetConfigurationVersion = 1
+        return true
+    }
+
     func setTemplateTargetMuscles(_ id: UUID, regions: [String]?) {
-        let valid = regions.map { Array(Set($0.filter { MuscleRegion(rawValue: $0) != nil })).sorted() }
+        let valid = regions.map { $0.reduce(into: Set<MuscleRegion>()) { $0.formUnion(MuscleRegion.matching($1)) }.map(\.rawValue).sorted() }
         transact { state in
             guard let index = state.training.templates.firstIndex(where: { $0.id == id }) else { return }
             state.training.templates[index].targetMuscleIDs = valid
@@ -538,12 +564,31 @@ final class LogbookStore: ObservableObject {
         }
     }
 
+    @discardableResult
+    func replacePlannedExercise(_ exerciseID: UUID, inTemplate templateID: UUID, with replacement: ExerciseDefinition) -> Bool {
+        guard state.training.exercises.contains(where: { $0.id == replacement.id }) else { return false }
+        transact { candidate in
+            guard let templateIndex = candidate.training.templates.firstIndex(where: { $0.id == templateID }),
+                  let rowIndex = candidate.training.templates[templateIndex].exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
+            // Keep the planned row identity, sets, repetitions, rest and grouping.
+            // Completed and active sessions are independent snapshots.
+            candidate.training.templates[templateIndex].exercises[rowIndex].exerciseID = replacement.id
+            candidate.training.templates[templateIndex].exercises[rowIndex].name = replacement.name
+            candidate.training.templates[templateIndex].exercises[rowIndex].muscle = replacement.group
+            candidate.training.templates[templateIndex].exercises[rowIndex].equipment = replacement.equipment
+            candidate.training.templates[templateIndex].exercises[rowIndex].trackingMode = replacement.trackingMode
+            candidate.training.templates[templateIndex].version += 1
+        }
+        return state.training.templates.first(where: { $0.id == templateID })?.exercises.contains(where: { $0.id == exerciseID && $0.exerciseID == replacement.id }) == true
+    }
+
     func reorderTemplateExercises(templateID: UUID, orderedIDs: [UUID]) {
         transact { state in
             guard let templateIndex = state.training.templates.firstIndex(where: { $0.id == templateID }) else { return }
             let original = state.training.templates[templateIndex].exercises
             let byID = Dictionary(uniqueKeysWithValues: original.map { ($0.id, $0) })
-            var reordered = orderedIDs.compactMap { byID[$0] }
+            var seen = Set<UUID>()
+            var reordered = orderedIDs.filter { seen.insert($0).inserted }.compactMap { byID[$0] }
             for exercise in original where !reordered.contains(where: { $0.id == exercise.id }) { reordered.append(exercise) }
             state.training.templates[templateIndex].exercises = reordered
             state.training.templates[templateIndex].version += 1
@@ -616,7 +661,7 @@ final class LogbookStore: ObservableObject {
     }
 
     func startWorkout(_ template: WorkoutTemplate) {
-        guard state.training.activeSession == nil else { return }
+        guard state.training.activeSession == nil, !template.exercises.isEmpty else { return }
         let now = Date()
         let originProgram = state.training.activeProgram
         let scheduledTemplateID = originProgram?.scheduledTemplate(in: state.training.templates)?.id
@@ -643,7 +688,8 @@ final class LogbookStore: ObservableObject {
             restTimer: WorkoutRestTimer(),
             programID: originProgram?.id,
             scheduledTemplateID: scheduledTemplateID,
-            wasScheduledWorkout: isScheduled
+            wasScheduledWorkout: isScheduled,
+            targetMuscleIDs: template.targetMuscleIDs
         )
         transact { state in
             state.training.activeSession = session
@@ -691,9 +737,7 @@ final class LogbookStore: ObservableObject {
             state.training.activeSession?.exercises[sessionIndex].name = exercise.name
             state.training.activeSession?.exercises[sessionIndex].muscle = exercise.group
             state.training.activeSession?.exercises[sessionIndex].equipment = exercise.equipment
-            state.training.activeSession?.exercises[sessionIndex].notes = ""
             state.training.activeSession?.exercises[sessionIndex].trackingMode = exercise.trackingMode
-            state.training.activeSession?.exercises[sessionIndex].restSeconds = nil
         }
         return state.training.activeSession?.exercises.contains(where: { $0.id == exerciseID && $0.exerciseID == exercise.id }) == true
     }
@@ -857,7 +901,7 @@ final class LogbookStore: ObservableObject {
     }
 
     func finishWorkout(confirmIncomplete: Bool) -> Int {
-        guard var session = state.training.activeSession else { return 0 }
+        guard var session = state.training.activeSession, !session.exercises.isEmpty else { return 0 }
         let incomplete = session.exercises.flatMap(\.sets).filter { !$0.completed }.count
         guard incomplete == 0 || confirmIncomplete else { return incomplete }
         let finishedAt = Date.now

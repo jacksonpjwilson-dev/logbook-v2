@@ -7,7 +7,7 @@ struct AnatomyReviewScreen: View {
     @State private var index = 0
     private let titles = ["Back and Hamstrings", "Chest and Shoulders", "Back and Biceps", "Shoulders and Triceps", "Quads and Hamstrings", "Arms and Calves", "Custom workout"]
     var body: some View {
-        let targets = MuscleRegion.targets(name: titles[index], exerciseMuscles: [])
+        let targets = MuscleRegion.knownLegacySplitTargets(name: titles[index])
         VStack(spacing: 16) {
             Text(titles[index]).font(.title2.bold()).accessibilityIdentifier("anatomy-review-title")
             MuscleGroupGraphic(muscles: targets.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training))

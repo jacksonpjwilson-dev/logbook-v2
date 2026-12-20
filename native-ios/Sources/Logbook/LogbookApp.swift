@@ -76,6 +76,7 @@ struct LogbookApp: App {
            let value = DashboardWorkoutStatus(rawValue: String(argument.dropFirst("--qa-dashboard-state=".count))) {
             store.installDashboardStateQAFixture(value)
         }
+        if ProcessInfo.processInfo.arguments.contains("--qa-empty-chest-shoulders") { store.installEmptyTargetQAFixture() }
         if ProcessInfo.processInfo.arguments.contains("--qa-usability") { store.installUsabilityQAFixture() }
         if ProcessInfo.processInfo.arguments.contains("--qa-nutrition-empty") {
             for log in store.state.nutrition.logs where log.deletedAt == nil { store.deleteFoodLog(log.id) }

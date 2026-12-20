@@ -116,6 +116,124 @@ final class LogbookStoreTests: XCTestCase {
         XCTAssertEqual(store.state.nutritionTotals(on: day).fat, 14)
     }
 
+    func testKnownEmptySplitMigrationIsOnceOnlyAndPreservesExplicitNeutralTargets() throws {
+        let repository = temporaryRepository()
+        var state = LogbookState()
+        let names = ["Back and Hamstrings", "Chest and Shoulders", "Back and Biceps", "Shoulders and Triceps", "Quads and Hamstrings", "Arms and Calves"]
+        state.training.templates = names.map { WorkoutTemplate(name: $0) }
+        let neutral = WorkoutTemplate(targetMuscleIDs: [], name: "Chest and Shoulders")
+        state.training.templates.append(neutral)
+        try repository.save(state)
+        let store = LogbookStore(repository: repository)
+        XCTAssertEqual(store.state.training.targetConfigurationVersion, 1)
+        for name in names {
+            let plan = try XCTUnwrap(store.state.training.templates.first { $0.name == name && $0.id != neutral.id })
+            XCTAssertEqual(plan.targetMuscles, MuscleRegion.knownLegacySplitTargets(name: name))
+            XCTAssertTrue(plan.exercises.isEmpty)
+        }
+        XCTAssertEqual(store.state.training.templates.first { $0.id == neutral.id }?.targetMuscleIDs, [])
+        let newID = try XCTUnwrap(store.addTemplate(name: "Chest and Shoulders"))
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertNil(reopened.state.training.templates.first { $0.id == newID }?.targetMuscleIDs, "A newly named plan cannot acquire anatomical facts on relaunch")
+    }
+
+    func testManualWorkoutTargetsOverrideMetadataAndRemainInActiveSnapshot() throws {
+        let repository = temporaryRepository()
+        let store = LogbookStore(repository: repository)
+        let id = try XCTUnwrap(store.addTemplate(name: "Manual targets"))
+        store.appendExercise(try XCTUnwrap(store.state.training.exercises.first), toTemplate: id)
+        let plan = try XCTUnwrap(store.state.training.templates.first { $0.id == id })
+        store.setTemplateTargetMuscles(plan.id, regions: ["Chest", "Shoulders"])
+        let configured = try XCTUnwrap(store.state.training.templates.first { $0.id == plan.id })
+        XCTAssertEqual(configured.targetMuscles, [.chest, .shoulders])
+        store.startWorkout(configured)
+        XCTAssertEqual(store.state.training.activeSession?.targetMuscles, [.chest, .shoulders])
+        store.setTemplateTargetMuscles(plan.id, regions: ["Quads"])
+        XCTAssertEqual(store.state.training.activeSession?.targetMuscles, [.chest, .shoulders])
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertEqual(reopened.state.training.activeSession?.targetMuscles, [.chest, .shoulders])
+        XCTAssertEqual(reopened.state.training.templates.first { $0.id == plan.id }?.targetMuscles, [.quads])
+    }
+
+    func testPlanReplacementReorderingAndRemovalPreserveActiveWorkAndRotation() throws {
+        let repository = temporaryRepository()
+        let store = LogbookStore(repository: repository)
+        let id = try XCTUnwrap(store.addTemplate(name: "Plan edits"))
+        for exercise in store.state.training.exercises.prefix(2) { store.appendExercise(exercise, toTemplate: id) }
+        let initial = try XCTUnwrap(store.state.training.templates.first { $0.id == id })
+        let row = try XCTUnwrap(initial.exercises.first)
+        store.configurePlannedExercise(templateID: initial.id, exerciseID: row.id, setCount: 4, reps: 12, restSeconds: 120)
+        let planned = try XCTUnwrap(store.state.training.templates.first { $0.id == initial.id })
+        store.startWorkout(planned)
+        let active = store.state.training.activeSession
+        let history = store.state.training.completedSessions
+        let rotation = store.state.training.rotationIndex
+        let oldRow = try XCTUnwrap(planned.exercises.first)
+        let replacement = try XCTUnwrap(store.state.training.exercises.first { $0.id != oldRow.exerciseID })
+        XCTAssertTrue(store.replacePlannedExercise(oldRow.id, inTemplate: planned.id, with: replacement))
+        let updated = try XCTUnwrap(store.state.training.templates.first { $0.id == planned.id })
+        XCTAssertEqual(updated.version, planned.version + 1)
+        XCTAssertEqual(updated.exercises.first?.sets, oldRow.sets)
+        XCTAssertEqual(updated.exercises.first?.restSeconds, 120)
+        XCTAssertEqual(updated.exercises.first?.id, oldRow.id)
+        store.reorderTemplateExercises(templateID: planned.id, orderedIDs: [oldRow.id, oldRow.id, UUID()])
+        let reordered = try XCTUnwrap(store.state.training.templates.first { $0.id == planned.id })
+        XCTAssertEqual(Set(reordered.exercises.map(\.id)).count, reordered.exercises.count)
+        XCTAssertEqual(reordered.exercises.count, planned.exercises.count)
+        store.removeExercise(oldRow.id, fromTemplate: planned.id)
+        XCTAssertFalse(store.state.training.templates.first { $0.id == planned.id }!.exercises.contains { $0.id == oldRow.id })
+        XCTAssertEqual(store.state.training.activeSession, active)
+        XCTAssertEqual(store.state.training.completedSessions, history)
+        XCTAssertEqual(store.state.training.rotationIndex, rotation)
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertEqual(reopened.state.training.activeSession?.id, active?.id)
+        XCTAssertEqual(reopened.state.training.activeSession?.exercises, active?.exercises)
+        XCTAssertEqual(reopened.state.training.activeSession?.templateVersion, active?.templateVersion)
+        XCTAssertEqual(reopened.state.training.activeSession?.localDate, active?.localDate)
+        XCTAssertEqual(reopened.state.training.activeSession?.startedAt.timeIntervalSince1970 ?? 0, active?.startedAt.timeIntervalSince1970 ?? 0, accuracy: 0.001, "Repository dates retain millisecond precision")
+        XCTAssertEqual(reopened.state.training.templates.first { $0.id == planned.id }?.exercises.count, planned.exercises.count - 1)
+    }
+
+    func testEmptyPlanCannotStartButExplicitQuickWorkoutRemainsAvailable() {
+        let store = LogbookStore(repository: temporaryRepository())
+        let rotation = store.state.training.rotationIndex
+        store.startWorkout(WorkoutTemplate(name: "Empty plan"))
+        XCTAssertNil(store.state.training.activeSession)
+        XCTAssertEqual(store.state.training.rotationIndex, rotation)
+        store.startQuickWorkout()
+        XCTAssertNotNil(store.state.training.activeSession)
+        XCTAssertTrue(store.state.training.activeSession?.exercises.isEmpty == true)
+        XCTAssertEqual(store.finishWorkout(confirmIncomplete: true), 0)
+        XCTAssertTrue(store.state.training.completedSessions.isEmpty, "An empty freeform draft cannot fabricate a completed workout")
+        XCTAssertNotNil(store.state.training.activeSession, "Rejected completion keeps the draft available for adding exercises")
+        XCTAssertEqual(store.state.training.rotationIndex, rotation)
+    }
+
+    func testActiveReplacementPreservesPlanningButRejectsLoggedWork() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let id = try XCTUnwrap(store.addTemplate(name: "Active replacement"))
+        let first = try XCTUnwrap(store.state.training.exercises.first)
+        let replacement = try XCTUnwrap(store.state.training.exercises.last)
+        store.appendExercise(first, toTemplate: id)
+        var plan = try XCTUnwrap(store.state.training.templates.first { $0.id == id })
+        let rowID = try XCTUnwrap(plan.exercises.first?.id)
+        store.configurePlannedExercise(templateID: id, exerciseID: rowID, setCount: 3, reps: 10, restSeconds: 45)
+        plan = try XCTUnwrap(store.state.training.templates.first { $0.id == id })
+        store.startWorkout(plan)
+        let activeRow = try XCTUnwrap(store.state.training.activeSession?.exercises.first)
+        store.updateExerciseNotes("Keep bench setup", exerciseID: activeRow.id)
+        XCTAssertTrue(store.replaceUnstartedActiveExercise(activeRow.id, with: replacement))
+        let updated = try XCTUnwrap(store.state.training.activeSession?.exercises.first)
+        XCTAssertEqual(updated.sets, activeRow.sets)
+        XCTAssertEqual(updated.restSeconds, 45)
+        XCTAssertEqual(updated.notes, "Keep bench setup")
+        let set = try XCTUnwrap(updated.sets.first)
+        store.updateSet(exerciseID: updated.id, setID: set.id, weightKg: 10, reps: 10)
+        let protected = store.state.training.activeSession
+        XCTAssertFalse(store.replaceUnstartedActiveExercise(updated.id, with: first))
+        XCTAssertEqual(store.state.training.activeSession, protected)
+    }
+
     func testNutritionHistorySeriesExcludesDeletedEntriesAndAggregatesSameDay() throws {
         var first = FoodLog(
             foodID: "oats", foodName: "Oats", mealID: UUID(), mealName: "Breakfast",
@@ -468,13 +586,17 @@ final class LogbookStoreTests: XCTestCase {
 
         store.setActiveProgram(firstProgram)
         XCTAssertEqual(store.state.training.scheduledTemplate?.id, firstProgramTemplateIDs[2])
+        let definition = try XCTUnwrap(store.state.training.exercises.first)
+        for id in [firstProgramTemplateIDs[7], firstProgramTemplateIDs[2]] { store.appendExercise(definition, toTemplate: id) }
         let outOfOrder = try XCTUnwrap(store.state.training.templates.first { $0.id == firstProgramTemplateIDs[7] })
         store.startWorkout(outOfOrder)
+        try completeEverySet(in: store)
         XCTAssertEqual(store.finishWorkout(confirmIncomplete: false), -1)
         XCTAssertEqual(store.state.training.scheduledTemplate?.id, firstProgramTemplateIDs[2], "Finishing a non-next workout leaves the scheduled item unchanged")
 
         let scheduled = try XCTUnwrap(store.state.training.templates.first { $0.id == firstProgramTemplateIDs[2] })
         store.startWorkout(scheduled)
+        try completeEverySet(in: store)
         XCTAssertEqual(store.finishWorkout(confirmIncomplete: false), -1)
         XCTAssertEqual(store.state.training.scheduledTemplate?.id, firstProgramTemplateIDs[3])
 
@@ -515,6 +637,7 @@ final class LogbookStoreTests: XCTestCase {
         let originID = try XCTUnwrap(store.state.training.activeProgram?.id)
         let a1 = try XCTUnwrap(store.addTemplate(name: "Origin A1"))
         _ = try XCTUnwrap(store.addTemplate(name: "Origin A2"))
+        store.appendExercise(try XCTUnwrap(store.state.training.exercises.first), toTemplate: a1)
         let a = try XCTUnwrap(store.state.training.templates.first { $0.id == a1 })
         store.startWorkout(a)
         XCTAssertEqual(store.state.training.activeSession?.programID, originID)
@@ -523,6 +646,7 @@ final class LogbookStoreTests: XCTestCase {
         let otherTemplateID = try XCTUnwrap(store.addTemplate(name: "Other 1"))
         store.setActiveProgram(originID)
         store.setActiveProgram(otherID)
+        try completeEverySet(in: store)
         XCTAssertEqual(store.finishWorkout(confirmIncomplete: false), -1)
         XCTAssertEqual(store.state.training.activeProgram?.id, otherID)
         XCTAssertEqual(store.state.training.scheduledTemplate?.id, otherTemplateID)
@@ -1210,6 +1334,19 @@ final class LogbookStoreTests: XCTestCase {
         XCTAssertTrue(dose.taken)
         XCTAssertTrue(dose.explicitlyMarked, "A legacy taken dose remains a real recorded completion")
         XCTAssertNil(dose.deletedAt)
+    }
+
+    /// Rotation tests complete a real configured exercise; an empty plan is no
+    /// longer a valid stand-in for a completed workout.
+    private func completeEverySet(in store: LogbookStore) throws {
+        let session = try XCTUnwrap(store.state.training.activeSession)
+        XCTAssertFalse(session.exercises.isEmpty)
+        for exercise in session.exercises {
+            for set in exercise.sets {
+                store.updateSet(exerciseID: exercise.id, setID: set.id, weightKg: 20, reps: 8)
+                XCTAssertTrue(store.toggleSet(exerciseID: exercise.id, setID: set.id))
+            }
+        }
     }
 
     private func temporaryRepository() -> LogbookRepository {

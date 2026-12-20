@@ -915,6 +915,7 @@ final class DailyHomeUITests: XCTestCase {
         // Verify the delete through the durable soft-delete destination rather
         // than querying the same recycled List row immediately after mutation.
         tapBack(in: app)
+        app.buttons["Nutrition options"].tap()
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()
@@ -1107,6 +1108,7 @@ final class DailyHomeUITests: XCTestCase {
         let deleteRecipe = app.buttons["Delete recipe"]
         XCTAssertTrue(deleteRecipe.waitForExistence(timeout: 5))
         deleteRecipe.tap()
+        app.buttons["Nutrition options"].tap()
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()
@@ -1182,6 +1184,7 @@ final class DailyHomeUITests: XCTestCase {
         logFixtureFoodIntoOpenMeal()
         scrollToElement(app.staticTexts["food-calories-total"], in: app, towardTop: true)
         XCTAssertEqual(app.staticTexts["food-calories-total"].label, "900", "The destination has an unrelated Meal 1 entry and a matching Meal 4 entry")
+        app.buttons["Nutrition options"].tap()
         let copy = app.buttons["food-copy-meals"]
         scrollToElement(copy, in: app)
         copy.tap()
@@ -1232,6 +1235,7 @@ final class DailyHomeUITests: XCTestCase {
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Deleting a history entry removes only the selected amount")
 
+        app.buttons["Nutrition options"].tap()
         let recentlyDeleted = app.buttons["food-recently-deleted-link"]
         scrollToElement(recentlyDeleted, in: app)
         recentlyDeleted.tap()

@@ -41,9 +41,7 @@ final class DailyJournalUITests: XCTestCase {
     func testNutritionRangeExplorerSelectsActualCaloriesAndAllMacros() throws {
         let app = app(["--qa-phase5-page=food"])
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 12))
-        let tools = app.buttons["food-tools-disclosure"]
-        for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
-        XCTAssertTrue(tools.isHittable); tools.tap()
+        app.buttons["Nutrition options"].tap()
         let explore = app.buttons["nutrition-explore-trends"]
         for _ in 0..<8 { if explore.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(explore.isHittable); explore.tap()
@@ -138,5 +136,41 @@ final class DailyJournalUITests: XCTestCase {
         }
         XCTAssertTrue(app.buttons["checkin-supplements"].label.contains("1 of 1 taken"))
     }
+    func testLowerJournalCardsOpenFoodSleepAndTrainingHistories() throws {
+        let target = app([])
+        XCTAssertTrue(target.buttons["Food tab"].waitForExistence(timeout: 12)); target.buttons["Food tab"].tap()
+        XCTAssertTrue(target.navigationBars["Nutrition"].waitForExistence(timeout: 12))
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<10 {
+                let dockTop = target.buttons["Food tab"].frame.minY
+                if element.exists && element.isHittable && element.frame.maxY < dockTop - 8 { return }
+                target.swipeUp()
+            }
+        }
+        let foodHistory = target.buttons["food-history-link"]
+        reveal(foodHistory)
+        XCTAssertTrue(foodHistory.isHittable)
+        capture(target, "Compact-Food-trends-readable-date-axis")
+        foodHistory.tap()
+        XCTAssertTrue(target.navigationBars["Food History"].waitForExistence(timeout: 5))
+        target.navigationBars["Food History"].buttons.firstMatch.tap()
+        target.buttons["Sleep tab"].tap()
+        XCTAssertTrue(target.buttons["sleep-journal-log"].waitForExistence(timeout: 5))
+        let sleepHistory = target.buttons["sleep-history-link"]
+        reveal(sleepHistory)
+        XCTAssertTrue(sleepHistory.isHittable)
+        capture(target, "Sleep-lower-history-card")
+        sleepHistory.tap()
+        XCTAssertTrue(target.navigationBars["Sleep History"].waitForExistence(timeout: 5))
+        target.navigationBars["Sleep History"].buttons.firstMatch.tap()
+        target.buttons["Training tab"].tap()
+        let trainingHistory = target.buttons["training-history"]
+        reveal(trainingHistory)
+        XCTAssertTrue(trainingHistory.isHittable)
+        capture(target, "Training-lower-tools-and-recorded-volume")
+        trainingHistory.tap()
+        XCTAssertTrue(target.navigationBars["Workout Calendar"].waitForExistence(timeout: 5))
+    }
+
     private func capture(_ app: XCUIApplication, _ name: String) { let file = XCTAttachment(screenshot: app.screenshot()); file.name = name; file.lifetime = .keepAlways; add(file) }
 }

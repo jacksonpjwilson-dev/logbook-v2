@@ -238,6 +238,8 @@ struct WorkoutTemplateScreen: View {
     @Environment(\.dismiss) private var dismiss
     let templateID: UUID
     @State private var showExercisePicker = false
+    @State private var replacingPlannedID: UUID?
+    @State private var pendingPlannedRemoval: PlannedExercise?
     @State private var startSession = false
     @State private var expandedExerciseIDs = Set<UUID>()
     @State private var editingName = false
@@ -256,7 +258,9 @@ struct WorkoutTemplateScreen: View {
                                 Text("Workout \(position + 1) of \(program.templateIDs.count)").font(.caption.weight(.semibold)).foregroundStyle(store.state.home.theme.palette.mutedColor)
                             }
                             Text(template.name).font(.title2.bold())
-                            Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").foregroundStyle(.secondary)
+                            Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                             if !template.exercises.isEmpty {
                                 let sets = template.exercises.reduce(0) { $0 + $1.sets.count }
                                 Text("Estimated \(max(1, sets * 2 + template.exercises.count * 2 + 5)) min")
@@ -264,6 +268,7 @@ struct WorkoutTemplateScreen: View {
                             }
                             Text(template.targetMuscles.isEmpty ? "No targets configured" : template.targetMuscles.map(\.title).sorted().joined(separator: " · "))
                                 .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                                .accessibilityIdentifier("workout-target-summary")
                             let secondary = template.secondaryTargets(in: store.state.training.exercises)
                             if !secondary.isEmpty {
                                 Text("Secondary · \(secondary.map(\.title).sorted().joined(separator: " · "))")
@@ -275,13 +280,9 @@ struct WorkoutTemplateScreen: View {
                             }
                         }
                     }.logbookCardRow(store.state.home.theme.palette)
-                    if template.exercises.isEmpty {
                         Section("Target muscles") {
-                            Text(template.targetMuscles.isEmpty ? "No targets configured" : template.targetMuscles.map(\.title).sorted().joined(separator: " · "))
-                                .font(.subheadline)
-                                .accessibilityIdentifier("workout-target-summary")
-                            Menu("Configure targets") {
-                                Button("Use known split name") { store.setTemplateTargetMuscles(templateID, regions: nil) }
+                            Menu {
+                                Button("Use exercise metadata") { store.setTemplateTargetMuscles(templateID, regions: nil) }
                                 Button("Show neutral map") { store.setTemplateTargetMuscles(templateID, regions: []) }
                                 ForEach(MuscleRegion.allCases) { region in
                                     Button {
@@ -293,23 +294,33 @@ struct WorkoutTemplateScreen: View {
                                         else { Text(region.title) }
                                     }
                                 }
-                            }.accessibilityIdentifier("workout-configure-targets")
+                            } label: { Label("Edit targets", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
+                            .buttonStyle(.bordered).accessibilityIdentifier("workout-configure-targets")
                         }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-                    }
+                    if template.exercises.isEmpty {
+                        Section {
+                            Button { replacingPlannedID = nil; showExercisePicker = true } label: {
+                                Label("Add Exercises", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44)
+                            }.buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
+                                .accessibilityIdentifier("workout-empty-add-exercises")
+                            Text("Add at least one exercise before starting this plan. Quick Workout remains available for an intentional freeform session.").font(.footnote).foregroundStyle(.secondary)
+                        }.listRowBackground(Color.clear)
+                    } else {
                     Section {
                         Button { startSession = true } label: {
                             Label("Start \(template.name)", systemImage: "play.fill").frame(maxWidth: .infinity, alignment: .center)
                         }
                         .font(.headline).buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
-                            .logbookCardRow(store.state.home.theme.palette)
                             .accessibilityIdentifier("workout-template-start")
                     }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+                    }
                     Section {
                         if template.exercises.isEmpty {
                             Text("Add exercises to make this plan ready to start.").foregroundStyle(.secondary)
                         }
                         ForEach(template.exercises) { exercise in
                             VStack(alignment: .leading, spacing: 0) {
+                                HStack(alignment: .top) {
                                 Button {
                                     if expandedExerciseIDs.contains(exercise.id) {
                                         expandedExerciseIDs.remove(exercise.id)
@@ -336,6 +347,18 @@ struct WorkoutTemplateScreen: View {
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("planned-exercise-\(exercise.id.uuidString)")
                                 .accessibilityValue("\(expandedExerciseIDs.contains(exercise.id) ? "Expanded" : "Collapsed")\(exercise.supersetID == nil ? "" : " · Superset")")
+                                Menu {
+                                    Button("Replace exercise", systemImage: "arrow.triangle.2.circlepath") { replacingPlannedID = exercise.id; showExercisePicker = true }
+                                    if let index = template.exercises.firstIndex(where: { $0.id == exercise.id }) {
+                                        if index > 0 { Button("Move up", systemImage: "arrow.up") { movePlannedExercise(exercise.id, by: -1) } }
+                                        if index + 1 < template.exercises.count { Button("Move down", systemImage: "arrow.down") { movePlannedExercise(exercise.id, by: 1) } }
+                                    }
+                                    Button("Remove exercise", systemImage: "trash", role: .destructive) { pendingPlannedRemoval = exercise }
+                                } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
+                                .buttonStyle(.borderless).accessibilityLabel("Actions for \(exercise.name)")
+                                .accessibilityIdentifier("planned-exercise-actions-\(exercise.id.uuidString)")
+                                }
+
 
                                 if expandedExerciseIDs.contains(exercise.id) {
                                     Menu {
@@ -381,7 +404,7 @@ struct WorkoutTemplateScreen: View {
                             }
                             .logbookCardRow(store.state.home.theme.palette)
                             .swipeActions {
-                                Button("Remove", role: .destructive) { store.removeExercise(exercise.id, fromTemplate: templateID) }
+                                Button("Remove", role: .destructive) { pendingPlannedRemoval = exercise }
                             }
                             .contextMenu {
                                 if let index = template.exercises.firstIndex(where: { $0.id == exercise.id }), index > 0 {
@@ -407,7 +430,7 @@ struct WorkoutTemplateScreen: View {
                         }
                     } header: { Text("Exercise plan") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
                     Section("Plan") {
-                        Button("Rename workout") { nameDraft = template.name; editingName = true }
+                        Button("Rename workout", systemImage: "pencil") { nameDraft = template.name; editingName = true }.buttonStyle(.bordered).frame(minHeight: 44)
                         Text("Editing this plan creates a new version. Workouts already saved keep their original exercise and set details.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
@@ -416,7 +439,7 @@ struct WorkoutTemplateScreen: View {
         .logbookPageStyle(.training)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button { showExercisePicker = true } label: {
+                        Button { replacingPlannedID = nil; showExercisePicker = true } label: {
                             Label("Add exercise", systemImage: "plus")
                         }
                         .labelStyle(.iconOnly)
@@ -439,6 +462,12 @@ struct WorkoutTemplateScreen: View {
             }
             .presentationDetents([.large]).presentationDragIndicator(.visible)
         }
+        .confirmationDialog("Remove planned exercise?", isPresented: Binding(get: { pendingPlannedRemoval != nil }, set: { if !$0 { pendingPlannedRemoval = nil } }), titleVisibility: .visible) {
+            if let exercise = pendingPlannedRemoval {
+                Button("Remove \(exercise.name)", role: .destructive) { store.removeExercise(exercise.id, fromTemplate: templateID); pendingPlannedRemoval = nil }
+            }
+            Button("Cancel", role: .cancel) { pendingPlannedRemoval = nil }
+        } message: { Text("Changes this future plan only. Saved workouts, the active session, logged sets, the exercise library and training-cycle position are preserved.") }
         .alert("Rename workout", isPresented: $editingName) {
             TextField("Workout name", text: $nameDraft)
             Button("Save") { store.renameTemplate(templateID, name: nameDraft) }
@@ -446,7 +475,19 @@ struct WorkoutTemplateScreen: View {
         }
     }
 
+    private func movePlannedExercise(_ id: UUID, by offset: Int) {
+        guard let template, let index = template.exercises.firstIndex(where: { $0.id == id }), template.exercises.indices.contains(index + offset) else { return }
+        var ids = template.exercises.map(\.id)
+        ids.swapAt(index, index + offset)
+        store.reorderTemplateExercises(templateID: templateID, orderedIDs: ids)
+    }
+
     private func addExercise(_ exercise: ExerciseDefinition) {
+        if let replacingPlannedID {
+            _ = store.replacePlannedExercise(replacingPlannedID, inTemplate: templateID, with: exercise)
+            self.replacingPlannedID = nil
+            return
+        }
         store.appendExercise(exercise, toTemplate: templateID)
         if let addedID = store.state.training.templates
             .first(where: { $0.id == templateID })?.exercises.last?.id {
@@ -1025,6 +1066,8 @@ private struct ActiveWorkoutSummaryBar: View {
                         .padding(.vertical, 10)
                 }
                 .buttonStyle(.borderedProminent).foregroundStyle(LogbookArea.training.onAccent(store.state.home.theme.palette))
+                .disabled(session.exercises.isEmpty)
+                .accessibilityHint(session.exercises.isEmpty ? "Add an exercise before finishing this freeform workout" : "Saves this workout")
                 .accessibilityIdentifier("finish-workout")
             }
             .padding(.horizontal, 16)

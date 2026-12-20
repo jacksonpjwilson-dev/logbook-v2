@@ -14,6 +14,8 @@ final class PersonalizationAndCycleTests: XCTestCase {
             XCTAssertTrue(store.state.training.completedSessions.isEmpty)
             XCTAssertTrue(store.state.training.personalRecordEvents.isEmpty)
             XCTAssertEqual(LogbookStore(repository: repository).state.training.scheduledTemplate?.id, ids[1])
+            let readyID = try XCTUnwrap(store.state.training.scheduledTemplate?.id)
+            store.appendExercise(try XCTUnwrap(store.state.training.exercises.first), toTemplate: readyID)
             store.startWorkout(try XCTUnwrap(store.state.training.scheduledTemplate))
             XCTAssertEqual(store.finishWorkout(confirmIncomplete: true), -1)
             XCTAssertEqual(store.state.training.scheduledTemplate?.id, ids[2])
@@ -23,6 +25,8 @@ final class PersonalizationAndCycleTests: XCTestCase {
     func testManualFutureSelectionSurvivesFinishingAnExistingSession() throws {
         try withStore { store, _ in
             let ids = try ["Synthetic A", "Synthetic B", "Synthetic C"].map { try XCTUnwrap(store.addTemplate(name: $0)) }
+            let readyID = try XCTUnwrap(store.state.training.scheduledTemplate?.id)
+            store.appendExercise(try XCTUnwrap(store.state.training.exercises.first), toTemplate: readyID)
             store.startWorkout(try XCTUnwrap(store.state.training.scheduledTemplate))
             let sessionID = store.state.training.activeSession?.id
             XCTAssertTrue(store.setNextWorkout(ids[2]))

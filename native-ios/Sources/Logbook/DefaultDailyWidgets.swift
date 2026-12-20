@@ -113,10 +113,10 @@ struct DefaultDailyWidgetView: View {
                     HStack(spacing: 8) {
                         Button {
                             if state.training.activeSession != nil || state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest { openTraining() }
-                            else if let template = workout.template { startWorkout(template) }
+                            else if let template = workout.template, !template.exercises.isEmpty { startWorkout(template) }
                             else { openTraining() }
                         } label: {
-                            Text(state.training.activeSession != nil ? "Resume" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change Plan" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : (narrow ? "Start" : "Start Workout"))
+                            Text(state.training.activeSession != nil ? "Resume" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change Plan" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : workout.exerciseCount == 0 ? "Add Exercises" : (narrow ? "Start" : "Start Workout"))
                                 .font(.system(size: 12, weight: .bold))
                                 .padding(.horizontal, 13).padding(.vertical, 8)
                                 .foregroundStyle(palette.onAccentColor)
@@ -147,14 +147,14 @@ struct DefaultDailyWidgetView: View {
         let name = active?.templateName ?? template?.name ?? "No workout planned"
         let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
         let rows = active?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? template?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? []
-        let groups = MuscleRegion.targets(name: name, exerciseMuscles: active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? [], manual: template?.targetMuscleIDs).map(\.rawValue).sorted()
+        let groups = MuscleRegion.targets(name: name, exerciseMuscles: active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? [], manual: active == nil ? template?.targetMuscleIDs : active?.targetMuscleIDs).map(\.rawValue).sorted()
         let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
         let last = state.training.visibleCompletedSessions.filter {
             (template != nil && $0.templateID == template?.id) || ($0.templateID == nil && $0.templateName == name)
         }.compactMap(\.finishedAt).max().map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: .now) } ?? "No previous completion"
         let templates = state.training.activeProgram?.templateIDs ?? []
         let position = template.flatMap { t in templates.firstIndex(of: t.id) }.map { "\($0 + 1) of \(templates.count)" } ?? ""
-        return WorkoutSummary(template: template, name: name, muscleNames: groups, secondaryMuscleNames: template?.secondaryTargets(in: state.training.exercises).map(\.rawValue).sorted() ?? [], exerciseCount: names.count, setCount: sets,
+        return WorkoutSummary(template: template, name: name, muscleNames: groups, secondaryMuscleNames: (active?.secondaryTargets(in: state.training.exercises) ?? template?.secondaryTargets(in: state.training.exercises) ?? []).map(\.rawValue).sorted(), exerciseCount: names.count, setCount: sets,
             duration: names.isEmpty ? nil : max(1, sets * 2 + names.count * 2 + 5), lastCompletion: last, position: position,
             preview: names.prefix(3).joined(separator: " · "), rows: rows)
     }

@@ -13,7 +13,11 @@ final class WorkoutMuscleMapTests: XCTestCase {
             ("Quads and Hamstrings", [.quads, .hamstrings]),
             ("Arms and Calves", [.biceps, .triceps, .calves])
         ]
-        for (title, regions) in expected { XCTAssertEqual(MuscleRegion.targets(name: title, exerciseMuscles: []), regions, title) }
+        for (title, regions) in expected {
+            let configured = MuscleRegion.knownLegacySplitTargets(name: title)
+            XCTAssertEqual(configured, regions, title)
+            XCTAssertEqual(MuscleRegion.targets(name: title, exerciseMuscles: [], manual: configured.map(\.rawValue)), regions, title)
+        }
         XCTAssertTrue(MuscleRegion.targets(name: "My back-to-basics day", exerciseMuscles: []).isEmpty)
         XCTAssertTrue(MuscleRegion.targets(name: "", exerciseMuscles: []).isEmpty)
         XCTAssertEqual(MuscleRegion.targets(name: "Back and Biceps", exerciseMuscles: ["Quadriceps"]), [.quads], "Real planned metadata takes priority over a title")
@@ -21,10 +25,20 @@ final class WorkoutMuscleMapTests: XCTestCase {
         XCTAssertTrue(MuscleRegion.targets(name: "Back and Biceps", exerciseMuscles: [], manual: []).isEmpty)
     }
 
+    func testExplicitTargetsOverrideExercisesAndNormalizeImportedLabels() {
+        XCTAssertEqual(MuscleRegion.targets(name: "Chest and Shoulders", exerciseMuscles: [], manual: ["Chest", "Shoulders"]), [.chest, .shoulders])
+        XCTAssertEqual(MuscleRegion.targets(name: "Custom", exerciseMuscles: ["Quadriceps"], manual: ["CHEST", " Shoulders "]), [.chest, .shoulders])
+        XCTAssertTrue(MuscleRegion.targets(name: "Chest and Shoulders", exerciseMuscles: []).isEmpty, "New plans must not infer anatomical facts from titles")
+        XCTAssertTrue(MuscleRegion.targets(name: "Custom", exerciseMuscles: ["Chest"], manual: []).isEmpty)
+    }
+
     func testSecondaryMetadataRequiresMatchingCatalogueIdentity() {
         let catalogue = [ExerciseDefinition(id: "known", name: "Press", group: "Chest", secondary: ["Shoulders", "Triceps", "Chest"], equipment: "Barbell")]
         let known = WorkoutTemplate(name: "Press", exercises: [PlannedExercise(exerciseID: "known", name: "Press", muscle: "Chest", equipment: "Barbell")])
         XCTAssertEqual(known.secondaryTargets(in: catalogue), [.shoulders, .triceps])
+        var neutral = known
+        neutral.targetMuscleIDs = []
+        XCTAssertTrue(neutral.secondaryTargets(in: catalogue).isEmpty, "An explicit neutral map must not reintroduce secondary highlights")
         let custom = WorkoutTemplate(name: "Press", exercises: [PlannedExercise(exerciseID: "custom", name: "Press", muscle: "Chest", equipment: "Barbell")])
         XCTAssertTrue(custom.secondaryTargets(in: catalogue).isEmpty, "An exercise name alone is not reliable secondary metadata")
     }

@@ -40,7 +40,7 @@ struct DynamicWorkoutWidget: View {
                     }
                     Spacer(minLength: 0)
                     if !compact, let session = snapshot.session {
-                        MuscleGroupGraphic(muscles: session.exercises.map(\.muscle), accent: palette.graphicColor(.training))
+                        MuscleGroupGraphic(muscles: session.targetMuscles.map(\.rawValue), accent: palette.graphicColor(.training), secondaryMuscles: session.secondaryTargets(in: store.state.training.exercises).map(\.rawValue))
                             .frame(width: 86, height: 80).accessibilityHidden(true)
                     } else if snapshot.status == .rest, !compact {
                         Image(systemName: "moon.stars").font(.system(size: 34, weight: .light)).foregroundStyle(palette.semanticColor(.sleep)).padding(7)

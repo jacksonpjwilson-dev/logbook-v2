@@ -195,6 +195,7 @@ struct SleepJournalScreen: View {
                 Button(today == nil ? "Log Sleep" : "Edit Sleep") { editing = true }.journalPrimary(.recovery).accessibilityIdentifier("sleep-journal-log")
                 Button("Log a nap") { addingNap = true }.buttonStyle(.bordered).accessibilityIdentifier("sleep-journal-nap")
             }
+            if !records.isEmpty {
             JournalCard(title: "Sleep trend", symbol: "chart.bar.fill", area: .recovery) {
                 let points = records.compactMap { log -> LogbookTrendPoint? in
                     guard let day = LocalDay.formatter.date(from: log.wakeDate) else { return nil }
@@ -204,9 +205,15 @@ struct SleepJournalScreen: View {
                 Text(week.isEmpty ? "No recorded nights in the last seven days" : "Last seven nights: average \(String(format: "%.1f", Double(week.reduce(0) { $0 + $1.durationMinutes }) / Double(week.count) / 60)) hours · \(week.count) recorded nights")
                     .font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
             }
-            NavigationLink("Sleep history", destination: CheckInCategoryHistoryScreen(category: .sleep))
-            NavigationLink("Sleep preferences", destination: DailyPreferencesScreen())
+            }
+            JournalCard(title: "Sleep history", symbol: "clock.arrow.circlepath", area: .recovery) {
+                Text("Review recorded nights and naps, or correct an earlier entry.").font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                NavigationLink(destination: CheckInCategoryHistoryScreen(category: .sleep)) {
+                    HStack { Label("View sleep history", systemImage: "moon.fill"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
+                }.accessibilityIdentifier("sleep-history-link")
+            }
         }.padding(16) }.navigationTitle("Sleep").logbookPageStyle(.recovery)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { NavigationLink("Sleep preferences", destination: DailyPreferencesScreen()) } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Sleep options") } }
             .sheet(isPresented: $addingNap) { NavigationStack { CheckInEditorScreen(initialDate: date, focusSection: .sleep, startWithNap: true).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { addingNap = false } } } } }
             .sheet(isPresented: $editing) { NavigationStack { CheckInEditorScreen(initialDate: date, focusSection: .sleep, sleepID: records.last { $0.wakeDate == LocalDay.string(date) }?.id).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { editing = false } } } } }
     }
@@ -304,8 +311,14 @@ struct TrainingScreen: View {
                         MuscleGroupGraphic(muscles: next.targetMuscles.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training), secondaryMuscles: next.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 105, height: 160).accessibilityLabel(next.targetMuscles.map(\.title).joined(separator: ", "))
                     }
                     if store.state.training.activeSession != nil { Button("Resume Workout") { active = true }.journalPrimary(.training).accessibilityIdentifier("training-active-session") }
-                    else if store.dailyPlan().intention != .rest { Button("Start Workout") { store.startWorkout(next); active = store.state.training.activeSession != nil }.journalPrimary(.training).accessibilityIdentifier("training-start-next") }
-                    NavigationLink("Preview Workout", destination: WorkoutTemplateScreen(templateID: next.id))
+                    else if store.dailyPlan().intention != .rest {
+                        if next.exercises.isEmpty {
+                            NavigationLink(destination: WorkoutTemplateScreen(templateID: next.id)) { Label("Add Exercises", systemImage: "plus.circle") }.journalPrimary(.training).accessibilityIdentifier("training-configure-empty")
+                        } else {
+                            Button("Start Workout") { store.startWorkout(next); active = store.state.training.activeSession != nil }.journalPrimary(.training).accessibilityIdentifier("training-start-next")
+                        }
+                    }
+                    if !next.exercises.isEmpty { NavigationLink("Preview Workout", destination: WorkoutTemplateScreen(templateID: next.id)) }
                 } else { Text("Build your first training cycle").font(.title.bold()); Button("Create a program") { managing = true }.journalPrimary(.training) }
                 TrainingIntentionControl()
             }
@@ -332,30 +345,36 @@ struct TrainingScreen: View {
                 Text("\(store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil && $0.localDate >= LocalDay.string(week.first ?? .now) }.count) completed workouts this week").font(.headline)
                 Text("Planned sessions are never counted as completed.").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
             }
-            JournalCard(title: "Training trends", symbol: "chart.bar.fill", area: .training) {
-                let sessions = store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil }
-                let grouped = Dictionary(grouping: sessions, by: \.localDate)
-                let frequency = grouped.compactMap { key, sessions -> LogbookTrendPoint? in
-                    guard let day = LocalDay.formatter.date(from: key) else { return nil }
-                    return LogbookTrendPoint(date: day, value: Double(sessions.count))
+            if !liftingVolumePoints.isEmpty {
+                JournalCard(title: "Training volume", symbol: "chart.bar.fill", area: .training) {
+                    LogbookTrendChart(points: liftingVolumePoints, title: "Lifting volume", unit: "\(volumeUnit)·reps", section: .training, preferenceKey: "training-volume", bars: true)
                 }
-                let volume = grouped.compactMap { key, sessions -> LogbookTrendPoint? in
-                    guard let day = LocalDay.formatter.date(from: key) else { return nil }
-                    let sets = sessions.flatMap(\.exercises).filter { ($0.trackingMode ?? .weightAndReps) == .weightAndReps }.flatMap(\.sets).filter(\.completed)
-                    guard !sets.isEmpty else { return nil }
-                    return LogbookTrendPoint(date: day, value: sets.reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) })
-                }
-                LogbookTrendChart(points: frequency, title: "Completed workouts", unit: "sessions", section: .training, preferenceKey: "training-frequency", bars: true)
-                LogbookTrendChart(points: volume, title: "Lifting volume", unit: "kg", section: .training, preferenceKey: "training-volume", bars: true)
             }
-            NavigationLink("Training history", destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)).accessibilityIdentifier("training-history")
-            Button("Manage Program") { managing = true }.accessibilityIdentifier("training-manage-program")
+            JournalCard(title: "Training tools", symbol: "dumbbell.fill", area: .training) {
+                NavigationLink(destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)) {
+                    HStack { Label("Training history", systemImage: "calendar"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
+                }.accessibilityIdentifier("training-history")
+                Button { managing = true } label: {
+                    HStack { Label("Manage Program", systemImage: "list.bullet.rectangle"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.bordered).accessibilityIdentifier("training-manage-program")
+            }
         }.padding(16) }.navigationTitle("Training").logbookPageStyle(.training)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Manage Program") { managing = true }; NavigationLink("Training preferences", destination: ReminderSettingsScreen()) } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Training options") } }
             .sheet(isPresented: $active) { ActiveWorkoutScreen() }
             .sheet(isPresented: $managing) { NavigationStack { ManageTrainingScreen().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { managing = false } } } } }
             .onAppear { presentActiveIfRequested() }
             .onChange(of: store.activeWorkoutPresentationRequest) { _, _ in presentActiveIfRequested() }
+    }
+    private var volumeUnit: String { store.state.home.preferredWeightUnit == "lb" ? "lb" : "kg" }
+    private var liftingVolumePoints: [LogbookTrendPoint] {
+        let factor = volumeUnit == "lb" ? 2.2046226218 : 1.0
+        let sessions = store.state.training.visibleCompletedSessions.filter { $0.finishedAt != nil }
+        return Dictionary(grouping: sessions, by: \.localDate).compactMap { key, sessions in
+            guard let day = LocalDay.formatter.date(from: key) else { return nil }
+            let sets = sessions.flatMap(\.exercises).filter { ($0.trackingMode ?? .weightAndReps) == .weightAndReps }.flatMap(\.sets).filter(\.completed)
+            guard !sets.isEmpty else { return nil }
+            return LogbookTrendPoint(date: day, value: sets.reduce(0) { $0 + ($1.weightKg ?? 0) * Double($1.reps) } * factor)
+        }
     }
     private func presentActiveIfRequested() {
         guard store.activeWorkoutPresentationRequest != nil else { return }
@@ -583,6 +602,12 @@ struct LogbookTrendChart: View {
         if allowsDrag { plot.chartXSelection(value: $selection) }
         else { plot }
     }
+    private var axisDayStride: Int {
+        let first = visible.first?.date ?? anchor
+        let last = visible.last?.date ?? first
+        let span = max(1, Calendar.current.dateComponents([.day], from: first, to: last).day ?? 1)
+        return max(1, (span + 2) / 3)
+    }
     private var plot: some View {
         Chart {
             ForEach(visible, id: \.id) { point in
@@ -606,7 +631,12 @@ struct LogbookTrendChart: View {
             }
         }
         .chartYScale(domain: section == .weight ? WeightChartScale.domain(values: visible.map(\.value), unit: unit) : domain ?? automaticDomain)
-        .chartXAxis { AxisMarks { AxisGridLine().foregroundStyle(palette.mutedColor.opacity(0.12)); AxisValueLabel().foregroundStyle(palette.mutedColor) } }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .day, count: axisDayStride)) {
+                AxisGridLine().foregroundStyle(palette.mutedColor.opacity(0.12))
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day()).foregroundStyle(palette.mutedColor)
+            }
+        }
         .chartYAxis { AxisMarks { AxisGridLine().foregroundStyle(palette.mutedColor.opacity(0.12)); AxisValueLabel().foregroundStyle(palette.mutedColor) } }
         .chartOverlay { proxy in
             GeometryReader { geometry in
@@ -655,7 +685,7 @@ struct HistoricalDayJournalContent: View {
             ForEach(sessions) { session in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(session.templateName).font(.headline)
-                    MuscleGroupGraphic(muscles: MuscleRegion.targets(name: session.templateName, exerciseMuscles: session.exercises.map(\.muscle), manual: nil).map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training)).frame(height: 120)
+                    MuscleGroupGraphic(muscles: session.targetMuscles.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training)).frame(height: 120)
                     Text("\(session.exercises.count) exercises · \(session.exercises.flatMap(\.sets).filter(\.completed).count) completed sets")
                     Text("\(max(0, Int(((session.finishedAt ?? session.startedAt).timeIntervalSince(session.startedAt) - session.pausedSeconds) / 60))) min")
                     ForEach(state.training.personalRecordEvents.filter { $0.sessionID == session.id }) { PersonalRecordAchievementCard(record: $0) }

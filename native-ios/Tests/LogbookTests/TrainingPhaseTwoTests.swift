@@ -13,6 +13,7 @@ final class TrainingPhaseTwoTests: XCTestCase {
 
         store.reorderProgramTemplates(programID: programID, orderedIDs: [ids[3], ids[0], ids[1], ids[2]])
         XCTAssertEqual(store.state.training.scheduledTemplate?.id, ids[2], "Reordering must not silently replace the scheduled workout")
+        store.appendExercise(try XCTUnwrap(store.state.training.exercises.first), toTemplate: ids[2])
         let scheduled = try XCTUnwrap(store.state.training.templates.first { $0.id == ids[2] })
         store.startWorkout(scheduled)
         XCTAssertEqual(store.finishWorkout(confirmIncomplete: true), -1)

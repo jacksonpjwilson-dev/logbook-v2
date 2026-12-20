@@ -105,8 +105,8 @@ struct FoodScreen: View {
                     VStack(alignment: .leading, spacing: 14) {
                         nutritionTrendsSection
                         Button { showingFoodHistory = true } label: {
-                            HStack { Label("Food history", systemImage: "clock.arrow.circlepath"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44)
-                        }.accessibilityIdentifier("food-history-link")
+                            HStack { Label("Food history", systemImage: "clock.arrow.circlepath"); Spacer(); Image(systemName: "chevron.right") }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.bordered).accessibilityIdentifier("food-history-link")
                     }.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
                     Button { presentedSheet = .library(meal: currentMeal, date: dateKey) } label: {
                         HStack {
@@ -116,21 +116,24 @@ struct FoodScreen: View {
                         }.font(.headline).frame(maxWidth: .infinity, minHeight: 44).padding(16).contentShape(Rectangle())
                     }.buttonStyle(.plain).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
                         .accessibilityIdentifier("food-full-library")
-                    foodToolsSection.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
+                    foodToolsSection.frame(maxWidth: .infinity, alignment: .leading).padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
                 }.padding(16)
             }
             .navigationTitle("Nutrition")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu {
                 Button("Nutrition targets") { presentedSheet = .targets(date: dateKey) }.accessibilityIdentifier("food-targets")
                 Button("Manage meals") { presentedSheet = .manageMeals }
-                Button("Copy previous meals") { presentedSheet = .copyMeals(date: dateKey) }
+                Button("Copy previous meals") { presentedSheet = .copyMeals(date: dateKey) }.accessibilityIdentifier("food-copy-meals")
+                NavigationLink("Explore nutrition trends", destination: NutritionTrendsScreen(date: selectedDate)).accessibilityIdentifier("nutrition-explore-trends")
+                NavigationLink("Recently Deleted", destination: RecentlyDeletedFoodScreen()).accessibilityIdentifier("food-recently-deleted-link")
+                Button("Water goal") { presentedSheet = .waterGoal }.accessibilityIdentifier("water-goal-edit-menu")
                 Button("My Foods") { presentFoodEntry(.personal) }.accessibilityIdentifier("food-library-personal")
                 Button("Create custom food") { presentFoodEntry(.manual) }
             } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Nutrition options") } }
             .onChange(of: store.state.nutrition.logs.filter { $0.deletedAt == nil }.map(\.id)) { old, new in
                 let added = Set(new).subtracting(old).subtracting(restoredFoodIDs)
                 restoredFoodIDs = []
-                if let log = logs.filter({ added.contains($0.id) }).max(by: { $0.confirmedAt < $1.confirmedAt }) { undoFoodID = log.id }
+                if let log = logs.filter({ added.contains($0.id) }).max(by: { $0.confirmedAt < $1.confirmedAt }) { deletionReceipt = nil; undoFoodID = log.id }
             }
             .onChange(of: selectedDate) { _, _ in undoFoodID = nil; deletionReceipt = nil }
             .task(id: undoFoodID) {
@@ -365,7 +368,7 @@ struct FoodScreen: View {
         let activeIDs = Set(store.state.nutrition.meals.map(\.id))
         let retained = logs.filter { !activeIDs.contains($0.mealID) }
         if !retained.isEmpty {
-            Section("Logged food from removed meals") {
+            Section("Food from archived meal templates") {
                 ForEach(retained) { log in foodEntryRow(log, allowsMove: true) }
                 Text("Entries from archived meal templates. Edit, move or delete these entries without changing other dates.").font(.footnote).foregroundStyle(.secondary)
             }
@@ -464,13 +467,12 @@ struct FoodScreen: View {
             if let goal = store.state.nutrition.waterGoalMilliliters {
                 ProgressView(value: min(1, Double(waterTotal) / Double(max(1, goal))))
             }
-            ForEach(waterLogs) { log in
-                NavigationLink(destination: WaterLogEditorScreen(logID: log.id)) {
-                    LabeledContent("\(log.milliliters) mL", value: log.createdAt.formatted(date: .omitted, time: .shortened))
-                }
-                .accessibilityIdentifier("water-history-\(log.id.uuidString)")
+            NavigationLink(destination: HydrationJournalScreen()) {
+                HStack { Label("Water history", systemImage: "clock.arrow.circlepath"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
+            }.accessibilityIdentifier("food-hydration-history")
+            if store.state.nutrition.waterGoalMilliliters == nil {
+                Button("Set water goal", systemImage: "target") { presentedSheet = .waterGoal }.buttonStyle(.bordered).accessibilityIdentifier("water-goal-edit")
             }
-            Button("Water goal…") { presentedSheet = .waterGoal }.accessibilityIdentifier("water-goal-edit")
         } header: { Text("Hydration") }
             .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             .id("food-hydration")
@@ -486,12 +488,15 @@ struct FoodScreen: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("food-trend-metric")
-            NavigationLink("Explore nutrition trends", destination: NutritionTrendsScreen(date: selectedDate)).accessibilityIdentifier("nutrition-explore-trends")
+            if days.isEmpty {
+                Text("No food recorded in the last seven days.").font(.subheadline).foregroundStyle(.secondary)
+            } else {
             LogbookTrendChart(points: days.compactMap { item in
                 trendMetric.value(in: item.value).map { LogbookTrendPoint(date: item.date, value: $0, goal: trendMetric.value(in: store.state.nutritionTargets(on: item.key))) }
             }, title: trendMetric.title, unit: trendMetric.unit, section: .food, preferenceKey: "food-\(trendMetric.rawValue)", compact: true, bars: true, filterRange: false).frame(height: 150)
             .accessibilityIdentifier("food-seven-day-chart")
             .accessibilityLabel("\(trendMetric.title) over the last seven days")
+            }
             HStack {
                 Text("Logged-day avg · \(calorieAverage.map(format) ?? "—") kcal")
                     .accessibilityIdentifier("food-average-calories")
@@ -500,27 +505,14 @@ struct FoodScreen: View {
                     .accessibilityIdentifier("food-average-protein")
             }
             .font(.caption)
-            ForEach(days, id: \.key) { item in
-                HStack {
-                    Text(item.date.formatted(.dateTime.weekday(.abbreviated).day()))
-                    Spacer()
-                    Text(trendMetric.value(in: item.value).map { "\(Int($0)) \(trendMetric.unit)" } ?? "No log")
-                    Text(adherenceLabel(store.state.nutritionAdherence(on: item.key)))
-                        .foregroundStyle(adherenceColor(store.state.nutritionAdherence(on: item.key)))
-                        .frame(width: 92, alignment: .trailing)
-                }
-                .font(.caption)
-            }
+
         } header: { Text("Nutrition trends · 7 days") }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
             .id("food-trends")
     }
 
     private var foodToolsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Food tools").font(.headline)
-            NavigationLink("Recently Deleted") { RecentlyDeletedFoodScreen() }.accessibilityIdentifier("food-recently-deleted-link")
-            Button { presentedSheet = .copyMeals(date: dateKey) } label: { Label("Copy meals or day…", systemImage: "doc.on.doc") }
-                .accessibilityIdentifier("food-copy-meals")
+            Text("Recipes").font(.headline)
             Button { presentedSheet = .recipeBuilder } label: { Label("Create recipe", systemImage: "book.closed") }
                 .accessibilityIdentifier("food-create-recipe")
             if let recipes = store.state.nutrition.recipes?.filter({ $0.deletedAt == nil }), !recipes.isEmpty {

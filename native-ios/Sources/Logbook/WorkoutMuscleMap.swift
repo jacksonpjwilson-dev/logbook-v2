@@ -37,10 +37,14 @@ enum MuscleRegion: String, CaseIterable, Codable, Identifiable {
         }
     }
     static func targets(name: String, exerciseMuscles: [String], manual: [String]? = nil) -> Set<Self> {
-        if !exerciseMuscles.isEmpty {
-            return exerciseMuscles.reduce(into: Set<Self>()) { $0.formUnion(matching($1)) }
-        }
-        if let manual { return Set(manual.compactMap(Self.init(rawValue:))) }
+        // An explicit empty selection intentionally requests a neutral map.
+        if let manual { return manual.reduce(into: Set<Self>()) { $0.formUnion(matching($1)) } }
+        return exerciseMuscles.reduce(into: Set<Self>()) { $0.formUnion(matching($1)) }
+    }
+
+    /// Only used by the one-time migration of the six previously approved empty
+    /// split templates. New plans never infer anatomy from an ambiguous title.
+    static func knownLegacySplitTargets(name: String) -> Set<Self> {
         switch name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "back and hamstrings": return matching("back").union([.hamstrings])
         case "chest and shoulders": return [.chest, .shoulders]
@@ -58,6 +62,18 @@ extension WorkoutTemplate {
         MuscleRegion.targets(name: name, exerciseMuscles: exercises.map(\.muscle), manual: targetMuscleIDs)
     }
     func secondaryTargets(in catalogue: [ExerciseDefinition]) -> Set<MuscleRegion> {
+        if targetMuscleIDs != nil && targetMuscles.isEmpty { return [] }
+        let metadata = exercises.compactMap { row in catalogue.first { $0.id == row.exerciseID } }.flatMap(\.secondary)
+        return metadata.reduce(into: Set<MuscleRegion>()) { $0.formUnion(MuscleRegion.matching($1)) }.subtracting(targetMuscles)
+    }
+}
+
+extension WorkoutSession {
+    var targetMuscles: Set<MuscleRegion> {
+        MuscleRegion.targets(name: templateName, exerciseMuscles: exercises.map(\.muscle), manual: targetMuscleIDs)
+    }
+    func secondaryTargets(in catalogue: [ExerciseDefinition]) -> Set<MuscleRegion> {
+        if targetMuscleIDs != nil && targetMuscles.isEmpty { return [] }
         let metadata = exercises.compactMap { row in catalogue.first { $0.id == row.exerciseID } }.flatMap(\.secondary)
         return metadata.reduce(into: Set<MuscleRegion>()) { $0.formUnion(MuscleRegion.matching($1)) }.subtracting(targetMuscles)
     }
@@ -151,8 +167,8 @@ struct MuscleGroupGraphic: View {
                         }) { mask in
                             mask.nativePath
                                 .applying(CGAffineTransform(scaleX: height * aspect / 361.15625, y: height / 541.8666667))
-                                .fill(accent.opacity(regions.contains(MuscleRegion(rawValue: mask.group) ?? .chest) ? 0.55 : 0.22))
-                                .blendMode(.multiply)
+                                .fill(accent.opacity(regions.contains(MuscleRegion(rawValue: mask.group) ?? .chest) ? 0.78 : 0.34))
+                                .blendMode(.color)
                         }
                     }.frame(width: height * aspect, height: height)
                 }
