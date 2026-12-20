@@ -53,7 +53,7 @@ struct DashboardWidgetMaterial: View {
         ZStack {
             if palette.surfaceTreatment != .solid {
                 shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial)
-                    .opacity(0.65)
+                    .opacity(0.45)
             }
             shape.fill(palette.surfaceColor.opacity(palette.cardOpacity))
             if palette.surfaceTreatment.isCinematic {
