@@ -1,0 +1,1765 @@
+{
+  "review": "All 46 initial candidates and all 66 paired-position images inspected. Reject watermarked/uncertain attribution, wrong movement/equipment and ambiguous demonstrations.",
+  "selected": [
+    {
+      "exerciseID": "builtin-0",
+      "name": "Incline dumbbell press",
+      "sourceExerciseID": 537,
+      "images": [
+        {
+          "metadata": {
+            "id": 105,
+            "uuid": "285943a6-e0ce-47cc-b244-ba698377af93",
+            "exercise": 537,
+            "exercise_uuid": "57e17672-52b9-43cf-8d0d-4b3f06a0c0d0",
+            "image": "https://wger.de/media/exercise-images/16/Incline-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/16/Incline-press-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/16/Incline-press-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "6a084c3193c201b0dd870161eae2abd81aa0eb9b4c1cc035357b18aa62d178de",
+          "downloadURL": "https://wger.de/media/exercise-images/16/Incline-press-1.png.400x400_q85.png",
+          "filename": "builtin-0-1.png"
+        },
+        {
+          "metadata": {
+            "id": 106,
+            "uuid": "cb9267bb-f561-49a2-94ad-fa4adebf1e27",
+            "exercise": 537,
+            "exercise_uuid": "57e17672-52b9-43cf-8d0d-4b3f06a0c0d0",
+            "image": "https://wger.de/media/exercise-images/16/Incline-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/16/Incline-press-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/16/Incline-press-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "ff289e63d7f87d5dde003165be08eb8ad356708fff131ba9046f64c73b00f11e",
+          "downloadURL": "https://wger.de/media/exercise-images/16/Incline-press-2.png.400x400_q85.png",
+          "filename": "builtin-0-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-1",
+      "name": "Flat dumbbell press",
+      "sourceExerciseID": 75,
+      "images": [
+        {
+          "metadata": {
+            "id": 113,
+            "uuid": "87a312b7-d01e-4f69-9bda-1ed2f1fcd9ab",
+            "exercise": 75,
+            "exercise_uuid": "28321cf3-70e6-48a4-ade1-d11382180cb3",
+            "image": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "517f9b96e4baf8b6c02ed03abbfa54ead02a05de5e5ce73f275c66cf11a8f6fb",
+          "downloadURL": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png.400x400_q85.jpg",
+          "filename": "builtin-1-1.png"
+        },
+        {
+          "metadata": {
+            "id": 114,
+            "uuid": "3c765b1e-eab9-4b61-8e2e-7d7591cb6ccb",
+            "exercise": 75,
+            "exercise_uuid": "28321cf3-70e6-48a4-ade1-d11382180cb3",
+            "image": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "caf4c35c14e61966d897b4e6f01c545819e034c53f0fd054b058b4bdb6502438",
+          "downloadURL": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-2.png.400x400_q85.jpg",
+          "filename": "builtin-1-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-2",
+      "name": "Flat barbell bench press",
+      "sourceExerciseID": 73,
+      "images": [
+        {
+          "metadata": {
+            "id": 68,
+            "uuid": "08517378-bc36-4f6b-9952-1f45a02d936e",
+            "exercise": 73,
+            "exercise_uuid": "3717d144-7815-4a97-9a56-956fb889c996",
+            "image": "https://wger.de/media/exercise-images/192/Bench-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/192/Bench-press-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/192/Bench-press-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "343fa07eb96ddc9bd98f2d70ef1e70841ffca2329dfd1d16b275bfe630392a27",
+          "downloadURL": "https://wger.de/media/exercise-images/192/Bench-press-1.png.400x400_q85.png",
+          "filename": "builtin-2-1.png"
+        },
+        {
+          "metadata": {
+            "id": 70,
+            "uuid": "41e5c58e-0325-4620-8d96-7372cc4dae8c",
+            "exercise": 73,
+            "exercise_uuid": "3717d144-7815-4a97-9a56-956fb889c996",
+            "image": "https://wger.de/media/exercise-images/192/Bench-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/192/Bench-press-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/192/Bench-press-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "79162adf0cc65aa43b7386ff0ac77e29df97f62d247bc57bf83841aee84b9b9d",
+          "downloadURL": "https://wger.de/media/exercise-images/192/Bench-press-2.png.400x400_q85.png",
+          "filename": "builtin-2-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-12",
+      "name": "Flat dumbbell fly",
+      "sourceExerciseID": 238,
+      "images": [
+        {
+          "metadata": {
+            "id": 212,
+            "uuid": "2fc242d3-5bdd-4f97-99bd-678adb8c96fc",
+            "exercise": 238,
+            "exercise_uuid": "95d226ad-3bf7-4cd6-aa64-2f26b526d8b6",
+            "image": "https://wger.de/media/exercise-images/238/2fc242d3-5bdd-4f97-99bd-678adb8c96fc.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/238/2fc242d3-5bdd-4f97-99bd-678adb8c96fc.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/238/2fc242d3-5bdd-4f97-99bd-678adb8c96fc.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "4",
+            "license": 2,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "cshep442",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [
+              "cshep442"
+            ],
+            "is_ai_generated": false
+          },
+          "sha256": "8cf942b49d643dffd60239bc3e6af64be3d81be2500d73e3dd296f724c7f8b16",
+          "downloadURL": "https://wger.de/media/exercise-images/238/2fc242d3-5bdd-4f97-99bd-678adb8c96fc.png.400x400_q85.jpg",
+          "filename": "builtin-12-1.png"
+        },
+        {
+          "metadata": {
+            "id": 213,
+            "uuid": "c6464fb3-1924-4ff1-adfa-fd36da9b5d13",
+            "exercise": 238,
+            "exercise_uuid": "95d226ad-3bf7-4cd6-aa64-2f26b526d8b6",
+            "image": "https://wger.de/media/exercise-images/238/c6464fb3-1924-4ff1-adfa-fd36da9b5d13.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/238/c6464fb3-1924-4ff1-adfa-fd36da9b5d13.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/238/c6464fb3-1924-4ff1-adfa-fd36da9b5d13.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "4",
+            "license": 2,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "cshep442",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [
+              "cshep442"
+            ],
+            "is_ai_generated": false
+          },
+          "sha256": "e3b84987ccc787b1ab6350d99e8831eb44a880b8a6f7ade1076afc2418db679d",
+          "downloadURL": "https://wger.de/media/exercise-images/238/c6464fb3-1924-4ff1-adfa-fd36da9b5d13.png.400x400_q85.jpg",
+          "filename": "builtin-12-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-14",
+      "name": "Seated dumbbell shoulder press",
+      "sourceExerciseID": 567,
+      "images": [
+        {
+          "metadata": {
+            "id": 173,
+            "uuid": "0aecd2f4-3016-4813-b3c0-6a708ae7069a",
+            "exercise": 567,
+            "exercise_uuid": "87affa4b-395b-437c-9581-2bd20ea5aa7c",
+            "image": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "a52bb785a75d551c259b55fe7f7091959328928554bf09b16d55f5770c39e4f0",
+          "downloadURL": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png.400x400_q85.jpg",
+          "filename": "builtin-14-1.png"
+        },
+        {
+          "metadata": {
+            "id": 174,
+            "uuid": "1983b6be-1784-4ad3-a05c-7e4b34d9878f",
+            "exercise": 567,
+            "exercise_uuid": "87affa4b-395b-437c-9581-2bd20ea5aa7c",
+            "image": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "8341673fee2f509ecc418a9d0b4a786b2a56616cb4f2f257660318b481e4512e",
+          "downloadURL": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-2.png.400x400_q85.jpg",
+          "filename": "builtin-14-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-17",
+      "name": "Dumbbell lateral raise",
+      "sourceExerciseID": 348,
+      "images": [
+        {
+          "metadata": {
+            "id": 177,
+            "uuid": "4371e111-5b1f-4679-968e-bb5d9a48ebe2",
+            "exercise": 348,
+            "exercise_uuid": "63375f5b-2d81-471c-bea4-fc3d207e96cb",
+            "image": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "608de773f438a6910d1841f6b1639659e94d7519fe64c7af77e4109d3712abad",
+          "downloadURL": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png.400x400_q85.jpg",
+          "filename": "builtin-17-1.png"
+        },
+        {
+          "metadata": {
+            "id": 178,
+            "uuid": "239d43a2-b86f-4dc7-aab2-27c8c2f7de47",
+            "exercise": 348,
+            "exercise_uuid": "63375f5b-2d81-471c-bea4-fc3d207e96cb",
+            "image": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-1.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "a3e6598280a0355738c32665531e25cf43794cae4639df3e4ff7fdd3e0ea64da",
+          "downloadURL": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-1.png.400x400_q85.jpg",
+          "filename": "builtin-17-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-24",
+      "name": "Rear-delt dumbbell fly",
+      "sourceExerciseID": 487,
+      "images": [
+        {
+          "metadata": {
+            "id": 218,
+            "uuid": "ad724e5c-b1ed-49e8-9279-a17545b0dd0b",
+            "exercise": 487,
+            "exercise_uuid": "3f93459a-d06e-465c-85db-2137da759440",
+            "image": "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "4",
+            "license": 2,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "cshep442",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [
+              "cshep442"
+            ],
+            "is_ai_generated": false
+          },
+          "sha256": "a1db350e03590314470317f1da985696fee5d26f2e230c7309547450e23b2443",
+          "downloadURL": "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png.400x400_q85.jpg",
+          "filename": "builtin-24-1.png"
+        },
+        {
+          "metadata": {
+            "id": 219,
+            "uuid": "692c598c-0493-42a5-be8b-b9d2e9adcd00",
+            "exercise": 487,
+            "exercise_uuid": "3f93459a-d06e-465c-85db-2137da759440",
+            "image": "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "4",
+            "license": 2,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "cshep442",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [
+              "cshep442"
+            ],
+            "is_ai_generated": false
+          },
+          "sha256": "d672c751fee16c5e03fc359b7714e7cca45cd71fad8fa7569e8d7932e109fa67",
+          "downloadURL": "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png.400x400_q85.jpg",
+          "filename": "builtin-24-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-36",
+      "name": "Seated cable row",
+      "sourceExerciseID": 394,
+      "images": [
+        {
+          "metadata": {
+            "id": 143,
+            "uuid": "c0e334a0-25f4-4057-8dee-c6efeeabcf13",
+            "exercise": 394,
+            "exercise_uuid": "a7e6c20a-6ddc-4401-9935-ace2d02e3995",
+            "image": "https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "520181e9743e7b641684b9d3c06b3612fb520834b3ff92559f8c4840ab4aa070",
+          "downloadURL": "https://wger.de/media/exercise-images/143/Cable-seated-rows-2.png.400x400_q85.jpg",
+          "filename": "builtin-36-1.png"
+        },
+        {
+          "metadata": {
+            "id": 144,
+            "uuid": "9d5d511e-d0a1-45e7-b656-07b0b86541d4",
+            "exercise": 394,
+            "exercise_uuid": "a7e6c20a-6ddc-4401-9935-ace2d02e3995",
+            "image": "https://wger.de/media/exercise-images/143/Cable-seated-rows-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/143/Cable-seated-rows-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/143/Cable-seated-rows-1.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "9dc529820cc9c4b92a46b9c063ec978fe6702f550d724633fdb19db349c17a4c",
+          "downloadURL": "https://wger.de/media/exercise-images/143/Cable-seated-rows-1.png.400x400_q85.jpg",
+          "filename": "builtin-36-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-40",
+      "name": "T-bar row",
+      "sourceExerciseID": 513,
+      "images": [
+        {
+          "metadata": {
+            "id": 77,
+            "uuid": "94347272-2ea7-407f-9362-cde777bc908d",
+            "exercise": 513,
+            "exercise_uuid": "32c129f7-cc28-4ebc-8465-e4fa62e220b1",
+            "image": "https://wger.de/media/exercise-images/106/T-bar-row-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/106/T-bar-row-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/106/T-bar-row-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "0ee38244dd01cb988e224cf7bff5f9475262be1b4030dcb5ba6ea7aa18f3ef06",
+          "downloadURL": "https://wger.de/media/exercise-images/106/T-bar-row-1.png.400x400_q85.png",
+          "filename": "builtin-40-1.png"
+        },
+        {
+          "metadata": {
+            "id": 79,
+            "uuid": "b4dfc3fb-c049-418f-855d-23ab6c39d906",
+            "exercise": 513,
+            "exercise_uuid": "32c129f7-cc28-4ebc-8465-e4fa62e220b1",
+            "image": "https://wger.de/media/exercise-images/106/T-bar-row-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/106/T-bar-row-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/106/T-bar-row-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "b217e5c6ff62341aecf3072ed454e11098c61f5e61449956e5da76f01cbc3e46",
+          "downloadURL": "https://wger.de/media/exercise-images/106/T-bar-row-2.png.400x400_q85.png",
+          "filename": "builtin-40-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-46",
+      "name": "Hammer curl",
+      "sourceExerciseID": 272,
+      "images": [
+        {
+          "metadata": {
+            "id": 47,
+            "uuid": "aa574839-4a7e-4c0d-ac72-2f7448478a1c",
+            "exercise": 272,
+            "exercise_uuid": "c0d9fe98-f4fe-49f3-8037-05e1984e7d2d",
+            "image": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "dd10ec631d09b9bc8d73c522741f90b921e11bbb5bf302aa9789e0d5022ed992",
+          "downloadURL": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png.400x400_q85.png",
+          "filename": "builtin-46-1.png"
+        },
+        {
+          "metadata": {
+            "id": 48,
+            "uuid": "75382eaf-468f-4c21-8710-6bf475d8ecc2",
+            "exercise": 272,
+            "exercise_uuid": "c0d9fe98-f4fe-49f3-8037-05e1984e7d2d",
+            "image": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "80547cdab8a8853c9d6ce7c94c67a6187464ba15d294fdea14205ba996cc258c",
+          "downloadURL": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-2.png.400x400_q85.png",
+          "filename": "builtin-46-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-47",
+      "name": "Preacher curl",
+      "sourceExerciseID": 465,
+      "images": [
+        {
+          "metadata": {
+            "id": 93,
+            "uuid": "ed7c3729-22ce-425e-a0ad-108963a35c7a",
+            "exercise": 465,
+            "exercise_uuid": "dd52fb99-9426-4a78-b446-20a8e3e4ec47",
+            "image": "https://wger.de/media/exercise-images/193/Preacher-curl-3-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/193/Preacher-curl-3-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/193/Preacher-curl-3-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "89455f5ce2ff150d1e94edf442f6ecfd861fbdcdedc665d6c6160e4fef5b1bd6",
+          "downloadURL": "https://wger.de/media/exercise-images/193/Preacher-curl-3-1.png.400x400_q85.png",
+          "filename": "builtin-47-1.png"
+        },
+        {
+          "metadata": {
+            "id": 94,
+            "uuid": "c91ed07b-630b-427d-94cc-c55cdb71024a",
+            "exercise": 465,
+            "exercise_uuid": "dd52fb99-9426-4a78-b446-20a8e3e4ec47",
+            "image": "https://wger.de/media/exercise-images/193/Preacher-curl-3-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/193/Preacher-curl-3-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/193/Preacher-curl-3-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "190e292f8deeabe596f5340d01bc8f13009bc7482d1db3560f15e63dbb7fca1b",
+          "downloadURL": "https://wger.de/media/exercise-images/193/Preacher-curl-3-2.png.400x400_q85.png",
+          "filename": "builtin-47-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-48",
+      "name": "Standing cable curl",
+      "sourceExerciseID": 95,
+      "images": [
+        {
+          "metadata": {
+            "id": 19,
+            "uuid": "065f9418-6245-46ae-8e24-b4013ce084e4",
+            "exercise": 95,
+            "exercise_uuid": "bcb7020c-8678-496d-8f4d-aad0e233a5bd",
+            "image": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "07a26e086c19104e89c75754288c5a2c64e2623d9f21f2d7a3a1872a31db1d2c",
+          "downloadURL": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png.400x400_q85.png",
+          "filename": "builtin-48-1.png"
+        },
+        {
+          "metadata": {
+            "id": 20,
+            "uuid": "061cf07e-96a3-4063-8bd5-7abcdb047a99",
+            "exercise": 95,
+            "exercise_uuid": "bcb7020c-8678-496d-8f4d-aad0e233a5bd",
+            "image": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "757edc4b799f54d231c9309a8d0ef3e2bb5d295e3c4c17906d73d3824bb4daf9",
+          "downloadURL": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-2.png.400x400_q85.png",
+          "filename": "builtin-48-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-85",
+      "name": "Decline barbell bench press",
+      "sourceExerciseID": 185,
+      "images": [
+        {
+          "metadata": {
+            "id": 115,
+            "uuid": "06cba35d-3c10-4e13-ae1c-524dbb194fdf",
+            "exercise": 185,
+            "exercise_uuid": "bcd801f0-9a38-4615-a91c-900153c8c234",
+            "image": "https://wger.de/media/exercise-images/100/Decline-bench-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/100/Decline-bench-press-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/100/Decline-bench-press-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "b919e1193df17b7eab562900ed32851c1606c889e25e3eeefd7b384053b1cc99",
+          "downloadURL": "https://wger.de/media/exercise-images/100/Decline-bench-press-1.png.400x400_q85.jpg",
+          "filename": "builtin-85-1.png"
+        },
+        {
+          "metadata": {
+            "id": 116,
+            "uuid": "5e6aa692-cb40-45f5-a17c-b368c3bd2d3f",
+            "exercise": 185,
+            "exercise_uuid": "bcd801f0-9a38-4615-a91c-900153c8c234",
+            "image": "https://wger.de/media/exercise-images/100/Decline-bench-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/100/Decline-bench-press-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/100/Decline-bench-press-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "c75f5bf12633726217e2f88f9b878186ebdc59c5ba710a748686bac9396faf80",
+          "downloadURL": "https://wger.de/media/exercise-images/100/Decline-bench-press-2.png.400x400_q85.jpg",
+          "filename": "builtin-85-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-86",
+      "name": "Incline barbell bench press",
+      "sourceExerciseID": 538,
+      "images": [
+        {
+          "metadata": {
+            "id": 129,
+            "uuid": "3cc89c05-19fe-4598-bb0c-24d36ef9c1d6",
+            "exercise": 538,
+            "exercise_uuid": "275fb49f-975c-4d6e-9d63-2c86ed740f40",
+            "image": "https://wger.de/media/exercise-images/41/Incline-bench-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/41/Incline-bench-press-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/41/Incline-bench-press-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "2039823e711f398ee3fe727865bc97fef0ce3fa8abd5a244190d523aeba6c3a9",
+          "downloadURL": "https://wger.de/media/exercise-images/41/Incline-bench-press-1.png.400x400_q85.jpg",
+          "filename": "builtin-86-1.png"
+        },
+        {
+          "metadata": {
+            "id": 130,
+            "uuid": "dc2cf50c-6452-4a8f-91e2-6114fcc425ff",
+            "exercise": 538,
+            "exercise_uuid": "275fb49f-975c-4d6e-9d63-2c86ed740f40",
+            "image": "https://wger.de/media/exercise-images/41/Incline-bench-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/41/Incline-bench-press-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/41/Incline-bench-press-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "80be661a950a527c37805005e9fdb0a45ae192f70a156f6ed5e2c663d2c0995a",
+          "downloadURL": "https://wger.de/media/exercise-images/41/Incline-bench-press-2.png.400x400_q85.jpg",
+          "filename": "builtin-86-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-90",
+      "name": "Chin-up",
+      "sourceExerciseID": 152,
+      "images": [
+        {
+          "metadata": {
+            "id": 73,
+            "uuid": "6c1a7459-266d-491a-bd50-7cbaea2bc771",
+            "exercise": 152,
+            "exercise_uuid": "87e6abc5-a701-442a-b4fb-bb2a7598a754",
+            "image": "https://wger.de/media/exercise-images/152/6c1a7459-266d-491a-bd50-7cbaea2bc771.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/152/6c1a7459-266d-491a-bd50-7cbaea2bc771.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/152/6c1a7459-266d-491a-bd50-7cbaea2bc771.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "14a787a4c9e2fa4556b387e3c2ae3cc4ea5789e9a105bd6e8905bd85fa0c0c04",
+          "downloadURL": "https://wger.de/media/exercise-images/152/6c1a7459-266d-491a-bd50-7cbaea2bc771.png.400x400_q85.png",
+          "filename": "builtin-90-1.png"
+        },
+        {
+          "metadata": {
+            "id": 75,
+            "uuid": "b2c5a9f9-8beb-41f7-841c-9664d22a427e",
+            "exercise": 152,
+            "exercise_uuid": "87e6abc5-a701-442a-b4fb-bb2a7598a754",
+            "image": "https://wger.de/media/exercise-images/152/b2c5a9f9-8beb-41f7-841c-9664d22a427e.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/152/b2c5a9f9-8beb-41f7-841c-9664d22a427e.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/152/b2c5a9f9-8beb-41f7-841c-9664d22a427e.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "0f0509d5bb5939c4d8a1490e666e32a0e1d82d78f70039469d22197123e6a630",
+          "downloadURL": "https://wger.de/media/exercise-images/152/b2c5a9f9-8beb-41f7-841c-9664d22a427e.png.400x400_q85.png",
+          "filename": "builtin-90-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-103",
+      "name": "Barbell curl",
+      "sourceExerciseID": 91,
+      "images": [
+        {
+          "metadata": {
+            "id": 27,
+            "uuid": "7276a19e-06d0-45ae-a2a3-569bed75686b",
+            "exercise": 91,
+            "exercise_uuid": "7b99a081-6b1a-4aa5-b86a-5a935d083a35",
+            "image": "https://wger.de/media/exercise-images/74/Bicep-curls-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/74/Bicep-curls-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/74/Bicep-curls-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "0ea67f12829545f43295835b9c7ad0d31276ce80168a294b87a1f461b08e6dc9",
+          "downloadURL": "https://wger.de/media/exercise-images/74/Bicep-curls-1.png.400x400_q85.png",
+          "filename": "builtin-103-1.png"
+        },
+        {
+          "metadata": {
+            "id": 28,
+            "uuid": "c9fee9d3-0b0e-40ae-a9c7-a4033781ea3b",
+            "exercise": 91,
+            "exercise_uuid": "7b99a081-6b1a-4aa5-b86a-5a935d083a35",
+            "image": "https://wger.de/media/exercise-images/74/Bicep-curls-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/74/Bicep-curls-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/74/Bicep-curls-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "d2f07502ecab368d66478d2fcf0367c9e9c2effdd843f7549a0109a9edd51c47",
+          "downloadURL": "https://wger.de/media/exercise-images/74/Bicep-curls-2.png.400x400_q85.png",
+          "filename": "builtin-103-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-106",
+      "name": "Cable hammer curl",
+      "sourceExerciseID": 275,
+      "images": [
+        {
+          "metadata": {
+            "id": 51,
+            "uuid": "4545b1ab-bf7f-4626-894e-b801047f2fa9",
+            "exercise": 275,
+            "exercise_uuid": "04365177-e078-489b-983a-8ac61b7346f1",
+            "image": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "771dcac218d276dc5df476976ee641a42762bf4b260ebf55bfb02f1b05c683f6",
+          "downloadURL": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-1.png.400x400_q85.png",
+          "filename": "builtin-106-1.png"
+        },
+        {
+          "metadata": {
+            "id": 52,
+            "uuid": "b2fde283-2a29-4951-8f64-442785c03078",
+            "exercise": 275,
+            "exercise_uuid": "04365177-e078-489b-983a-8ac61b7346f1",
+            "image": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "54e358b4e1c015a4eeaaceb5eaf896f77d8f64593449e5b1631b0a6625b22bad",
+          "downloadURL": "https://wger.de/media/exercise-images/138/Hammer-curls-with-rope-2.png.400x400_q85.png",
+          "filename": "builtin-106-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-108",
+      "name": "Close-grip bench press",
+      "sourceExerciseID": 76,
+      "images": [
+        {
+          "metadata": {
+            "id": 15,
+            "uuid": "1c37e4e1-5144-4a50-8294-16180a9bc767",
+            "exercise": 76,
+            "exercise_uuid": "3db63138-a047-4a4d-b616-1a0b7dfca105",
+            "image": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "8c3242bb1c1d23d0c190cb3eb9938e1de84c7c9c2de4e9c0afae07af5669bf7c",
+          "downloadURL": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-1.png.400x400_q85.png",
+          "filename": "builtin-108-1.png"
+        },
+        {
+          "metadata": {
+            "id": 16,
+            "uuid": "4b3c5bf6-ea2a-4fa4-a3cb-98979c1f380a",
+            "exercise": 76,
+            "exercise_uuid": "3db63138-a047-4a4d-b616-1a0b7dfca105",
+            "image": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "1e57e85ca186daab6bf158be6b7f19ff6b53d17fe493efa1ddf56d7f8c24bb56",
+          "downloadURL": "https://wger.de/media/exercise-images/88/Narrow-grip-bench-press-2.png.400x400_q85.png",
+          "filename": "builtin-108-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-112",
+      "name": "Front squat",
+      "sourceExerciseID": 257,
+      "images": [
+        {
+          "metadata": {
+            "id": 149,
+            "uuid": "deeecd20-53f7-4494-a531-e6ff8cd79045",
+            "exercise": 257,
+            "exercise_uuid": "d677de4c-5bd9-412a-91f1-857116a666a2",
+            "image": "https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "870e20a24711c2c36073d8e2e029538bff022631e1991e63035baf2d95feed54",
+          "downloadURL": "https://wger.de/media/exercise-images/191/Front-squat-1-857x1024.png.400x400_q85.png",
+          "filename": "builtin-112-1.png"
+        },
+        {
+          "metadata": {
+            "id": 150,
+            "uuid": "bec83f17-2060-4bee-8a02-78db230568bf",
+            "exercise": 257,
+            "exercise_uuid": "d677de4c-5bd9-412a-91f1-857116a666a2",
+            "image": "https://wger.de/media/exercise-images/191/Front-squat-2-857x1024.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/191/Front-squat-2-857x1024.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/191/Front-squat-2-857x1024.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "d5aca37f458b7c0218bb8024e9cd9073bc116b4ed08c587e4c09311515b61c40",
+          "downloadURL": "https://wger.de/media/exercise-images/191/Front-squat-2-857x1024.png.400x400_q85.png",
+          "filename": "builtin-112-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-114",
+      "name": "Walking lunge",
+      "sourceExerciseID": 206,
+      "images": [
+        {
+          "metadata": {
+            "id": 121,
+            "uuid": "b0e8b77a-97c2-470f-9fc0-928ffb2aae89",
+            "exercise": 206,
+            "exercise_uuid": "dcc6e237-a8bb-4eca-bbc5-7fb852636f6a",
+            "image": "https://wger.de/media/exercise-images/113/Walking-lunges-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/113/Walking-lunges-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/113/Walking-lunges-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "b4f185dd6c7587b051b763adcef5962311127014a46207aa163532a6d7985227",
+          "downloadURL": "https://wger.de/media/exercise-images/113/Walking-lunges-1.png.400x400_q85.jpg",
+          "filename": "builtin-114-1.png"
+        },
+        {
+          "metadata": {
+            "id": 122,
+            "uuid": "52c4434e-b5a2-4fce-af61-d997b510438a",
+            "exercise": 206,
+            "exercise_uuid": "dcc6e237-a8bb-4eca-bbc5-7fb852636f6a",
+            "image": "https://wger.de/media/exercise-images/113/Walking-lunges-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/113/Walking-lunges-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/113/Walking-lunges-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "37d70665137bb57a140f2376aaa26461e4eab2d3604ecef5eb7ca7713e8713f9",
+          "downloadURL": "https://wger.de/media/exercise-images/113/Walking-lunges-2.png.400x400_q85.jpg",
+          "filename": "builtin-114-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-138",
+      "name": "Plank",
+      "sourceExerciseID": 458,
+      "images": [
+        {
+          "metadata": {
+            "id": 346,
+            "uuid": "b7bd9c28-9f1d-4647-bd17-ab6a3adf5770",
+            "exercise": 458,
+            "exercise_uuid": "c9e57bbe-e839-44c6-861d-1c8dd2845e36",
+            "image": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "4",
+            "license": 2,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "utkb",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [
+              "utkb"
+            ],
+            "is_ai_generated": false
+          },
+          "sha256": "8c96659aa40237edebce4a0360ae94851f5df7f1f6d131d6c793d32daa7c6a44",
+          "downloadURL": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png.400x400_q85.png",
+          "filename": "builtin-138-1.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-bench-dips",
+      "name": "Bench Dips",
+      "sourceExerciseID": 197,
+      "images": [
+        {
+          "metadata": {
+            "id": 35,
+            "uuid": "c64a9199-5ad7-4552-abdd-491deb02296a",
+            "exercise": 197,
+            "exercise_uuid": "7c8eb1ac-2d7e-4ca7-919a-1848ba38e0f4",
+            "image": "https://wger.de/media/exercise-images/83/Bench-dips-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/83/Bench-dips-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/83/Bench-dips-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "ec74dd4895f18d8ea34e68d75e6264304e62c6b601e1da92702e05e3a0dd4e66",
+          "downloadURL": "https://wger.de/media/exercise-images/83/Bench-dips-1.png.400x400_q85.png",
+          "filename": "catalog-v2-bench-dips-1.png"
+        },
+        {
+          "metadata": {
+            "id": 36,
+            "uuid": "e543fb73-06d0-4e1b-8645-d5706da9504a",
+            "exercise": 197,
+            "exercise_uuid": "7c8eb1ac-2d7e-4ca7-919a-1848ba38e0f4",
+            "image": "https://wger.de/media/exercise-images/83/Bench-dips-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/83/Bench-dips-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/83/Bench-dips-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "7bb7939b3407d99be9e0485611c0a6c19ed72f8ab17f701ee58196858104b56a",
+          "downloadURL": "https://wger.de/media/exercise-images/83/Bench-dips-2.png.400x400_q85.png",
+          "filename": "catalog-v2-bench-dips-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-barbell-shrug",
+      "name": "Barbell Shrug",
+      "sourceExerciseID": 571,
+      "images": [
+        {
+          "metadata": {
+            "id": 43,
+            "uuid": "f22c1928-fc70-4595-b090-af73e7a019fe",
+            "exercise": 571,
+            "exercise_uuid": "270e108d-3cd2-45a9-807b-c357317eb15c",
+            "image": "https://wger.de/media/exercise-images/150/Barbell-shrugs-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/150/Barbell-shrugs-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/150/Barbell-shrugs-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "33baf4b3760ffc04553e8dc4439e3c96c4114f5550e98532e8035af6b5c9c510",
+          "downloadURL": "https://wger.de/media/exercise-images/150/Barbell-shrugs-1.png.400x400_q85.png",
+          "filename": "catalog-v2-barbell-shrug-1.png"
+        },
+        {
+          "metadata": {
+            "id": 44,
+            "uuid": "11db76be-b05f-4dae-8d2a-2b3135cc88b5",
+            "exercise": 571,
+            "exercise_uuid": "270e108d-3cd2-45a9-807b-c357317eb15c",
+            "image": "https://wger.de/media/exercise-images/150/Barbell-shrugs-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/150/Barbell-shrugs-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/150/Barbell-shrugs-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "d83649260c2603a8a4bf9c30d90a856def6326e03e3f2616ab0c315bb0e3f2cd",
+          "downloadURL": "https://wger.de/media/exercise-images/150/Barbell-shrugs-2.png.400x400_q85.png",
+          "filename": "catalog-v2-barbell-shrug-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-dumbbell-shrug",
+      "name": "Dumbbell Shrug",
+      "sourceExerciseID": 572,
+      "images": [
+        {
+          "metadata": {
+            "id": 39,
+            "uuid": "dd0a0445-11cf-45d3-bbd1-6ae0add6b39c",
+            "exercise": 572,
+            "exercise_uuid": "72a945ec-3a7f-424b-9a05-1616ef7dce91",
+            "image": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-2.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "681eb91873e761dcf98db68f82acbf99d4f74ae457e0b93168e222d56b8337af",
+          "downloadURL": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-2.png.400x400_q85.jpg",
+          "filename": "catalog-v2-dumbbell-shrug-1.png"
+        },
+        {
+          "metadata": {
+            "id": 40,
+            "uuid": "5f318812-108b-402c-bca3-6e409af076c7",
+            "exercise": 572,
+            "exercise_uuid": "72a945ec-3a7f-424b-9a05-1616ef7dce91",
+            "image": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-1.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "d2b4c0f179afd0be25fe49457775a056004514ea6b022919955647b2b079e369",
+          "downloadURL": "https://wger.de/media/exercise-images/151/Dumbbell-shrugs-1.png.400x400_q85.jpg",
+          "filename": "catalog-v2-dumbbell-shrug-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-dumbbell-bicep-curl",
+      "name": "Dumbbell Bicep Curl",
+      "sourceExerciseID": 92,
+      "images": [
+        {
+          "metadata": {
+            "id": 23,
+            "uuid": "ca71df8e-a6d6-453f-a25a-f4cebae3b970",
+            "exercise": 92,
+            "exercise_uuid": "1ae6a28d-10e7-4ecf-af4f-905f8193e2c6",
+            "image": "https://wger.de/media/exercise-images/81/Biceps-curl-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/81/Biceps-curl-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/81/Biceps-curl-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "5e488b23d9c3068148142d2ae7924940c0edcc0e8224adc33d1c9bf3f19435ac",
+          "downloadURL": "https://wger.de/media/exercise-images/81/Biceps-curl-1.png.400x400_q85.png",
+          "filename": "catalog-v2-dumbbell-bicep-curl-1.png"
+        },
+        {
+          "metadata": {
+            "id": 24,
+            "uuid": "13fbda16-5ef6-4f48-b58c-954c3078001c",
+            "exercise": 92,
+            "exercise_uuid": "1ae6a28d-10e7-4ecf-af4f-905f8193e2c6",
+            "image": "https://wger.de/media/exercise-images/81/Biceps-curl-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/81/Biceps-curl-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/81/Biceps-curl-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "a75edc8a295588f758b7dfb9064f08e5d8303ae2fe497e389a1bf33179e907a2",
+          "downloadURL": "https://wger.de/media/exercise-images/81/Biceps-curl-2.png.400x400_q85.png",
+          "filename": "catalog-v2-dumbbell-bicep-curl-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-flat-bench-lying-leg-raise",
+      "name": "Flat Bench Lying Leg Raise",
+      "sourceExerciseID": 377,
+      "images": [
+        {
+          "metadata": {
+            "id": 139,
+            "uuid": "c69477af-3337-46f1-819d-73a10c51e136",
+            "exercise": 377,
+            "exercise_uuid": "9e34bc01-9cec-4ee2-a9bb-9c937a471c24",
+            "image": "https://wger.de/media/exercise-images/125/Leg-raises-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/125/Leg-raises-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/125/Leg-raises-2.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "c0b5b71fa4650c61666d63ab409905444cfe618208885c292fab1c5a6d445c18",
+          "downloadURL": "https://wger.de/media/exercise-images/125/Leg-raises-2.png.400x400_q85.png",
+          "filename": "catalog-v2-flat-bench-lying-leg-raise-1.png"
+        },
+        {
+          "metadata": {
+            "id": 140,
+            "uuid": "7cd81b4a-15f1-464d-96db-c2f01152fb04",
+            "exercise": 377,
+            "exercise_uuid": "9e34bc01-9cec-4ee2-a9bb-9c937a471c24",
+            "image": "https://wger.de/media/exercise-images/125/Leg-raises-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/125/Leg-raises-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/125/Leg-raises-1.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "468361485513106d409bdac2814890976a90c0420f980b2d56cd551dd8efd597",
+          "downloadURL": "https://wger.de/media/exercise-images/125/Leg-raises-1.png.400x400_q85.png",
+          "filename": "catalog-v2-flat-bench-lying-leg-raise-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-cross-body-crunch",
+      "name": "Cross-Body Crunch",
+      "sourceExerciseID": 576,
+      "images": [
+        {
+          "metadata": {
+            "id": 147,
+            "uuid": "d3e26e7c-7ef6-443d-a2bf-5b0a06fe2d29",
+            "exercise": 576,
+            "exercise_uuid": "2f8ee51b-f493-47f7-8b2a-1da16c128f73",
+            "image": "https://wger.de/media/exercise-images/176/Cross-body-crunch-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/176/Cross-body-crunch-1.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/176/Cross-body-crunch-1.png.400x400_q85.png"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "bc12f9d7a7f1eefe9558f8d71d9ac57bf3aec06773e0e5a5c4642e5a3f2b0c5b",
+          "downloadURL": "https://wger.de/media/exercise-images/176/Cross-body-crunch-1.png.400x400_q85.png",
+          "filename": "catalog-v2-cross-body-crunch-1.png"
+        },
+        {
+          "metadata": {
+            "id": 148,
+            "uuid": "545a71c9-440d-442d-b772-1458eb4f1125",
+            "exercise": 576,
+            "exercise_uuid": "2f8ee51b-f493-47f7-8b2a-1da16c128f73",
+            "image": "https://wger.de/media/exercise-images/176/Cross-body-crunch-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/176/Cross-body-crunch-2.png.200x200_q85.png",
+              "medium": "https://wger.de/media/exercise-images/176/Cross-body-crunch-2.png.400x400_q85.png"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "9892c56ece78045053457c950f1f98a88bbe67d6d0305346ce6cf09717dc2366",
+          "downloadURL": "https://wger.de/media/exercise-images/176/Cross-body-crunch-2.png.400x400_q85.png",
+          "filename": "catalog-v2-cross-body-crunch-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-standing-leg-curl",
+      "name": "Standing Leg Curl",
+      "sourceExerciseID": 367,
+      "images": [
+        {
+          "metadata": {
+            "id": 183,
+            "uuid": "aa645b51-beb3-4397-94d6-d1abee8be6db",
+            "exercise": 367,
+            "exercise_uuid": "49189e88-40b6-4c0d-a784-0cc3abbb8e75",
+            "image": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "a3595198a377cc7a6cf463df144a9deb1062cfe789a726ee06bd57ff6e250115",
+          "downloadURL": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-1.png.400x400_q85.jpg",
+          "filename": "catalog-v2-standing-leg-curl-1.png"
+        },
+        {
+          "metadata": {
+            "id": 184,
+            "uuid": "a7d82572-ca40-4616-a13d-a359d7efae20",
+            "exercise": 367,
+            "exercise_uuid": "49189e88-40b6-4c0d-a784-0cc3abbb8e75",
+            "image": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "ed06d24310d1f67a0dd8abecb0e4c475d6024d819fefd6bd5fe7469165a01702",
+          "downloadURL": "https://wger.de/media/exercise-images/118/standing-leg-curls-large-2.png.400x400_q85.jpg",
+          "filename": "catalog-v2-standing-leg-curl-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "catalog-v2-reverse-grip-bent-over-rows",
+      "name": "Reverse Grip Bent-Over Rows",
+      "sourceExerciseID": 84,
+      "images": [
+        {
+          "metadata": {
+            "id": 91,
+            "uuid": "c74c43a5-da29-443d-895c-2900b5591cd2",
+            "exercise": 84,
+            "exercise_uuid": "2f0ddf9a-f520-4c55-8883-f0d4a789f481",
+            "image": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "448abe0000da36f2a21f5180419c26a2c09319a73fc89d20276041b2aa99c170",
+          "downloadURL": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png.400x400_q85.jpg",
+          "filename": "catalog-v2-reverse-grip-bent-over-rows-1.png"
+        },
+        {
+          "metadata": {
+            "id": 92,
+            "uuid": "3c774680-b68c-4b1c-a150-4858783661c7",
+            "exercise": 84,
+            "exercise_uuid": "2f0ddf9a-f520-4c55-8883-f0d4a789f481",
+            "image": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "b086a8cda4ae906765c521daa113e8c4889b84fc2c5af3716f97a4a6487cefa7",
+          "downloadURL": "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png.400x400_q85.jpg",
+          "filename": "catalog-v2-reverse-grip-bent-over-rows-2.png"
+        }
+      ]
+    },
+    {
+      "exerciseID": "builtin-37",
+      "name": "Barbell row",
+      "sourceExerciseID": 83,
+      "images": [
+        {
+          "metadata": {
+            "id": 84,
+            "uuid": "63da5c54-7f1d-4a09-9867-2bdda2a6ddeb",
+            "exercise": 83,
+            "exercise_uuid": "4af6dbd9-8991-484b-9810-68f117c21edf",
+            "image": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png.400x400_q85.jpg"
+            },
+            "is_main": true,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "da9179dba7baf184105f06424454496d50a535debb6b4ec5dac044c3598b03e0",
+          "downloadURL": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png.400x400_q85.jpg",
+          "filename": "catalog-v2-barbell-rear-delt-row-1.png"
+        },
+        {
+          "metadata": {
+            "id": 90,
+            "uuid": "492ce9c7-12cf-4378-aca4-fe008dea5dd4",
+            "exercise": 83,
+            "exercise_uuid": "4af6dbd9-8991-484b-9810-68f117c21edf",
+            "image": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png",
+            "thumbnails": {
+              "small": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png.200x200_q85.jpg",
+              "medium": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png.400x400_q85.jpg"
+            },
+            "is_main": false,
+            "style": "1",
+            "license": 1,
+            "license_title": "",
+            "license_object_url": "",
+            "license_author": "Everkinetic",
+            "license_author_url": "",
+            "license_derivative_source_url": "",
+            "author_history": [],
+            "is_ai_generated": false
+          },
+          "sha256": "761096dab192a4a1a723e9ace3666595a1e526da9d07895bc482ef822427853d",
+          "downloadURL": "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png.400x400_q85.jpg",
+          "filename": "catalog-v2-barbell-rear-delt-row-2.png"
+        }
+      ]
+    }
+  ],
+  "rejectedSelectedAuthors": {
+    "builtin-26": "Depicted elbow motion is ambiguous for rear-delt fly; exclude rather than mislabel.",
+    "catalog-v2-decline-crunch": "Full sit-up range is not a clear isolated crunch demonstration.",
+    "catalog-v2-dumbbell-one-arm-upright-row": "Image depicts two dumbbells/bilateral movement, not the named one-arm exercise."
+  },
+  "excludedOtherCandidates": "All candidates by authors other than Everkinetic, cshep442 and utkb excluded; several marked leg curl/hip thrust depicted leg extensions."
+}

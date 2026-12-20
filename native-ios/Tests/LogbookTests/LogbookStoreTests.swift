@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import Logbook
 
 @MainActor
@@ -258,6 +259,57 @@ final class LogbookStoreTests: XCTestCase {
 
         XCTAssertEqual(calories, [DailyHistoryPoint(date: "2026-11-08", value: 60)])
         XCTAssertEqual(protein, [DailyHistoryPoint(date: "2026-11-08", value: 3)])
+    }
+
+    func testBundledExerciseDemonstrationsResolveOfflineAndDeclareCoverageExactly() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let illustrated = store.state.training.exercises.filter { !($0.demonstrationAssets ?? []).isEmpty }
+        XCTAssertEqual(illustrated.count, 30)
+        XCTAssertEqual(illustrated.flatMap { $0.demonstrationAssets ?? [] }.count, 59)
+        XCTAssertEqual(store.state.training.exercises.filter { ($0.demonstrationAssets ?? []).isEmpty }.count, 331)
+        for exercise in illustrated {
+            let credit = try XCTUnwrap(exercise.attribution, exercise.name)
+            XCTAssertNotNil(credit.imageAuthor)
+            XCTAssertTrue(["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(credit.imageLicense ?? ""))
+            for name in exercise.demonstrationAssets ?? [] { XCTAssertNotNil(UIImage(named: name), "Missing local demonstration: \(name)") }
+        }
+    }
+
+    func testExpandedCatalogMergesOnceWithoutOverwritingPersonalOrHistoricalDefinitions() throws {
+        let repository = temporaryRepository()
+        var saved = LogbookState()
+        let personal = ExerciseDefinition(id: "builtin-2", name: "My preserved bench", group: "Chest", equipment: "Barbell", description: "My personal cue", isCustom: true)
+        let named = ExerciseDefinition(id: "custom-existing", name: "Dumbbell Floor Press", group: "Chest", equipment: "Dumbbell", isCustom: true)
+        saved.training.exercises = [personal, named]
+        try repository.save(saved)
+        let store = LogbookStore(repository: repository)
+        XCTAssertEqual(store.state.training.exercises.first { $0.id == personal.id }, personal)
+        XCTAssertEqual(store.state.training.exercises.filter { $0.name.caseInsensitiveCompare(named.name) == .orderedSame }, [named])
+        XCTAssertTrue(store.state.training.exercises.contains { $0.id == "catalog-v2-trap-bar-deadlift" })
+        XCTAssertEqual(store.state.training.exerciseCatalogRevision, 2)
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertEqual(reopened.state.training.exercises, store.state.training.exercises)
+    }
+
+    func testExpandedCatalogSizeAndStructuredTargetsSurvivePlanAndSessionSnapshots() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let catalogue = store.state.training.exercises
+        XCTAssertGreaterThanOrEqual(catalogue.count, 300)
+        XCTAssertLessThanOrEqual(catalogue.count, 500)
+        XCTAssertEqual(Set(catalogue.map(\.id)).count, catalogue.count)
+        let exercise = try XCTUnwrap(catalogue.first { $0.id == "catalog-v2-trap-bar-deadlift" })
+        XCTAssertEqual(exercise.primaryMuscleLabels, ["Quadriceps", "Glutes"])
+        let id = try XCTUnwrap(store.addTemplate(name: "Catalog snapshot"))
+        store.appendExercise(exercise, toTemplate: id)
+        let template = try XCTUnwrap(store.state.training.templates.first { $0.id == id })
+        XCTAssertEqual(template.targetMuscles, [.quads, .glutes])
+        XCTAssertEqual(template.secondaryTargets(in: catalogue), [.hamstrings, .lowerBack])
+        store.startWorkout(template)
+        let active = try XCTUnwrap(store.state.training.activeSession)
+        XCTAssertEqual(active.targetMuscles, [.quads, .glutes])
+        XCTAssertEqual(active.secondaryTargets(in: []), [.hamstrings, .lowerBack], "Snapshots retain secondary metadata without depending on later catalog edits")
+        store.removeExercise(template.exercises[0].id, fromTemplate: id)
+        XCTAssertEqual(store.state.training.activeSession?.exercises, active.exercises)
     }
 
     func testBundledExerciseAndFoodCatalogsLoadForAnEmptyRepository() {

@@ -1,7 +1,55 @@
 import XCTest
+import CoreGraphics
 
 final class PhaseThreeUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
+
+    func testExerciseLibrarySearchDetailsAndPlanReplacementRemainReachable() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+        let library = app.buttons["training-exercise-library"]
+        for _ in 0..<7 { if library.exists && library.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(library.waitForExistence(timeout: 5)); library.tap()
+        XCTAssertTrue(app.navigationBars["Exercise Library"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 3)); search.tap(); search.typeText("Trap Bar Deadlift")
+        let result = app.buttons["exercise-library-result-catalog-v2-trap-bar-deadlift"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5)); result.tap()
+        let primary = app.descendants(matching: .any)["exercise-library-primary"].firstMatch
+        XCTAssertTrue(primary.waitForExistence(timeout: 5))
+        XCTAssertEqual(primary.value as? String, "Quadriceps · Glutes")
+        XCTAssertTrue(app.buttons["exercise-library-add-to-workout"].exists)
+        capture(app, "Exercise-library-structured-targets-technique-and-explicit-add")
+        app.buttons["exercise-library-add-to-workout"].tap()
+        app.buttons["Upper Body"].tap()
+        XCTAssertTrue(app.staticTexts["Added to Upper Body"].waitForExistence(timeout: 5))
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+        XCTAssertTrue(app.buttons["Preview Workout"].waitForExistence(timeout: 5)); app.buttons["Preview Workout"].tap()
+        let added = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "planned-exercise-", "Trap Bar Deadlift")).firstMatch
+        for _ in 0..<8 { if added.exists && added.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(added.exists, "Adding from Library must persist in the selected plan after relaunch")
+    }
+
+    func testReviewedExerciseDemonstrationsRenderInLightAndDarkThemes() throws {
+        for theme in ["default", "midnight-glass"] {
+            let app = launch(extra: ["--qa-theme=\(theme)"])
+            XCTAssertTrue(app.buttons["Training tab"].waitForExistence(timeout: 12)); app.buttons["Training tab"].tap()
+            let library = app.buttons["training-exercise-library"]
+            for _ in 0..<7 { if library.exists && library.isHittable { break }; app.swipeUp() }
+            library.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("Flat barbell bench press")
+            let result = app.buttons["exercise-library-result-builtin-2"]
+            XCTAssertTrue(result.waitForExistence(timeout: 5)); result.tap()
+            let demonstration = app.descendants(matching: .any)["exercise-library-demonstration"].firstMatch
+            XCTAssertTrue(demonstration.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(demonstration.frame.width, 100)
+            XCTAssertGreaterThan(demonstration.frame.height, 100)
+            let screenshot = capture(app, "Reviewed-exercise-demonstration-\(theme)")
+            try assertDemonstrationInk(screenshot, within: demonstration.frame, screenWidth: app.frame.width)
+        }
+    }
 
     func testAllSixAnatomicalSplitMapsAndUnknownWorkout() throws {
         let app = launch(extra: ["--qa-anatomy-review"])
@@ -186,8 +234,29 @@ final class PhaseThreeUITests: XCTestCase {
         app.launch()
         return app
     }
-    private func capture(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+    @discardableResult
+    private func capture(_ app: XCUIApplication, _ name: String) -> XCUIScreenshot {
+        // AX can exist before a push transition finishes compositing. Capture the
+        // actual screen after a bounded settle, never a transient application crop.
+        Thread.sleep(forTimeInterval: 0.5)
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+        return screenshot
+    }
+
+    private func assertDemonstrationInk(_ screenshot: XCUIScreenshot, within frame: CGRect, screenWidth: CGFloat) throws {
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let scale = CGFloat(image.width) / screenWidth
+        let inset = frame.insetBy(dx: 12, dy: 12)
+        let crop = try XCTUnwrap(image.cropping(to: CGRect(x: inset.minX * scale, y: inset.minY * scale, width: inset.width * scale, height: inset.height * scale)))
+        var pixels = [UInt8](repeating: 0, count: crop.width * crop.height * 4)
+        let ink: Int = pixels.withUnsafeMutableBytes { bytes in
+            guard let context = CGContext(data: bytes.baseAddress, width: crop.width, height: crop.height, bitsPerComponent: 8, bytesPerRow: crop.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+            let p = bytes.bindMemory(to: UInt8.self)
+            return stride(from: 0, to: p.count, by: 4).filter { p[$0] < 70 && p[$0+1] < 70 && p[$0+2] < 70 }.count
+        }
+        XCTAssertGreaterThan(ink, max(100, crop.width * crop.height / 500), "A valid image AX container must contain the actual visible black-line demonstration, not a blank canvas")
     }
 }

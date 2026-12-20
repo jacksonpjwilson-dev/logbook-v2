@@ -526,6 +526,35 @@ struct ExerciseDefinition: Codable, Identifiable, Hashable {
     var description: String = ""
     var isCustom = false
     var trackingMode: ExerciseTrackingMode? = .weightAndReps
+    /// Optional additions keep personal and historical catalogs decodable.
+    var aliases: [String]? = nil
+    var primaryMuscles: [String]? = nil
+    var demonstrationAsset: String? = nil
+    var demonstrationAssets: [String]? = nil
+    var attribution: ExerciseAttribution? = nil
+}
+
+struct ExerciseAttribution: Codable, Hashable {
+    var sourceURL: String
+    var author: String
+    var license: String
+    var licenseURL: String
+    var imageAuthor: String? = nil
+    var imageLicense: String? = nil
+    var imageLicenseURL: String? = nil
+    var imageSourceURL: String? = nil
+}
+
+extension ExerciseDefinition {
+    var primaryMuscleLabels: [String] { primaryMuscles ?? [group] }
+
+    func matches(query: String, muscle: String? = nil, equipment filterEquipment: String? = nil) -> Bool {
+        if let muscle, !primaryMuscleLabels.contains(where: { $0.localizedCaseInsensitiveCompare(muscle) == .orderedSame }) { return false }
+        if let filterEquipment, !equipment.localizedCaseInsensitiveContains(filterEquipment) { return false }
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let fields = [name, group, equipment, description] + (aliases ?? []) + primaryMuscleLabels + secondary
+        return words.allSatisfy { word in fields.contains { $0.localizedCaseInsensitiveContains(word) } }
+    }
 }
 
 struct PlannedSet: Codable, Identifiable, Hashable {
@@ -544,6 +573,8 @@ struct PlannedExercise: Codable, Identifiable, Hashable {
     var supersetID: UUID?
     var restSeconds: Int? = nil
     var trackingMode: ExerciseTrackingMode? = nil
+    var primaryMuscles: [String]? = nil
+    var secondaryMuscles: [String]? = nil
 }
 
 struct WorkoutTemplate: Codable, Identifiable, Hashable {
@@ -577,6 +608,8 @@ struct WorkoutExercise: Codable, Identifiable, Hashable {
     var restSeconds: Int? = nil
     var hasStarted: Bool? = false
     var trackingMode: ExerciseTrackingMode? = nil
+    var primaryMuscles: [String]? = nil
+    var secondaryMuscles: [String]? = nil
 }
 
 struct WorkoutRestTimer: Codable, Hashable {
@@ -714,6 +747,7 @@ struct TrainingState: Codable {
     var programs: [WorkoutProgram]? = nil
     var activeProgramID: UUID? = nil
     var targetConfigurationVersion: Int? = nil
+    var exerciseCatalogRevision: Int? = nil
 
     var availablePrograms: [WorkoutProgram] {
         if let programs, !programs.isEmpty { return programs }

@@ -1,0 +1,362 @@
+id,exercise,primary,equipment,demonstration_images,status
+builtin-0,Incline dumbbell press,Chest,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-1,Flat dumbbell press,Chest,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-2,Flat barbell bench press,Chest,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-3,Incline Smith press,Chest,Smith machine,0,MISSING DEMONSTRATION
+builtin-4,Flat Smith press,Chest,Smith machine,0,MISSING DEMONSTRATION
+builtin-5,Flat machine press,Chest,Machine,0,MISSING DEMONSTRATION
+builtin-6,Incline machine press,Chest,Machine,0,MISSING DEMONSTRATION
+builtin-7,Cable fly,Chest,Cable,0,MISSING DEMONSTRATION
+builtin-8,Cable chest press,Chest,Cable,0,MISSING DEMONSTRATION
+builtin-9,Single-arm cable chest fly,Chest,Cable,0,MISSING DEMONSTRATION
+builtin-10,Pec deck #1,Chest,Machine,0,MISSING DEMONSTRATION
+builtin-11,Pec deck #2,Chest,Machine,0,MISSING DEMONSTRATION
+builtin-12,Flat dumbbell fly,Chest,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-13,Incline dumbbell fly,Chest,Dumbbell,0,MISSING DEMONSTRATION
+builtin-14,Seated dumbbell shoulder press,Shoulders,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-15,Machine shoulder press,Shoulders,Machine,0,MISSING DEMONSTRATION
+builtin-16,Smith machine shoulder press,Shoulders,Smith machine,0,MISSING DEMONSTRATION
+builtin-17,Dumbbell lateral raise,Shoulders,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-18,Machine lateral raise,Shoulders,Machine,0,MISSING DEMONSTRATION
+builtin-19,Cable lateral raise,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-20,Leaning dumbbell lateral raise on a bench,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+builtin-21,Cable front raise,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-22,Dumbbell front raise,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+builtin-23,Upright row,Shoulders,Barbell,0,MISSING DEMONSTRATION
+builtin-24,Rear-delt dumbbell fly,Shoulders,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-25,Machine rear-delt fly,Shoulders,Machine,0,MISSING DEMONSTRATION
+builtin-26,Cable rear-delt fly,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-27,Face pull,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-28,Pull-up,Back,Bodyweight,0,MISSING DEMONSTRATION
+builtin-29,Lat pulldown,Back,Cable,0,MISSING DEMONSTRATION
+builtin-30,Straight-arm pulldown,Back,Cable,0,MISSING DEMONSTRATION
+builtin-31,Machine lat pullover,Back,Machine,0,MISSING DEMONSTRATION
+builtin-32,Dumbbell lat pullover,Back,Dumbbell,0,MISSING DEMONSTRATION
+builtin-33,Chest-supported row #1,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-34,Chest-supported row #2,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-35,Single-arm dumbbell row,Back,Dumbbell,0,MISSING DEMONSTRATION
+builtin-36,Seated cable row,Back,Cable,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-37,Barbell row,Back,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-38,Smith machine barbell row,Back,Smith machine,0,MISSING DEMONSTRATION
+builtin-39,Smith machine barbell row (reverse grip),Back,Smith machine,0,MISSING DEMONSTRATION
+builtin-40,T-bar row,Back,Landmine,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-41,Back extension,Back,Bodyweight,0,MISSING DEMONSTRATION
+builtin-42,Deadlift,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-43,EZ-bar curl,Biceps,EZ bar,0,MISSING DEMONSTRATION
+builtin-44,Incline dumbbell curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-45,Bayesian curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-46,Hammer curl,Biceps,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-47,Preacher curl,Biceps,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-48,Standing cable curl,Biceps,Cable,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-49,Standing cable rope curl,Biceps,Cable,0,MISSING DEMONSTRATION
+builtin-50,Seated machine curl,Biceps,Machine,0,MISSING DEMONSTRATION
+builtin-51,Rope pushdown,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-52,Bar pushdown,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-53,Single-arm cable pushdown,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-54,Overhead cable extension,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-55,Overhead dumbbell extension,Triceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-56,Overhead EZ-bar extension,Triceps,EZ bar,0,MISSING DEMONSTRATION
+builtin-57,Skull crusher (bar),Triceps,Bodyweight,0,MISSING DEMONSTRATION
+builtin-58,Skull crusher (dumbbell),Triceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-59,Triceps dip,Triceps,Bodyweight,0,MISSING DEMONSTRATION
+builtin-60,Machine triceps dip,Triceps,Machine,0,MISSING DEMONSTRATION
+builtin-61,Kneeling cable kickback,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-62,Hack squat,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-63,Barbell squat,Quads,Barbell,0,MISSING DEMONSTRATION
+builtin-64,Smith machine squat,Quads,Smith machine,0,MISSING DEMONSTRATION
+builtin-65,Smith machine front squat,Quads,Smith machine,0,MISSING DEMONSTRATION
+builtin-66,Leg press #1,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-67,Leg press #2,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-68,Machine leg press,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-69,Bulgarian split squat,Quads,Barbell,0,MISSING DEMONSTRATION
+builtin-70,Smith machine Bulgarian,Quads,Smith machine,0,MISSING DEMONSTRATION
+builtin-71,Smith machine lunge,Quads,Smith machine,0,MISSING DEMONSTRATION
+builtin-72,Leg extension #1,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-73,Leg extension #2,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-74,Romanian deadlift,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+builtin-75,Dumbbell Romanian deadlift,Hamstrings,Dumbbell,0,MISSING DEMONSTRATION
+builtin-76,Seated leg curl,Hamstrings,Machine,0,MISSING DEMONSTRATION
+builtin-77,Lying leg curl,Hamstrings,Machine,0,MISSING DEMONSTRATION
+builtin-78,Cable pull-through,Hamstrings,Cable,0,MISSING DEMONSTRATION
+builtin-79,Leg press (high foot position),Hamstrings,Machine,0,MISSING DEMONSTRATION
+builtin-80,Standing calf raise,Calves,Bodyweight,0,MISSING DEMONSTRATION
+builtin-81,Seated calf raise,Calves,Machine,0,MISSING DEMONSTRATION
+builtin-82,Machine calf raise,Calves,Machine,0,MISSING DEMONSTRATION
+builtin-83,Push-up,Chest,Bodyweight,0,MISSING DEMONSTRATION
+builtin-84,Weighted dip (chest),Chest,Bodyweight,0,MISSING DEMONSTRATION
+builtin-85,Decline barbell bench press,Chest,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-86,Incline barbell bench press,Chest,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-87,Machine chest fly,Chest,Machine,0,MISSING DEMONSTRATION
+builtin-88,Low-to-high cable fly,Chest,Cable,0,MISSING DEMONSTRATION
+builtin-89,Dumbbell squeeze press,Chest,Dumbbell,0,MISSING DEMONSTRATION
+builtin-90,Chin-up,Back,Bodyweight,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-91,Neutral-grip lat pulldown,Back,Cable,0,MISSING DEMONSTRATION
+builtin-92,Single-arm lat pulldown,Back,Cable,0,MISSING DEMONSTRATION
+builtin-93,Machine row,Back,Machine,0,MISSING DEMONSTRATION
+builtin-94,Inverted row,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-95,Rack pull,Back,Bodyweight,0,MISSING DEMONSTRATION
+builtin-96,Meadows row,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-97,Seal row,Back,Barbell,0,MISSING DEMONSTRATION
+builtin-98,Standing overhead press,Shoulders,Barbell,0,MISSING DEMONSTRATION
+builtin-99,Arnold press,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+builtin-100,Landmine press,Shoulders,Landmine,0,MISSING DEMONSTRATION
+builtin-101,Cable Y-raise,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-102,Behind-the-back cable lateral raise,Shoulders,Cable,0,MISSING DEMONSTRATION
+builtin-103,Barbell curl,Biceps,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-104,Concentration curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-105,Spider curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-106,Cable hammer curl,Biceps,Cable,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-107,Reverse curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+builtin-108,Close-grip bench press,Triceps,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-109,JM press,Triceps,Barbell,0,MISSING DEMONSTRATION
+builtin-110,Diamond push-up,Triceps,Bodyweight,0,MISSING DEMONSTRATION
+builtin-111,Cable cross-body extension,Triceps,Cable,0,MISSING DEMONSTRATION
+builtin-112,Front squat,Quads,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-113,Goblet squat,Quads,Dumbbell,0,MISSING DEMONSTRATION
+builtin-114,Walking lunge,Quads,Bodyweight,2,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-115,Step-up,Quads,Bodyweight,0,MISSING DEMONSTRATION
+builtin-116,Sissy squat,Quads,Barbell,0,MISSING DEMONSTRATION
+builtin-117,Pendulum squat,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-118,Belt squat,Quads,Machine,0,MISSING DEMONSTRATION
+builtin-119,Stiff-leg deadlift,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+builtin-120,Nordic curl,Hamstrings,Dumbbell,0,MISSING DEMONSTRATION
+builtin-121,Good morning,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+builtin-122,Single-leg Romanian deadlift,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+builtin-123,Glute-ham raise,Hamstrings,Bodyweight,0,MISSING DEMONSTRATION
+builtin-124,Barbell hip thrust,Glutes,Barbell,0,MISSING DEMONSTRATION
+builtin-125,Machine hip thrust,Glutes,Machine,0,MISSING DEMONSTRATION
+builtin-126,Glute bridge,Glutes,Bodyweight,0,MISSING DEMONSTRATION
+builtin-127,Cable kickback,Glutes,Cable,0,MISSING DEMONSTRATION
+builtin-128,Hip abduction machine,Glutes,Machine,0,MISSING DEMONSTRATION
+builtin-129,Sumo deadlift,Glutes,Barbell,0,MISSING DEMONSTRATION
+builtin-130,Reverse lunge,Glutes,Bodyweight,0,MISSING DEMONSTRATION
+builtin-131,Cable abduction,Glutes,Cable,0,MISSING DEMONSTRATION
+builtin-132,Leg press calf raise,Calves,Machine,0,MISSING DEMONSTRATION
+builtin-133,Single-leg calf raise,Calves,Bodyweight,0,MISSING DEMONSTRATION
+builtin-134,Donkey calf raise,Calves,Machine,0,MISSING DEMONSTRATION
+builtin-135,Tibialis raise,Calves,Bodyweight,0,MISSING DEMONSTRATION
+builtin-136,Hanging knee raise,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-137,Cable crunch,Core,Cable,0,MISSING DEMONSTRATION
+builtin-138,Plank,Core,Bodyweight,1,REVIEWED SOURCE — APP VISUAL PENDING
+builtin-139,Hanging leg raise,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-140,Ab wheel rollout,Core,Ab wheel,0,MISSING DEMONSTRATION
+builtin-141,Decline sit-up,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-142,Pallof press,Core,Barbell,0,MISSING DEMONSTRATION
+builtin-143,Russian twist,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-144,Dead bug,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-145,Side plank,Core,Bodyweight,0,MISSING DEMONSTRATION
+builtin-146,Treadmill walk (incline),Cardio,Cardio machine,0,MISSING DEMONSTRATION
+builtin-147,Stationary bike,Cardio,Cardio machine,0,MISSING DEMONSTRATION
+builtin-148,Rowing machine,Cardio,Machine,0,MISSING DEMONSTRATION
+builtin-149,Stair climber,Cardio,Cardio machine,0,MISSING DEMONSTRATION
+builtin-150,Elliptical,Cardio,Cardio machine,0,MISSING DEMONSTRATION
+builtin-151,Jump rope,Cardio,Jump rope,0,MISSING DEMONSTRATION
+builtin-152,Sled push,Cardio,Sled,0,MISSING DEMONSTRATION
+builtin-153,Assault bike,Cardio,Cardio machine,0,MISSING DEMONSTRATION
+builtin-154,Wrist curl,Forearms,Dumbbell,0,MISSING DEMONSTRATION
+builtin-155,Reverse wrist curl,Forearms,Dumbbell,0,MISSING DEMONSTRATION
+builtin-156,Farmer's carry,Forearms,Dumbbell,0,MISSING DEMONSTRATION
+builtin-157,Dead hang,Forearms,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-ab-crunch-machine,Ab Crunch Machine,Abdominals,Machine,0,MISSING DEMONSTRATION
+catalog-v2-alternate-heel-touchers,Alternate Heel Touchers,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-alternating-cable-shoulder-press,Alternating Cable Shoulder Press,Shoulders,Cable,0,MISSING DEMONSTRATION
+catalog-v2-alternating-kettlebell-press,Alternating Kettlebell Press,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-ankle-circles,Ankle Circles,Calves,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-arm-circles,Arm Circles,Shoulders,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-back-flyes---with-bands,Band reverse fly,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-ball-leg-curl,Ball Leg Curl,Hamstrings,Stability ball,0,MISSING DEMONSTRATION
+catalog-v2-band-assisted-pull-up,Band Assisted Pull-Up,Lats,Bands,0,MISSING DEMONSTRATION
+catalog-v2-band-good-morning,Band Good Morning,Hamstrings,Bands,0,MISSING DEMONSTRATION
+catalog-v2-band-hip-adductions,Band Hip Adductions,Hip adductors,Bands,0,MISSING DEMONSTRATION
+catalog-v2-band-pull-apart,Band Pull Apart,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-band-skull-crusher,Band Skull Crusher,Triceps,Bands,0,MISSING DEMONSTRATION
+catalog-v2-barbell-ab-rollout,Barbell Ab Rollout,Abdominals,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-hack-squat,Barbell Hack Squat,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-incline-shoulder-raise,Barbell Incline Shoulder Raise,Serratus anterior,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-lunge,Barbell Lunge,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-rear-delt-row,Barbell Rear Delt Row,Shoulders,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-seated-calf-raise,Barbell Seated Calf Raise,Calves,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-shrug,Barbell Shrug,Traps,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-barbell-shrug-behind-the-back,Barbell Shrug Behind The Back,Traps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-side-bend,Barbell Side Bend,Obliques,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-side-split-squat,Barbell Side Split Squat,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-barbell-step-ups,Barbell Step Ups,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-battling-ropes,Battling Ropes,Shoulders,Battle ropes,0,MISSING DEMONSTRATION
+catalog-v2-bench-dips,Bench Dips,Triceps,Bodyweight,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-bench-press---with-bands,Bench Press - With Bands,Chest,Bands,0,MISSING DEMONSTRATION
+catalog-v2-bent-over-two-dumbbell-row,Bent Over Two-Dumbbell Row,Upper back,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-bicycling,Outdoor cycling,Quadriceps,Bicycle,0,MISSING DEMONSTRATION
+catalog-v2-body-up,Body-Up,Triceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-bodyweight-squat,Bodyweight Squat,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-bodyweight-walking-lunge,Bodyweight Walking Lunge,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-box-jump-multiple-response,Box jump,Quadriceps; Glutes,Plyometric box,0,MISSING DEMONSTRATION
+catalog-v2-box-squat,Box Squat,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-burpees,Burpees,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-butt-kicks,Butt Kicks,Hamstrings,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-cable-deadlifts,Cable Deadlifts,Glutes; Hamstrings,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-hip-adduction,Cable Hip Adduction,Hip adductors,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-internal-rotation,Cable Internal Rotation,Shoulders,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-lying-triceps-extension,Cable Lying Triceps Extension,Triceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-preacher-curl,Cable Preacher Curl,Biceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-reverse-crunch,Cable Reverse Crunch,Abdominals,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-russian-twists,Cable Russian Twists,Obliques,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-seated-crunch,Cable Seated Crunch,Abdominals,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-shoulder-press,Cable Shoulder Press,Shoulders,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-shrugs,Cable Shrugs,Traps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-cable-wrist-curl,Cable Wrist Curl,Forearms,Cable,0,MISSING DEMONSTRATION
+catalog-v2-calf-raises---with-bands,Calf Raises - With Bands,Calves,Bands,0,MISSING DEMONSTRATION
+catalog-v2-calf-stretch-hands-against-wall,Calf Stretch Hands Against Wall,Calves,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-cat-stretch,Cat Stretch,Lower back,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-chair-lower-back-stretch,Chair Lower Back Stretch,Lats,Other,0,MISSING DEMONSTRATION
+catalog-v2-chest-and-front-of-shoulder-stretch,Chest And Front Of Shoulder Stretch,Chest,Other,0,MISSING DEMONSTRATION
+catalog-v2-childs-pose,Child's Pose,Lower back,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-clean,Clean,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-clean-pull,Clean Pull,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-clean-and-jerk,Clean and Jerk,Shoulders,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-clean-and-press,Clean and Press,Shoulders,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-cross-body-crunch,Cross-Body Crunch,Obliques; Abdominals,Bodyweight,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-cross-body-hammer-curl,Cross Body Hammer Curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-crossover-reverse-lunge,Curtsy lunge,Glutes; Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-crunches,Crunches,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-cuban-press,Cuban Press,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-decline-crunch,Decline Crunch,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-decline-dumbbell-bench-press,Decline Dumbbell Bench Press,Chest,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-decline-dumbbell-flyes,Decline Dumbbell Flyes,Chest,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-decline-push-up,Decline Push-Up,Chest,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-deficit-deadlift,Deficit Deadlift,Lower back,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-double-kettlebell-jerk,Double Kettlebell Jerk,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-double-kettlebell-push-press,Double Kettlebell Push Press,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-double-kettlebell-snatch,Double Kettlebell Snatch,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-drag-curl,Drag Curl,Biceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-bicep-curl,Dumbbell Bicep Curl,Biceps,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-dumbbell-clean,Dumbbell Clean,Hamstrings,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-floor-press,Dumbbell Floor Press,Chest; Triceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-lying-pronation,Dumbbell Lying Pronation,Forearms,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-lying-supination,Dumbbell Lying Supination,Forearms,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-one-arm-shoulder-press,Dumbbell One-Arm Shoulder Press,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-one-arm-upright-row,Dumbbell One-Arm Upright Row,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-scaption,Dumbbell Scaption,Shoulders,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-shrug,Dumbbell Shrug,Traps,Dumbbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-dumbbell-side-bend,Dumbbell Side Bend,Obliques,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-dumbbell-squat,Dumbbell Squat,Quadriceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-exercise-ball-crunch,Exercise Ball Crunch,Abdominals,Stability ball,0,MISSING DEMONSTRATION
+catalog-v2-exercise-ball-pull-in,Exercise Ball Pull-In,Abdominals,Stability ball,0,MISSING DEMONSTRATION
+catalog-v2-external-rotation-with-band,Band shoulder external rotation,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-external-rotation-with-cable,Cable shoulder external rotation,Shoulders,Cable,0,MISSING DEMONSTRATION
+catalog-v2-finger-curls,Finger Curls,Forearms,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-flat-bench-lying-leg-raise,Lying leg raise,Abdominals,Bodyweight,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-floor-press,Floor Press,Triceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-flutter-kicks,Flutter Kicks,Glutes,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-freehand-jump-squat,Bodyweight jump squat,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-front-plate-raise,Front Plate Raise,Shoulders,Weight plate,0,MISSING DEMONSTRATION
+catalog-v2-front-squats-with-two-kettlebells,Front Squats With Two Kettlebells,Quadriceps,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-groiners,Groiners,Hip adductors,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-handstand-push-ups,Handstand Push-Ups,Shoulders,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-hang-clean,Hang Clean,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-hang-snatch,Hang Snatch,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-high-cable-curls,High Cable Curls,Biceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-high-knees,High Knees,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-hip-extension-with-bands,Hip Extension with Bands,Glutes,Bands,0,MISSING DEMONSTRATION
+catalog-v2-hip-flexion-with-band,Hip Flexion with Band,Quadriceps,Bands,0,MISSING DEMONSTRATION
+catalog-v2-inchworm,Inchworm,Hamstrings,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-incline-cable-chest-press,Incline Cable Chest Press,Chest,Cable,0,MISSING DEMONSTRATION
+catalog-v2-incline-push-up,Incline Push-Up,Chest,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-internal-rotation-with-band,Internal Rotation with Band,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-isometric-neck-exercise---front-and-back,Isometric Neck Exercise - Front And Back,Neck,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-jackknife-sit-up,Jackknife Sit-Up,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-jumping-jacks,Jumping Jacks,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-figure-8,Kettlebell Figure 8,Abdominals,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-halo,Kettlebell Halo,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-one-legged-deadlift,Kettlebell One-Legged Deadlift,Hamstrings,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-overhead-triceps-extension,Kettlebell Overhead Triceps Extension,Triceps,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-sumo-high-pull,Kettlebell Sumo High Pull,Traps,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-thruster,Kettlebell Thruster,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-turkish-get-up-lunge-style,Kettlebell Turkish get-up,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-kettlebell-windmill,Kettlebell Windmill,Abdominals,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-knee-hip-raise-on-parallel-bars,Captain's chair knee raise,Abdominals,Captain's chair,0,MISSING DEMONSTRATION
+catalog-v2-kneeling-hip-flexor,Kneeling Hip Flexor,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-landmine-180s,Landmine rotation,Obliques; Abdominals,Landmine,0,MISSING DEMONSTRATION
+catalog-v2-lateral-bound,Lateral Bound,Hip adductors,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-lateral-raise---with-bands,Lateral Raise - With Bands,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-leverage-decline-chest-press,Leverage Decline Chest Press,Chest,Machine,0,MISSING DEMONSTRATION
+catalog-v2-leverage-high-row,Leverage High Row,Upper back,Machine,0,MISSING DEMONSTRATION
+catalog-v2-leverage-shrug,Leverage Shrug,Traps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-lying-cable-curl,Lying Cable Curl,Biceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-machine-triceps-extension,Machine Triceps Extension,Triceps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-medicine-ball-chest-pass,Medicine Ball Chest Pass,Chest,Medicine ball,0,MISSING DEMONSTRATION
+catalog-v2-medicine-ball-scoop-throw,Medicine Ball Scoop Throw,Glutes; Quadriceps,Medicine ball,0,MISSING DEMONSTRATION
+catalog-v2-monster-walk,Monster Walk,Hip abductors; Glutes,Bands,0,MISSING DEMONSTRATION
+catalog-v2-mountain-climbers,Mountain Climbers,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-muscle-up,Ring muscle-up,Lats; Triceps,Gymnastic rings,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-clean,One-Arm Kettlebell Clean,Hamstrings,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-floor-press,One-Arm Kettlebell Floor Press,Chest,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-push-press,One-Arm Kettlebell Push Press,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-row,One-Arm Kettlebell Row,Upper back,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-snatch,One-Arm Kettlebell Snatch,Shoulders,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-kettlebell-swings,One-Arm Kettlebell Swings,Hamstrings,Kettlebell,0,MISSING DEMONSTRATION
+catalog-v2-one-arm-dumbbell-bench-press,One Arm Dumbbell Bench Press,Chest,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-overhead-squat,Overhead Squat,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-pallof-press-with-rotation,Pallof Press With Rotation,Obliques; Abdominals,Cable,0,MISSING DEMONSTRATION
+catalog-v2-plate-pinch,Plate Pinch,Forearms,Weight plate,0,MISSING DEMONSTRATION
+catalog-v2-platform-hamstring-slides,Sliding hamstring curl,Hamstrings,Sliders,0,MISSING DEMONSTRATION
+catalog-v2-plyo-push-up,Plyo Push-up,Chest,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-power-clean,Power Clean,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-power-snatch,Power Snatch,Hamstrings,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-preacher-hammer-dumbbell-curl,Preacher Hammer Dumbbell Curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-push-up-wide,Push-Up Wide,Chest,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-push-press,Push Press,Shoulders,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-recumbent-bike,Recumbent Bike,Quadriceps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-reverse-barbell-preacher-curls,Reverse-grip EZ-bar preacher curl,Biceps,EZ-bar,0,MISSING DEMONSTRATION
+catalog-v2-reverse-cable-curl,Reverse Cable Curl,Biceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-reverse-crunch,Reverse Crunch,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-reverse-grip-bent-over-rows,Reverse Grip Bent-Over Rows,Upper back,Barbell,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-reverse-grip-triceps-pushdown,Reverse Grip Triceps Pushdown,Triceps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-reverse-hyperextension,Reverse Hyperextension,Hamstrings,Machine,0,MISSING DEMONSTRATION
+catalog-v2-ring-dips,Ring Dips,Triceps,Gymnastic rings,0,MISSING DEMONSTRATION
+catalog-v2-rope-climb,Rope Climb,Lats,Climbing rope,0,MISSING DEMONSTRATION
+catalog-v2-running-outdoor,"Running, Outdoor",Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-running-treadmill,"Running, Treadmill",Quadriceps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-scapular-pull-up,Scapular Pull-Up,Traps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-seated-band-hamstring-curl,Seated Band Hamstring Curl,Hamstrings,Bands,0,MISSING DEMONSTRATION
+catalog-v2-seated-dumbbell-curl,Seated Dumbbell Curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-seated-good-mornings,Seated Good Mornings,Lower back,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-seated-one-arm-cable-pulley-rows,Seated One-arm Cable Pulley Rows,Upper back,Cable,0,MISSING DEMONSTRATION
+catalog-v2-shoulder-press---with-bands,Shoulder Press - With Bands,Shoulders,Bands,0,MISSING DEMONSTRATION
+catalog-v2-side-leg-raises,Side Leg Raises,Hip abductors; Glutes,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-single-arm-push-up,Single-Arm Push-Up,Chest,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-single-leg-leg-extension,Single-Leg Leg Extension,Quadriceps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-single-leg-glute-bridge,Single Leg Glute Bridge,Glutes,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-sit-up,Sit-Up,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-smith-machine-behind-the-back-shrug,Smith Machine Behind the Back Shrug,Traps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-smith-machine-calf-raise,Smith Machine Calf Raise,Calves,Machine,0,MISSING DEMONSTRATION
+catalog-v2-smith-machine-close-grip-bench-press,Smith Machine Close-Grip Bench Press,Triceps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-smith-machine-upright-row,Smith Machine Upright Row,Traps,Machine,0,MISSING DEMONSTRATION
+catalog-v2-snatch,Snatch,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-split-jerk,Split Jerk,Shoulders; Quadriceps; Glutes,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-split-jump,Split Jump,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-standing-biceps-stretch,Standing Biceps Stretch,Biceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-standing-cable-lift,Standing Cable Lift,Obliques; Abdominals,Cable,0,MISSING DEMONSTRATION
+catalog-v2-standing-cable-wood-chop,Standing Cable Wood Chop,Obliques; Abdominals,Cable,0,MISSING DEMONSTRATION
+catalog-v2-standing-elevated-quad-stretch,Standing Elevated Quad Stretch,Quadriceps,Other,0,MISSING DEMONSTRATION
+catalog-v2-standing-leg-curl,Standing Leg Curl,Hamstrings,Machine,2,REVIEWED SOURCE — APP VISUAL PENDING
+catalog-v2-standing-long-jump,Standing Long Jump,Quadriceps,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-standing-palms-up-barbell-behind-the-back-wrist-curl,Standing Palms-Up Barbell Behind The Back Wrist Curl,Forearms,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-stomach-vacuum,Stomach Vacuum,Abdominals,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-superman,Superman,Lower back,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-suspended-push-up,Suspended Push-Up,Chest,Suspension straps,0,MISSING DEMONSTRATION
+catalog-v2-suspended-reverse-crunch,Suspended Reverse Crunch,Abdominals,Suspension straps,0,MISSING DEMONSTRATION
+catalog-v2-suspended-row,Suspended Row,Upper back,Suspension straps,0,MISSING DEMONSTRATION
+catalog-v2-suspended-split-squat,Suspended Split Squat,Quadriceps,Suspension straps,0,MISSING DEMONSTRATION
+catalog-v2-svend-press,Svend Press,Chest,Weight plate,0,MISSING DEMONSTRATION
+catalog-v2-swimming-freestyle,"Swimming, Freestyle",Lats,Pool,0,MISSING DEMONSTRATION
+catalog-v2-tate-press,Tate Press,Triceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-thigh-adductor,Thigh Adductor,Hip adductors,Machine,0,MISSING DEMONSTRATION
+catalog-v2-trap-bar-deadlift,Trap Bar Deadlift,Quadriceps; Glutes,Trap bar,0,MISSING DEMONSTRATION
+catalog-v2-tricep-dumbbell-kickback,Tricep Dumbbell Kickback,Triceps,Dumbbell,0,MISSING DEMONSTRATION
+catalog-v2-upright-cable-row,Upright Cable Row,Traps,Cable,0,MISSING DEMONSTRATION
+catalog-v2-upright-row---with-bands,Upright Row - With Bands,Traps,Bands,0,MISSING DEMONSTRATION
+catalog-v2-weighted-crunches,Weighted Crunches,Abdominals,Weight plate,0,MISSING DEMONSTRATION
+catalog-v2-worlds-greatest-stretch,World's greatest stretch,Hamstrings,Bodyweight,0,MISSING DEMONSTRATION
+catalog-v2-wrist-roller,Wrist Roller,Forearms,Wrist roller,0,MISSING DEMONSTRATION
+catalog-v2-zercher-squats,Zercher Squats,Quadriceps,Barbell,0,MISSING DEMONSTRATION
+catalog-v2-zottman-curl,Zottman Curl,Biceps,Dumbbell,0,MISSING DEMONSTRATION

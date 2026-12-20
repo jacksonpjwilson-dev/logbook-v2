@@ -3,6 +3,20 @@ import SwiftUI
 @testable import Logbook
 
 final class WorkoutMuscleMapTests: XCTestCase {
+    func testExerciseCatalogSearchUsesAliasesMusclesAndEquipmentTogether() throws {
+        let exercise = ExerciseDefinition(id: "stable", name: "Dumbbell row", group: "Lats", secondary: ["Biceps"], equipment: "Dumbbell", aliases: ["Single arm row"], primaryMuscles: ["Lats", "Upper back"])
+        XCTAssertTrue(exercise.matches(query: "single arm", muscle: "Lats", equipment: "Dumbbell"))
+        XCTAssertTrue(exercise.matches(query: "upper back dumbbell"))
+        XCTAssertFalse(exercise.matches(query: "row", muscle: "Chest"))
+        XCTAssertFalse(exercise.matches(query: "row", equipment: "Barbell"))
+        let old = Data(#"{"id":"legacy","name":"Custom curl","group":"Biceps","secondary":[],"equipment":"Cable","description":"Personal note","isCustom":true}"#.utf8)
+        let loaded = try JSONDecoder().decode(ExerciseDefinition.self, from: old)
+        XCTAssertEqual(loaded.primaryMuscleLabels, ["Biceps"])
+        XCTAssertNil(loaded.demonstrationAsset)
+        XCTAssertTrue(loaded.isCustom)
+        XCTAssertEqual(try JSONDecoder().decode(ExerciseDefinition.self, from: JSONEncoder().encode(exercise)), exercise)
+    }
+
     func testSixApprovedSplitsAndUnknownNames() {
         let back: Set<MuscleRegion> = [.upperBack, .lats, .lowerBack]
         let expected: [(String, Set<MuscleRegion>)] = [

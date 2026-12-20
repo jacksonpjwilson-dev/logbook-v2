@@ -36,6 +36,36 @@ final class LogbookStore: ObservableObject {
         return nil
     }
 
+    /// Append new stable seed identities once; never overwrite personal definitions,
+    /// plans or historical snapshots. A custom definition with the same name wins.
+    private static func mergeExerciseCatalog(_ training: inout TrainingState) -> Bool {
+        guard (training.exerciseCatalogRevision ?? 0) < 2,
+              let url = bundledJSON(named: "exercise-catalog"),
+              let data = try? Data(contentsOf: url),
+              let catalogue = try? JSONDecoder().decode([ExerciseDefinition].self, from: data) else { return false }
+        var ids = Set(training.exercises.map(\.id))
+        var names = Set(training.exercises.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+        for exercise in catalogue where exercise.id.hasPrefix("catalog-v2-") {
+            let name = exercise.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !ids.contains(exercise.id), !names.contains(name) else { continue }
+            training.exercises.append(exercise); ids.insert(exercise.id); names.insert(name)
+        }
+        // Supply illustrations only to unchanged seeded definitions. Imported or
+        // personally altered names/technique/equipment never receive a mismatched image.
+        for index in training.exercises.indices {
+            let existing = training.exercises[index]
+            guard !existing.isCustom, existing.demonstrationAsset == nil,
+                  let seed = catalogue.first(where: { $0.id == existing.id }),
+                  seed.name == existing.name, seed.description == existing.description,
+                  seed.equipment == existing.equipment, seed.group == existing.group else { continue }
+            training.exercises[index].demonstrationAsset = seed.demonstrationAsset
+            training.exercises[index].demonstrationAssets = seed.demonstrationAssets
+            training.exercises[index].attribution = seed.attribution
+        }
+        training.exerciseCatalogRevision = 2
+        return true
+    }
+
     init(repository: LogbookRepository = .shared) {
         self.repository = repository
         do {
@@ -53,6 +83,7 @@ final class LogbookStore: ObservableObject {
                let foods = try? JSONDecoder().decode([FoodDefinition].self, from: data) {
                 loaded.nutrition.foods = foods
             }
+            let migratedExerciseCatalog = Self.mergeExerciseCatalog(&loaded.training)
             let migratedTargetConfiguration = Self.migrateKnownSplitTargets(&loaded.training)
             let repairedSupplements = BackupImporter.repairImportedSupplementSchedules(in: &loaded)
             let migratedDailyLayout = loaded.home.migrateUntouchedDailyLayout()
@@ -67,7 +98,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if migratedTargetConfiguration || repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if migratedExerciseCatalog || migratedTargetConfiguration || repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
@@ -577,6 +608,8 @@ final class LogbookStore: ObservableObject {
             candidate.training.templates[templateIndex].exercises[rowIndex].muscle = replacement.group
             candidate.training.templates[templateIndex].exercises[rowIndex].equipment = replacement.equipment
             candidate.training.templates[templateIndex].exercises[rowIndex].trackingMode = replacement.trackingMode
+            candidate.training.templates[templateIndex].exercises[rowIndex].primaryMuscles = replacement.primaryMuscleLabels
+            candidate.training.templates[templateIndex].exercises[rowIndex].secondaryMuscles = replacement.secondary
             candidate.training.templates[templateIndex].version += 1
         }
         return state.training.templates.first(where: { $0.id == templateID })?.exercises.contains(where: { $0.id == exerciseID && $0.exerciseID == replacement.id }) == true
@@ -646,7 +679,9 @@ final class LogbookStore: ObservableObject {
                 name: exercise.name,
                 muscle: exercise.group,
                 equipment: exercise.equipment,
-                trackingMode: exercise.trackingMode
+                trackingMode: exercise.trackingMode,
+                primaryMuscles: exercise.primaryMuscleLabels,
+                secondaryMuscles: exercise.secondary
             ))
             state.training.templates[index].version += 1
         }
@@ -675,7 +710,9 @@ final class LogbookStore: ObservableObject {
                 sets: planned.sets.map { WorkoutSet(reps: $0.reps, kind: $0.kind) },
                 supersetID: planned.supersetID,
                 restSeconds: planned.restSeconds,
-                trackingMode: planned.trackingMode ?? state.training.exercises.first(where: { $0.id == planned.exerciseID })?.trackingMode
+                trackingMode: planned.trackingMode ?? state.training.exercises.first(where: { $0.id == planned.exerciseID })?.trackingMode,
+                primaryMuscles: planned.primaryMuscles,
+                secondaryMuscles: planned.secondaryMuscles
             )
         }
         let session = WorkoutSession(
@@ -720,7 +757,9 @@ final class LogbookStore: ObservableObject {
                 equipment: exercise.equipment,
                 sets: (0..<3).map { _ in WorkoutSet() },
                 restSeconds: nil,
-                trackingMode: exercise.trackingMode
+                trackingMode: exercise.trackingMode,
+                primaryMuscles: exercise.primaryMuscleLabels,
+                secondaryMuscles: exercise.secondary
             ))
         }
     }
@@ -738,6 +777,8 @@ final class LogbookStore: ObservableObject {
             state.training.activeSession?.exercises[sessionIndex].muscle = exercise.group
             state.training.activeSession?.exercises[sessionIndex].equipment = exercise.equipment
             state.training.activeSession?.exercises[sessionIndex].trackingMode = exercise.trackingMode
+            state.training.activeSession?.exercises[sessionIndex].primaryMuscles = exercise.primaryMuscleLabels
+            state.training.activeSession?.exercises[sessionIndex].secondaryMuscles = exercise.secondary
         }
         return state.training.activeSession?.exercises.contains(where: { $0.id == exerciseID && $0.exerciseID == exercise.id }) == true
     }

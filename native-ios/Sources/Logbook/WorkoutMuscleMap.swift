@@ -59,22 +59,22 @@ enum MuscleRegion: String, CaseIterable, Codable, Identifiable {
 
 extension WorkoutTemplate {
     var targetMuscles: Set<MuscleRegion> {
-        MuscleRegion.targets(name: name, exerciseMuscles: exercises.map(\.muscle), manual: targetMuscleIDs)
+        MuscleRegion.targets(name: name, exerciseMuscles: exercises.flatMap { $0.primaryMuscles ?? [$0.muscle] }, manual: targetMuscleIDs)
     }
     func secondaryTargets(in catalogue: [ExerciseDefinition]) -> Set<MuscleRegion> {
         if targetMuscleIDs != nil && targetMuscles.isEmpty { return [] }
-        let metadata = exercises.compactMap { row in catalogue.first { $0.id == row.exerciseID } }.flatMap(\.secondary)
+        let metadata = exercises.flatMap { row in row.secondaryMuscles ?? catalogue.first { $0.id == row.exerciseID }?.secondary ?? [] }
         return metadata.reduce(into: Set<MuscleRegion>()) { $0.formUnion(MuscleRegion.matching($1)) }.subtracting(targetMuscles)
     }
 }
 
 extension WorkoutSession {
     var targetMuscles: Set<MuscleRegion> {
-        MuscleRegion.targets(name: templateName, exerciseMuscles: exercises.map(\.muscle), manual: targetMuscleIDs)
+        MuscleRegion.targets(name: templateName, exerciseMuscles: exercises.flatMap { $0.primaryMuscles ?? [$0.muscle] }, manual: targetMuscleIDs)
     }
     func secondaryTargets(in catalogue: [ExerciseDefinition]) -> Set<MuscleRegion> {
         if targetMuscleIDs != nil && targetMuscles.isEmpty { return [] }
-        let metadata = exercises.compactMap { row in catalogue.first { $0.id == row.exerciseID } }.flatMap(\.secondary)
+        let metadata = exercises.flatMap { row in row.secondaryMuscles ?? catalogue.first { $0.id == row.exerciseID }?.secondary ?? [] }
         return metadata.reduce(into: Set<MuscleRegion>()) { $0.formUnion(MuscleRegion.matching($1)) }.subtracting(targetMuscles)
     }
 }

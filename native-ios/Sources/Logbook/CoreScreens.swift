@@ -96,7 +96,7 @@ struct ManageTrainingScreen: View {
                                 if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
                                 Text(template.name).font(editMode.isEditing ? .headline : .title3.bold())
                                 Text("\(template.exercises.count) exercises · \(template.exercises.reduce(0) { $0 + $1.sets.count }) planned sets").font(.subheadline).foregroundStyle(.secondary)
-                                if !editMode.isEditing && !template.exercises.isEmpty { Text(Array(Set(template.exercises.map(\.muscle))).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
+                                if !editMode.isEditing && !template.exercises.isEmpty { Text(Array(Set(template.exercises.flatMap { $0.primaryMuscles ?? [$0.muscle] })).sorted().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -517,53 +517,192 @@ struct WorkoutTemplateScreen: View {
 }
 
 struct ExercisePickerScreen: View {
-    @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
     let select: (ExerciseDefinition) -> Void
-    @State private var search = ""
-    @State private var showCustom = false
-
-    private var filtered: [ExerciseDefinition] {
-        guard !search.isEmpty else { return store.state.training.exercises }
-        return store.state.training.exercises.filter {
-            $0.name.localizedCaseInsensitiveContains(search) || $0.group.localizedCaseInsensitiveContains(search) ||
-                $0.equipment.localizedCaseInsensitiveContains(search) || $0.description.localizedCaseInsensitiveContains(search)
-        }
-    }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Button { showCustom = true } label: { Label("Create custom exercise", systemImage: "plus.circle") }
-                        .accessibilityIdentifier("exercise-picker-create-custom")
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-                Section("Built-in exercises · \(filtered.count)") {
-                    ForEach(filtered) { exercise in
-                        Button {
-                            select(exercise)
-                            dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(exercise.name).font(.headline)
-                                Text("\(exercise.group) · \(exercise.equipment)").font(.caption).foregroundStyle(.secondary)
-                            }
+            ExerciseCatalogList { exercise in select(exercise); dismiss() }
+                .navigationTitle("Choose exercise")
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+struct ExerciseLibraryScreen: View {
+    var body: some View { ExerciseCatalogList(select: nil).navigationTitle("Exercise Library") }
+}
+
+/// Both plan add/replace and the standalone library share filtering and details.
+private struct ExerciseCatalogList: View {
+    @EnvironmentObject private var store: LogbookStore
+    let select: ((ExerciseDefinition) -> Void)?
+    @State private var search = ""
+    @State private var muscle = "All muscles"
+    @State private var equipment = "All equipment"
+    @State private var showCustom = false
+    @State private var detail: ExerciseDefinition?
+
+    private var filtered: [ExerciseDefinition] {
+        store.state.training.exercises.filter {
+            $0.matches(query: search, muscle: muscle == "All muscles" ? nil : muscle,
+                       equipment: equipment == "All equipment" ? nil : equipment)
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    private var muscles: [String] { Array(Set(store.state.training.exercises.flatMap(\.primaryMuscleLabels))).sorted() }
+    private var equipmentOptions: [String] { Array(Set(store.state.training.exercises.map(\.equipment))).sorted() }
+
+    var body: some View {
+        List {
+            Section {
+                Button { showCustom = true } label: { Label("Create custom exercise", systemImage: "plus.circle") }
+                    .accessibilityIdentifier("exercise-picker-create-custom")
+                Picker("Muscle", selection: $muscle) {
+                    Text("All muscles").tag("All muscles")
+                    ForEach(muscles, id: \.self) { Text($0).tag($0) }
+                }.accessibilityIdentifier("exercise-library-muscle-filter")
+                Picker("Equipment", selection: $equipment) {
+                    Text("All equipment").tag("All equipment")
+                    ForEach(equipmentOptions, id: \.self) { Text($0).tag($0) }
+                }.accessibilityIdentifier("exercise-library-equipment-filter")
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+            Section("Exercises · \(filtered.count)") {
+                if filtered.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                }
+                ForEach(filtered) { exercise in
+                    if let select {
+                        HStack(spacing: 8) {
+                            Button { select(exercise) } label: { ExerciseCatalogRow(exercise: exercise) }
+                                .buttonStyle(.borderless).foregroundStyle(.primary)
+                                .accessibilityIdentifier("exercise-picker-result-\(exercise.id)")
+                            Button { detail = exercise } label: {
+                                Image(systemName: "info.circle").frame(width: 44, height: 44)
+                            }.buttonStyle(.borderless).accessibilityLabel("Technique and history for \(exercise.name)")
+                                .accessibilityIdentifier("exercise-library-info-\(exercise.id)")
                         }
-                        .foregroundStyle(.primary)
-                            .accessibilityIdentifier("exercise-picker-result-\(exercise.id)")
+                    } else {
+                        NavigationLink(destination: ExerciseCatalogDetail(exercise: exercise, select: nil)) {
+                            ExerciseCatalogRow(exercise: exercise)
+                        }.accessibilityIdentifier("exercise-library-result-\(exercise.id)")
                     }
-                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-            }
-            .navigationTitle("Choose exercise")
-        .logbookPageStyle(.training)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-            .searchable(text: $search, prompt: "Exercise, muscle, or equipment")
-            .sheet(isPresented: $showCustom) {
-                CustomExerciseScreen { item in select(item); dismiss() }
-                    .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+                }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+        }
+        .logbookPageStyle(.training).navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, prompt: "Name, alias, muscle, or equipment")
+        .sheet(item: $detail) { exercise in
+            NavigationStack {
+                ExerciseCatalogDetail(exercise: exercise, select: select)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { detail = nil } } }
             }
         }
+        .sheet(isPresented: $showCustom) {
+            CustomExerciseScreen { item in
+                if let select { select(item) }
+            }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        }
+    }
+}
+
+private struct ExerciseCatalogRow: View {
+    let exercise: ExerciseDefinition
+    var body: some View {
+        HStack(spacing: 12) {
+            if let asset = exercise.demonstrationAsset {
+                Image(asset).resizable().scaledToFit().frame(width: 64, height: 64).background(.white, in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(exercise.name).font(.headline)
+                Text("\(exercise.primaryMuscleLabels.joined(separator: " · ")) · \(exercise.equipment)")
+                    .font(.caption).foregroundStyle(.secondary)
+                if exercise.isCustom { Text("Custom exercise").font(.caption2).foregroundStyle(.secondary) }
+            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+        }
+    }
+}
+
+private struct ExerciseCatalogDetail: View {
+    @EnvironmentObject private var store: LogbookStore
+    @Environment(\.dismiss) private var dismiss
+    let exercise: ExerciseDefinition
+    let select: ((ExerciseDefinition) -> Void)?
+    @State private var addedTo: String?
+    private var history: [WorkoutSession] {
+        store.state.training.visibleCompletedSessions.filter {
+            $0.exercises.contains { $0.exerciseID == exercise.id }
+        }.sorted { $0.startedAt > $1.startedAt }
+    }
+    var body: some View {
+        List {
+            Section("Technique") {
+                if let assets = exercise.demonstrationAssets, !assets.isEmpty {
+                    HStack {
+                        ForEach(assets, id: \.self) { asset in Image(asset).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 280) }
+                    }.padding(8).background(.white, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityElement(children: .ignore).accessibilityLabel("Demonstration positions for \(exercise.name)")
+                        .accessibilityAddTraits(.isImage).accessibilityIdentifier("exercise-library-demonstration")
+                } else if let asset = exercise.demonstrationAsset {
+                    Image(asset).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 280)
+                        .padding(8).background(.white, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityLabel("Demonstration of \(exercise.name)")
+                } else {
+                    Text("Demonstration image unavailable for this exercise.").font(.footnote).foregroundStyle(.secondary)
+                }
+                LabeledContent("Primary", value: exercise.primaryMuscleLabels.joined(separator: " · "))
+                    .accessibilityElement(children: .ignore).accessibilityLabel("Primary muscles")
+                    .accessibilityValue(exercise.primaryMuscleLabels.joined(separator: " · "))
+                    .accessibilityIdentifier("exercise-library-primary")
+                if !exercise.secondary.isEmpty { LabeledContent("Secondary", value: exercise.secondary.joined(separator: " · ")) }
+                LabeledContent("Equipment", value: exercise.equipment)
+                LabeledContent("Measurements", value: (exercise.trackingMode ?? .weightAndReps).title)
+                if let aliases = exercise.aliases, !aliases.isEmpty { LabeledContent("Also called", value: aliases.joined(separator: " · ")) }
+                DisclosureGroup("Full technique notes") {
+                    Text(exercise.description.isEmpty ? "No technique notes saved." : exercise.description)
+                }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+            Section {
+                if let select {
+                    Button { select(exercise); dismiss() } label: { Label("Choose this exercise", systemImage: "plus.circle.fill").frame(minHeight: 44) }
+                        .accessibilityIdentifier("exercise-library-choose")
+                } else {
+                    Menu {
+                        ForEach(store.state.training.templates) { template in
+                            Button(template.name) { store.appendExercise(exercise, toTemplate: template.id); addedTo = template.name }
+                        }
+                    } label: { Label("Add to Workout", systemImage: "plus.circle.fill").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
+                        .buttonStyle(.bordered).disabled(store.state.training.templates.isEmpty).accessibilityIdentifier("exercise-library-add-to-workout")
+                    if store.state.training.templates.isEmpty { Text("Create a workout in Manage Program first.").font(.footnote).foregroundStyle(.secondary) }
+                    if store.state.training.activeSession != nil {
+                        Button("Add to current session", systemImage: "plus") { store.addExerciseToActive(exercise); addedTo = "current session" }
+                    }
+                    if let addedTo { Label("Added to \(addedTo)", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+            Section("Your recorded history · \(history.count)") {
+                if history.isEmpty { Text("No completed sessions for this exercise yet.").foregroundStyle(.secondary) }
+                ForEach(history) { session in
+                    NavigationLink(destination: WorkoutHistoryDetailScreen(sessionID: session.id)) {
+                        VStack(alignment: .leading) {
+                            Text(session.templateName)
+                            Text(session.localDate).font(.caption).foregroundStyle(.secondary)
+                            let completed = session.exercises.filter { $0.exerciseID == exercise.id }.flatMap(\.sets).filter(\.completed)
+                            Text("\(completed.count) completed sets").font(.caption)
+                        }
+                    }
+                }
+            }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+            if let credit = exercise.attribution {
+                Section("Sources and licenses") {
+                    if let source = URL(string: credit.sourceURL) { Link("Exercise source · \(credit.author)", destination: source) }
+                    if let license = URL(string: credit.licenseURL) { Link(credit.license, destination: license) }
+                    if let author = credit.imageAuthor { Text("Demonstration: \(author)").font(.footnote) }
+                    if let license = credit.imageLicense, let url = credit.imageLicenseURL, let destination = URL(string: url) { Link(license, destination: destination) }
+                    if let url = credit.imageSourceURL, let destination = URL(string: url) { Link("Original demonstration source", destination: destination) }
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+            }
+        }.navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline).logbookPageStyle(.training)
     }
 }
 

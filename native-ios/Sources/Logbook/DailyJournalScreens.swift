@@ -351,6 +351,9 @@ struct TrainingScreen: View {
                 }
             }
             JournalCard(title: "Training tools", symbol: "dumbbell.fill", area: .training) {
+                NavigationLink(destination: ExerciseLibraryScreen()) {
+                    HStack { Label("Exercise Library", systemImage: "books.vertical"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
+                }.accessibilityIdentifier("training-exercise-library")
                 NavigationLink(destination: WorkoutCalendarScreen(usesOwnNavigationStack: false)) {
                     HStack { Label("Training history", systemImage: "calendar"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
                 }.accessibilityIdentifier("training-history")

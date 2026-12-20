@@ -1,0 +1,307 @@
+{
+  "Band_Assisted_Pull-Up": {
+    "equipment": "Bands",
+    "trackingMode": "reps",
+    "aliases": [
+      "Band-assisted pullup"
+    ]
+  },
+  "Back_Flyes_-_With_Bands": {
+    "name": "Band reverse fly",
+    "aliases": [
+      "Band rear-delt fly"
+    ]
+  },
+  "Ball_Leg_Curl": {
+    "trackingMode": "reps"
+  },
+  "Barbell_Ab_Rollout": {
+    "trackingMode": "reps"
+  },
+  "Barbell_Incline_Shoulder_Raise": {
+    "primaryMuscles": [
+      "Serratus anterior"
+    ],
+    "secondary": [
+      "Shoulders"
+    ]
+  },
+  "Barbell_Side_Bend": {
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "secondary": [
+      "Abdominals"
+    ]
+  },
+  "Battling_Ropes": {
+    "equipment": "Battle ropes",
+    "trackingMode": "duration"
+  },
+  "Bicycling": {
+    "name": "Outdoor cycling",
+    "equipment": "Bicycle"
+  },
+  "Box_Jump_Multiple_Response": {
+    "name": "Box jump",
+    "equipment": "Plyometric box",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Glutes"
+    ],
+    "secondary": [
+      "Hamstrings",
+      "Calves"
+    ]
+  },
+  "Burpees": {
+    "trackingMode": "reps"
+  },
+  "Cable_Deadlifts": {
+    "primaryMuscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Lower back"
+    ]
+  },
+  "Cable_Russian_Twists": {
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "secondary": [
+      "Abdominals"
+    ]
+  },
+  "Crossover_Reverse_Lunge": {
+    "name": "Curtsy lunge",
+    "primaryMuscles": [
+      "Glutes",
+      "Quadriceps"
+    ],
+    "secondary": [
+      "Hip adductors"
+    ],
+    "trackingMode": "reps"
+  },
+  "Cross-Body_Crunch": {
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals"
+    ]
+  },
+  "Dumbbell_Floor_Press": {
+    "primaryMuscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "secondary": [
+      "Shoulders"
+    ]
+  },
+  "Dumbbell_Side_Bend": {
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "secondary": [
+      "Abdominals"
+    ]
+  },
+  "External_Rotation_with_Band": {
+    "name": "Band shoulder external rotation"
+  },
+  "External_Rotation_with_Cable": {
+    "name": "Cable shoulder external rotation"
+  },
+  "Flutter_Kicks": {
+    "trackingMode": "reps"
+  },
+  "Freehand_Jump_Squat": {
+    "name": "Bodyweight jump squat",
+    "trackingMode": "reps"
+  },
+  "Front_Plate_Raise": {
+    "equipment": "Weight plate"
+  },
+  "Inchworm": {
+    "trackingMode": "reps"
+  },
+  "Kettlebell_Turkish_Get-Up_Lunge_style": {
+    "name": "Kettlebell Turkish get-up",
+    "aliases": [
+      "Turkish get up",
+      "TGU"
+    ]
+  },
+  "Knee_Hip_Raise_On_Parallel_Bars": {
+    "name": "Captain's chair knee raise",
+    "equipment": "Captain's chair",
+    "trackingMode": "reps"
+  },
+  "Landmine_180s": {
+    "name": "Landmine rotation",
+    "equipment": "Landmine",
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals"
+    ]
+  },
+  "Medicine_Ball_Scoop_Throw": {
+    "primaryMuscles": [
+      "Glutes",
+      "Quadriceps"
+    ],
+    "secondary": [
+      "Shoulders",
+      "Abdominals"
+    ]
+  },
+  "Monster_Walk": {
+    "trackingMode": "reps",
+    "primaryMuscles": [
+      "Hip abductors",
+      "Glutes"
+    ]
+  },
+  "Muscle_Up": {
+    "name": "Ring muscle-up",
+    "equipment": "Gymnastic rings",
+    "trackingMode": "reps",
+    "primaryMuscles": [
+      "Lats",
+      "Triceps"
+    ],
+    "secondary": [
+      "Biceps",
+      "Chest"
+    ]
+  },
+  "Pallof_Press_With_Rotation": {
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals"
+    ]
+  },
+  "Plate_Pinch": {
+    "equipment": "Weight plate"
+  },
+  "Platform_Hamstring_Slides": {
+    "name": "Sliding hamstring curl",
+    "equipment": "Sliders",
+    "trackingMode": "reps"
+  },
+  "Reverse_Barbell_Preacher_Curls": {
+    "name": "Reverse-grip EZ-bar preacher curl"
+  },
+  "Ring_Dips": {
+    "equipment": "Gymnastic rings",
+    "trackingMode": "reps"
+  },
+  "Rope_Climb": {
+    "equipment": "Climbing rope",
+    "trackingMode": "duration"
+  },
+  "Seated_Band_Hamstring_Curl": {
+    "equipment": "Bands"
+  },
+  "Side_Leg_Raises": {
+    "primaryMuscles": [
+      "Hip abductors",
+      "Glutes"
+    ],
+    "secondary": [],
+    "trackingMode": "reps"
+  },
+  "Split_Jerk": {
+    "primaryMuscles": [
+      "Shoulders",
+      "Quadriceps",
+      "Glutes"
+    ],
+    "secondary": [
+      "Triceps",
+      "Calves"
+    ]
+  },
+  "Standing_Biceps_Stretch": {
+    "equipment": "Bodyweight"
+  },
+  "Standing_Cable_Lift": {
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals"
+    ]
+  },
+  "Standing_Cable_Wood_Chop": {
+    "primaryMuscles": [
+      "Obliques",
+      "Abdominals"
+    ]
+  },
+  "Superman": {
+    "trackingMode": "duration"
+  },
+  "Suspended_Push-Up": {
+    "equipment": "Suspension straps",
+    "trackingMode": "reps"
+  },
+  "Suspended_Reverse_Crunch": {
+    "equipment": "Suspension straps",
+    "trackingMode": "reps"
+  },
+  "Suspended_Row": {
+    "equipment": "Suspension straps",
+    "trackingMode": "reps",
+    "description": "Secure suspension straps to a rated anchor. Hold the handles, lean back with a straight body and extend your arms. Pull your chest toward the handles while drawing your shoulder blades together; lower under control without letting your hips sag."
+  },
+  "Suspended_Split_Squat": {
+    "equipment": "Suspension straps",
+    "trackingMode": "reps"
+  },
+  "Svend_Press": {
+    "equipment": "Weight plate"
+  },
+  "Swimming_Freestyle": {
+    "equipment": "Pool"
+  },
+  "Trap_Bar_Deadlift": {
+    "equipment": "Trap bar",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Glutes"
+    ],
+    "secondary": [
+      "Hamstrings",
+      "Lower back"
+    ]
+  },
+  "Weighted_Crunches": {
+    "equipment": "Weight plate"
+  },
+  "Wrist_Roller": {
+    "equipment": "Wrist roller"
+  },
+  "Worlds_Greatest_Stretch": {
+    "name": "World's greatest stretch"
+  },
+  "Mountain_Climbers": {
+    "primaryMuscles": [
+      "Abdominals"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Shoulders"
+    ],
+    "trackingMode": "duration"
+  },
+  "Flat_Bench_Lying_Leg_Raise": {
+    "name": "Lying leg raise",
+    "aliases": [
+      "Flat bench lying leg raise"
+    ],
+    "equipment": "Bodyweight",
+    "description": "Lie on your back on a mat, with your legs extended. Keep your lower back supported and brace your abdomen. Raise your legs under control without swinging, then lower only as far as you can keep your back supported."
+  }
+}

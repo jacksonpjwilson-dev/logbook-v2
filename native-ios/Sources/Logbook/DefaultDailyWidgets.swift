@@ -147,7 +147,7 @@ struct DefaultDailyWidgetView: View {
         let name = active?.templateName ?? template?.name ?? "No workout planned"
         let names = active?.exercises.map(\.name) ?? template?.exercises.map(\.name) ?? []
         let rows = active?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? template?.exercises.map { WorkoutPreviewRow(name: $0.name, sets: $0.sets.count) } ?? []
-        let groups = MuscleRegion.targets(name: name, exerciseMuscles: active?.exercises.map(\.muscle) ?? template?.exercises.map(\.muscle) ?? [], manual: active == nil ? template?.targetMuscleIDs : active?.targetMuscleIDs).map(\.rawValue).sorted()
+        let groups = (active?.targetMuscles ?? template?.targetMuscles ?? []).map(\.rawValue).sorted()
         let sets = active?.exercises.reduce(0) { $0 + $1.sets.count } ?? template?.exercises.reduce(0) { $0 + $1.sets.count } ?? 0
         let last = state.training.visibleCompletedSessions.filter {
             (template != nil && $0.templateID == template?.id) || ($0.templateID == nil && $0.templateName == name)
