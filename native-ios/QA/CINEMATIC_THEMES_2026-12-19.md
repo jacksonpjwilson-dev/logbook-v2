@@ -44,7 +44,12 @@ Final frozen-source captures: all eight populated Daily and all eight empty Dail
 
 These are original generated artworks matched in subject/material/composition, **not pixel-identical recreations**. Standalone original wallpaper masters were not supplied. No generic gradient substituted for artwork. Semantic green/blue/purple/gold accents deliberately preserve the explicit product rule rather than copying the concepts' uniformly themed ring colors. Existing approved widget geometry/navigation/data take precedence over illustrative mockup layouts/sample values. Actual images show full wallpaper coverage and readable controls on both sizes. Small empty Habits labels can ellipsize at the existing fixed footprint; this pre-existing layout limitation is not claimed fixed by a theme expansion. User visual approval and native-detail equivalence remain separate from this inspected review.
 
-## Publication, deployment and remaining gates
+## Successful USB deployment follow-up
+
+Permanent `ci/deploy-iphone.py` completed on **iPhone 16 Plus / iOS 27.2.1** using actual **wired USB**. Signed app/widget/Watch build and strict code-signature verification passed; the update was installed over the existing application and normal PID **8656** survived **15 seconds**. **The cinematic-theme update is installed.** Deployed revision **`8cd72dc87c64bfa4b0525998bd5a528c677e5d24`** is the QA-only child of application source `3c3aa362be6708abe2c1f9028dc3d9f81bde5899`; all **180** frozen application/resource/test inputs match, allowing only the established signing-copy App Group substitution. Data, identity, HealthKit-off policy and unrelated working copies remain preserved; no main merge. Evidence: `native-ios/QA/artifacts/cinematic-themes-usb-final/summary.json`. Technical launch survival is distinct from user functional/visual approval. Previous disconnected attempts remain historical; no tests were rerun for this deployment-only follow-up. Independent CI and prior manual QA gaps remain as recorded below. A subsequent documentation-only commit records this receipt.
+
+## Publication and historical pending deployment
+
 
 Published application source **`3c3aa362be6708abe2c1f9028dc3d9f81bde5899`**, tree `9042b59b53a43b9e66a9560f06319af4c3d29726`, on unmerged `codex/default-theme-gate1`. All **180** app/resource/test inputs match the frozen final test/capture manifest and published commit, with zero mismatches. Signed build copy matches except the established App Group substitution. A subsequent QA-only commit records this result without changing application inputs.
 
