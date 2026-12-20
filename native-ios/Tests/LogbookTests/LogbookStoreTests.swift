@@ -3,6 +3,119 @@ import XCTest
 
 @MainActor
 final class LogbookStoreTests: XCTestCase {
+    func testDatedMealDeletionRecalculatesAllMacrosAndUndoPreservesHistory() throws {
+        let repository = temporaryRepository()
+        let store = LogbookStore(repository: repository)
+        let meal = try XCTUnwrap(store.state.nutrition.meals.first)
+        let food = FoodDefinition(id: "qa-sushi", name: "Sushi", basisAmount: 1, basisUnit: "item", calories: 195, protein: 10, carbohydrates: 32, fat: 3)
+        for day in ["2026-12-19", "2026-12-20", "2026-12-20"] {
+            XCTAssertTrue(store.logFood(food, meal: meal, quantity: 1, unit: "item", confirmed: true, date: day))
+        }
+        let receipt = try XCTUnwrap(store.deleteLoggedMeal(meal.id, on: "2026-12-20"))
+        XCTAssertEqual(receipt.logs.count, 2)
+        let totals = store.state.nutritionTotals(on: "2026-12-20")
+        XCTAssertEqual(totals.calories ?? 0, 0)
+        XCTAssertEqual(totals.protein ?? 0, 0)
+        XCTAssertEqual(totals.carbohydrates ?? 0, 0)
+        XCTAssertEqual(totals.fat ?? 0, 0)
+        XCTAssertEqual(store.state.nutritionTotals(on: "2026-12-19").calories, 195)
+        XCTAssertTrue(store.state.nutrition.meals.contains(meal))
+        XCTAssertNil(store.deleteLoggedMeal(meal.id, on: "2026-12-20"))
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertEqual(reopened.state.nutritionTotals(on: "2026-12-20").calories ?? 0, 0)
+        XCTAssertTrue(reopened.undoFoodDeletion(receipt))
+        XCTAssertFalse(reopened.undoFoodDeletion(receipt))
+        XCTAssertEqual(reopened.state.nutritionTotals(on: "2026-12-20").calories, 390)
+        XCTAssertEqual(reopened.state.nutrition.logs.count, 3)
+        XCTAssertNotNil(reopened.deleteLoggedMeal(meal.id, on: "2026-12-19"))
+        XCTAssertEqual(reopened.state.nutritionTotals(on: "2026-12-20").calories, 390, "Deleting yesterday cannot change today")
+    }
+
+    func testFoodDeletionRejectsWrongDateAndConflictingUndo() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let meal = try XCTUnwrap(store.state.nutrition.meals.first)
+        let food = FoodDefinition(id: "qa-grams", name: "Food", basisAmount: 100, basisUnit: "g", calories: 200, protein: 10, carbohydrates: 30, fat: 4)
+        XCTAssertTrue(store.logFood(food, meal: meal, quantity: 25.5, unit: "g", confirmed: true, date: "2026-12-20"))
+        let log = try XCTUnwrap(store.state.nutrition.logs.first)
+        XCTAssertNil(store.deleteFoodEntries([log.id], on: "2026-12-19"))
+        let first = try XCTUnwrap(store.deleteFoodEntries([log.id], on: log.date, at: Date(timeIntervalSince1970: 100)))
+        XCTAssertTrue(store.undoFoodDeletion(first))
+        let second = try XCTUnwrap(store.deleteFoodEntries([log.id], on: log.date, at: Date(timeIntervalSince1970: 200)))
+        XCTAssertFalse(store.undoFoodDeletion(first))
+        XCTAssertTrue(store.undoFoodDeletion(second))
+        XCTAssertEqual(store.state.nutrition.logs.first?.quantity, 25.5)
+        XCTAssertEqual(store.state.nutritionTotals(on: log.date).calories ?? 0, 51, accuracy: 0.001)
+    }
+
+    func testArchivedMealOrphanCanBeMovedWithoutChangingNutrientSnapshot() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let meal = try XCTUnwrap(store.state.nutrition.meals.first)
+        let destination = try XCTUnwrap(store.state.nutrition.meals.last)
+        let food = FoodDefinition(id: "qa-volume", name: "Milk", basisAmount: 100, basisUnit: "ml", calories: 60, protein: 3, carbohydrates: 5, fat: 3)
+        XCTAssertTrue(store.logFood(food, meal: meal, quantity: 125.5, unit: "ml", confirmed: true, date: "2026-12-20"))
+        let log = try XCTUnwrap(store.state.nutrition.logs.first)
+        store.removeMeal(meal.id)
+        XCTAssertEqual(store.state.nutritionTotals(on: log.date).calories ?? 0, 75.3, accuracy: 0.001)
+        XCTAssertFalse(store.moveFoodEntry(log.id, on: "2026-12-19", to: destination.id))
+        XCTAssertTrue(store.moveFoodEntry(log.id, on: log.date, to: destination.id))
+        var expected = log
+        expected.mealID = destination.id
+        expected.mealName = destination.name
+        XCTAssertEqual(store.state.nutrition.logs.first, expected)
+    }
+
+    func testFoodDefinitionEditsAndArchiveDoNotRewriteHistoricalSnapshots() throws {
+        let repository = temporaryRepository()
+        let store = LogbookStore(repository: repository)
+        let meal = try XCTUnwrap(store.state.nutrition.meals.first)
+        var food = FoodDefinition(id: "qa-definition", name: "Sandwich", basisAmount: 1, basisUnit: "item", calories: 195, protein: 10, carbohydrates: 32, fat: 3)
+        store.addFoodDefinition(food)
+        XCTAssertTrue(store.logFood(food, meal: meal, quantity: 1.5, unit: "item", confirmed: true, date: "2026-12-19"))
+        let snapshot = try XCTUnwrap(store.state.nutrition.logs.first)
+        food.name = "Updated sandwich"; food.calories = 250; food.archivedAt = .now
+        food.isPersonal = true
+        store.addFoodDefinition(food)
+        XCTAssertEqual(store.state.nutrition.logs.first, snapshot)
+        var providerCopy = food
+        providerCopy.archivedAt = nil; providerCopy.isPersonal = false; providerCopy.calories = 999
+        store.cacheFoodDefinitions([providerCopy])
+        XCTAssertEqual(store.state.nutrition.foods.first { $0.id == food.id }, food, "Provider refresh cannot overwrite the user’s edit or archive")
+        let reopened = LogbookStore(repository: repository)
+        XCTAssertNotNil(reopened.state.nutrition.foods.first { $0.id == food.id }?.archivedAt)
+        XCTAssertEqual(reopened.state.nutritionTotals(on: snapshot.date).calories, 292.5)
+        food.archivedAt = nil; reopened.addFoodDefinition(food)
+        XCTAssertNil(reopened.state.nutrition.foods.first { $0.id == food.id }?.archivedAt)
+    }
+
+    func testMixedUnitMealDeletionAndSingleDuplicateDeletionUseLogIdentities() throws {
+        let store = LogbookStore(repository: temporaryRepository())
+        let meal = try XCTUnwrap(store.state.nutrition.meals.first)
+        let day = "2026-12-20"
+        let foods = [
+            FoodDefinition(id: "qa-g", name: "Grams", basisAmount: 100, basisUnit: "g", calories: 100, protein: 10, carbohydrates: 20, fat: 3),
+            FoodDefinition(id: "qa-ml", name: "Volume", basisAmount: 100, basisUnit: "ml", calories: 50, protein: 2, carbohydrates: 5, fat: 1),
+            FoodDefinition(id: "recipe-qa", name: "Recipe serving", basisAmount: 1, basisUnit: "item", calories: 195, protein: 10, carbohydrates: 30, fat: 5)
+        ]
+        for food in foods { XCTAssertTrue(store.logFood(food, meal: meal, quantity: food.basisAmount, unit: food.basisUnit, confirmed: true, date: day)) }
+        XCTAssertTrue(store.logFood(foods[2], meal: meal, quantity: 1, unit: "item", confirmed: true, date: day))
+        let duplicate = try XCTUnwrap(store.state.nutrition.logs.last)
+        let single = try XCTUnwrap(store.deleteFoodEntries([duplicate.id], on: day))
+        XCTAssertEqual(store.state.nutritionTotals(on: day).calories, 345)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).protein, 22)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).carbohydrates, 55)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).fat, 9)
+        XCTAssertEqual(store.state.nutrition.logs.filter { $0.foodID == "recipe-qa" && $0.deletedAt == nil }.count, 1)
+        XCTAssertTrue(store.undoFoodDeletion(single))
+        let mealReceipt = try XCTUnwrap(store.deleteLoggedMeal(meal.id, on: day))
+        XCTAssertEqual(mealReceipt.logs.count, 4)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).calories ?? 0, 0)
+        XCTAssertTrue(store.undoFoodDeletion(mealReceipt))
+        XCTAssertEqual(store.state.nutritionTotals(on: day).calories, 540)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).protein, 32)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).carbohydrates, 85)
+        XCTAssertEqual(store.state.nutritionTotals(on: day).fat, 14)
+    }
+
     func testNutritionHistorySeriesExcludesDeletedEntriesAndAggregatesSameDay() throws {
         var first = FoodLog(
             foodID: "oats", foodName: "Oats", mealID: UUID(), mealName: "Breakfast",

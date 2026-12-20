@@ -1,6 +1,6 @@
 # Requirements progress (generated)
 
-Source: `native-ios/QA/REQUIREMENTS_TRACEABILITY.csv`; requirements counted: **80**.
+Source: `native-ios/QA/REQUIREMENTS_TRACEABILITY.csv`; requirements counted: **82**.
 
 This is a count of tracker rows, not a completion percentage. `VERIFIED` reflects only the evidence recorded on that row; visual approval remains separately identified.
 
@@ -8,7 +8,7 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 |---|---:|
 | VERIFIED | 18 |
 | IMPLEMENTED — UNVERIFIED | 11 |
-| IN PROGRESS | 33 |
+| IN PROGRESS | 35 |
 | NOT STARTED | 16 |
 | BLOCKED | 2 |
 
@@ -21,6 +21,7 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 | Daily interaction and logging | 1 | 0 | 0 | 1 | 0 | 0 |
 | Dashboard polish | 1 | 0 | 0 | 1 | 0 | 0 |
 | Data safety / persistence | 5 | 0 | 0 | 3 | 2 | 0 |
+| Food | 2 | 0 | 0 | 2 | 0 | 0 |
 | Food / Nutrition | 9 | 4 | 5 | 0 | 0 | 0 |
 | Home / Visuals | 10 | 1 | 2 | 7 | 0 | 0 |
 | Native Apple integrations | 5 | 0 | 0 | 3 | 1 | 1 |

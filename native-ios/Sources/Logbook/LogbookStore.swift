@@ -1000,7 +1000,11 @@ final class LogbookStore: ObservableObject {
         guard !valid.isEmpty else { return }
         transact { state in
             for food in valid {
-                if let index = state.nutrition.foods.firstIndex(where: { $0.id == food.id }) { state.nutrition.foods[index] = food }
+                if let index = state.nutrition.foods.firstIndex(where: { $0.id == food.id }) {
+                    // Provider refreshes cannot undo a deliberate archive or a personal edit.
+                    guard state.nutrition.foods[index].archivedAt == nil, state.nutrition.foods[index].isPersonal != true else { continue }
+                    state.nutrition.foods[index] = food
+                }
                 else { state.nutrition.foods.append(food) }
             }
         }
@@ -1239,10 +1243,75 @@ final class LogbookStore: ObservableObject {
         return state.nutrition.water.first(where: { $0.id == id && $0.deletedAt == nil })?.milliliters == milliliters
     }
 
+    /// A receipt identifies a persisted deletion operation, so Undo cannot restore a
+    /// subsequently edited, moved, restored or deleted entry by accident.
+    struct FoodDeletionReceipt: Equatable {
+        let logs: [FoodLog]
+        let operationID: UUID
+    }
+
+    @discardableResult
+    func deleteFoodEntries(_ ids: Set<UUID>, on day: String, at timestamp: Date = .now) -> FoodDeletionReceipt? {
+        let selected = state.nutrition.logs.filter { ids.contains($0.id) && $0.date == day && $0.deletedAt == nil }
+        guard !selected.isEmpty else { return nil }
+        let operationID = UUID()
+        let selectedIDs = Set(selected.map(\.id))
+        transact { candidate in
+            for index in candidate.nutrition.logs.indices where selectedIDs.contains(candidate.nutrition.logs[index].id) {
+                candidate.nutrition.logs[index].deletedAt = timestamp
+                candidate.nutrition.logs[index].deletionOperationID = operationID
+            }
+        }
+        let tombstones = selected.map { original in
+            var deleted = original
+            deleted.deletedAt = timestamp
+            deleted.deletionOperationID = operationID
+            return deleted
+        }
+        guard tombstones.allSatisfy({ state.nutrition.logs.contains($0) }) else { return nil }
+        return FoodDeletionReceipt(logs: tombstones, operationID: operationID)
+    }
+
+    @discardableResult
+    func deleteLoggedMeal(_ mealID: UUID, on day: String, at timestamp: Date = .now) -> FoodDeletionReceipt? {
+        let ids = Set(state.nutrition.logs.filter { $0.mealID == mealID && $0.date == day && $0.deletedAt == nil }.map(\.id))
+        return deleteFoodEntries(ids, on: day, at: timestamp)
+    }
+
+    @discardableResult
+    func undoFoodDeletion(_ receipt: FoodDeletionReceipt) -> Bool {
+        guard !receipt.logs.isEmpty, receipt.logs.allSatisfy({ deleted in
+            state.nutrition.logs.contains { $0.id == deleted.id && $0.date == deleted.date && $0.deletedAt != nil && $0.deletionOperationID == receipt.operationID }
+        }) else { return false }
+        let ids = Set(receipt.logs.map(\.id))
+        transact { candidate in
+            for index in candidate.nutrition.logs.indices where ids.contains(candidate.nutrition.logs[index].id) {
+                candidate.nutrition.logs[index].deletedAt = nil
+                candidate.nutrition.logs[index].deletionOperationID = nil
+            }
+        }
+        return receipt.logs.allSatisfy { deleted in
+            state.nutrition.logs.contains { $0.id == deleted.id && $0.date == deleted.date && $0.deletedAt == nil && $0.deletionOperationID == nil }
+        }
+    }
+
+    @discardableResult
+    func moveFoodEntry(_ id: UUID, on day: String, to mealID: UUID) -> Bool {
+        guard let meal = state.nutrition.meals.first(where: { $0.id == mealID }),
+              state.nutrition.logs.contains(where: { $0.id == id && $0.date == day && $0.deletedAt == nil }) else { return false }
+        transact { candidate in
+            guard let index = candidate.nutrition.logs.firstIndex(where: { $0.id == id && $0.date == day && $0.deletedAt == nil }) else { return }
+            candidate.nutrition.logs[index].mealID = meal.id
+            candidate.nutrition.logs[index].mealName = meal.name
+        }
+        return state.nutrition.logs.contains { $0.id == id && $0.date == day && $0.deletedAt == nil && $0.mealID == mealID }
+    }
+
     func deleteFoodLog(_ id: UUID, at date: Date = .now) {
         transact { state in
             guard let index = state.nutrition.logs.firstIndex(where: { $0.id == id && $0.deletedAt == nil }) else { return }
             state.nutrition.logs[index].deletedAt = date
+            state.nutrition.logs[index].deletionOperationID = UUID()
         }
     }
 
@@ -1263,6 +1332,7 @@ final class LogbookStore: ObservableObject {
         transact { state in
             guard let index = state.nutrition.logs.firstIndex(where: { $0.id == id }) else { return }
             state.nutrition.logs[index].deletedAt = nil
+            state.nutrition.logs[index].deletionOperationID = nil
         }
         return state.nutrition.logs.first(where: { $0.id == id })?.deletedAt == nil
     }

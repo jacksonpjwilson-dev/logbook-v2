@@ -6,6 +6,7 @@ private enum FoodPresentedSheet: Identifiable {
     case addFood(mode: FoodEntryMode, meal: MealSlot, date: String)
     case quickLogging(meal: MealSlot, date: String)
     case quantity(food: FoodDefinition, meal: MealSlot, date: String)
+    case library(meal: MealSlot, date: String)
     case manageMeals
     case targets(date: String)
     case copyMeals(date: String)
@@ -19,6 +20,7 @@ private enum FoodPresentedSheet: Identifiable {
         case .addFood(let mode, let meal, let date): "add-\(mode.rawValue)-\(meal.id)-\(date)"
         case .quickLogging(let meal, let date): "quick-\(meal.id)-\(date)"
         case .quantity(let food, let meal, let date): "quantity-\(food.id)-\(meal.id)-\(date)"
+        case .library(let meal, let date): "library-\(meal.id)-\(date)"
         case .manageMeals: "manage-meals"
         case .targets(let date): "targets-\(date)"
         case .copyMeals(let date): "copy-\(date)"
@@ -64,6 +66,9 @@ struct FoodScreen: View {
     @State private var showingHydration = false
     @State private var mealNameDraft = ""
     @State private var undoFoodID: UUID?
+    @State private var deletionReceipt: LogbookStore.FoodDeletionReceipt?
+    @State private var pendingMealDeletion: MealSlot?
+    @State private var restoredFoodIDs = Set<UUID>()
     @State private var showTools = false
     @State private var quickQuery = ""
 
@@ -94,20 +99,24 @@ struct FoodScreen: View {
                     quickLogSection
                     mealsSection
                     removedMealFoodSection
-                    NavigationLink("Water and hydration", destination: HydrationJournalScreen()).id("food-hydration")
-                    Button("Nutrition history") { showingFoodHistory = true }.accessibilityIdentifier("food-history-link")
+                    VStack(alignment: .leading, spacing: 18) {
+                        hydrationSection
+                    }.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
                     VStack(alignment: .leading, spacing: 14) {
-                        Button { withAnimation { showTools.toggle() } } label: {
-                            HStack {
-                                Text("Food library, recipes and tools")
-                                Spacer()
-                                Image(systemName: showTools ? "chevron.up" : "chevron.down")
-                            }.frame(minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                            .accessibilityIdentifier("food-tools-disclosure")
-                            .accessibilityValue(showTools ? "Expanded" : "Collapsed")
-                        if showTools { foodToolsSection; nutritionTrendsSection; hydrationSection }
-                    }
+                        nutritionTrendsSection
+                        Button { showingFoodHistory = true } label: {
+                            HStack { Label("Food history", systemImage: "clock.arrow.circlepath"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44)
+                        }.accessibilityIdentifier("food-history-link")
+                    }.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
+                    Button { presentedSheet = .library(meal: currentMeal, date: dateKey) } label: {
+                        HStack {
+                            Label("Food Library", systemImage: "books.vertical")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }.font(.headline).frame(maxWidth: .infinity, minHeight: 44).padding(16).contentShape(Rectangle())
+                    }.buttonStyle(.plain).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
+                        .accessibilityIdentifier("food-full-library")
+                    foodToolsSection.padding(16).background(LogbookPanel(palette: store.state.home.theme.palette, radius: 20))
                 }.padding(16)
             }
             .navigationTitle("Nutrition")
@@ -119,22 +128,49 @@ struct FoodScreen: View {
                 Button("Create custom food") { presentFoodEntry(.manual) }
             } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Nutrition options") } }
             .onChange(of: store.state.nutrition.logs.filter { $0.deletedAt == nil }.map(\.id)) { old, new in
-                let added = Set(new).subtracting(old)
+                let added = Set(new).subtracting(old).subtracting(restoredFoodIDs)
+                restoredFoodIDs = []
                 if let log = logs.filter({ added.contains($0.id) }).max(by: { $0.confirmedAt < $1.confirmedAt }) { undoFoodID = log.id }
             }
-            .onChange(of: selectedDate) { _, _ in undoFoodID = nil }
+            .onChange(of: selectedDate) { _, _ in undoFoodID = nil; deletionReceipt = nil }
             .task(id: undoFoodID) {
                 guard let id = undoFoodID else { return }
                 do { try await Task.sleep(for: .seconds(8)) } catch { return }
                 if undoFoodID == id { undoFoodID = nil }
             }
-            .safeAreaInset(edge: .bottom) { if let id = undoFoodID { HStack { Text("Food added"); Spacer(); Button("Undo") { store.deleteFoodLog(id); undoFoodID = nil }; Button("Dismiss", systemImage: "xmark") { undoFoodID = nil }.labelStyle(.iconOnly) }.padding().background(.regularMaterial) } }
+            .safeAreaInset(edge: .bottom) {
+                if let receipt = deletionReceipt {
+                    HStack {
+                        Text("\(receipt.logs.count) food entries deleted")
+                        Spacer()
+                        Button("Undo") {
+                            restoredFoodIDs = Set(receipt.logs.map(\.id))
+                            if store.undoFoodDeletion(receipt) { deletionReceipt = nil }
+                            else { restoredFoodIDs = [] }
+                        }
+                        Button("Dismiss", systemImage: "xmark") { deletionReceipt = nil }.labelStyle(.iconOnly)
+                    }.padding().background(.regularMaterial)
+                } else if let id = undoFoodID {
+                    HStack { Text("Food added"); Spacer(); Button("Undo") { store.deleteFoodLog(id); undoFoodID = nil }; Button("Dismiss", systemImage: "xmark") { undoFoodID = nil }.labelStyle(.iconOnly) }.padding().background(.regularMaterial)
+                }
+            }
+
         .logbookPageStyle(.food)
             .navigationDestination(isPresented: $showingFoodHistory) { FoodHistoryScreen() }
             .navigationDestination(isPresented: $showingHydration) { HydrationJournalScreen() }
             .onAppear { expandedMealIDs.formUnion(store.state.nutrition.meals.map(\.id)); applyPendingFoodFocus(using: proxy) }
             .onChange(of: store.foodNavigationFocus) { _, _ in applyPendingFoodFocus(using: proxy) }
         }
+        .confirmationDialog("Delete logged meal?", isPresented: Binding(get: { pendingMealDeletion != nil }, set: { if !$0 { pendingMealDeletion = nil } }), titleVisibility: .visible) {
+            if let meal = pendingMealDeletion {
+                Button("Delete food in \(meal.name)", role: .destructive) {
+                    deletionReceipt = store.deleteLoggedMeal(meal.id, on: dateKey)
+                    undoFoodID = nil
+                    pendingMealDeletion = nil
+                }
+            }
+            Button("Cancel", role: .cancel) { pendingMealDeletion = nil }
+        } message: { Text("Removes this meal’s food entries for \(dateKey) and recalculates totals. Other dates and your meal template are preserved. You can undo this deletion.") }
         .confirmationDialog("Add Food", isPresented: $addFoodMenu, titleVisibility: .visible) {
                 Button("Search Foods") { presentFoodEntry(.search) }
                     .accessibilityIdentifier("food-option-search")
@@ -153,6 +189,7 @@ struct FoodScreen: View {
                         FoodAddFlowScreen(mode: mode, meal: meal, date: date).presentationDetents([.large])
                     case .quickLogging(let meal, let date): FoodQuickLoggingSheet(meal: meal, date: date)
                     case .quantity(let food, let meal, let date): FoodQuantityConfirmationScreen(food: food, meal: meal, date: date).presentationDetents([.medium, .large])
+                    case .library(let meal, let date): FoodLibraryScreen(meal: meal, date: date)
                     case .manageMeals: MealManagementScreen()
                     case .targets(let date):
                         NutritionTargetsScreen(effectiveDate: date).presentationDetents([.medium, .large])
@@ -282,7 +319,7 @@ struct FoodScreen: View {
     }
 
     private var quickLogFoods: [FoodDefinition] {
-        if !quickQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return Array(store.state.nutrition.foods.filter { $0.name.localizedCaseInsensitiveContains(quickQuery) }.prefix(12)) }
+        if !quickQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return Array(store.state.nutrition.foods.filter { $0.archivedAt == nil && $0.name.localizedCaseInsensitiveContains(quickQuery) }.prefix(12)) }
         let active = store.state.nutrition.logs.filter { $0.deletedAt == nil }.sorted { $0.confirmedAt > $1.confirmedAt }
         let counts = Dictionary(grouping: active, by: \.foodID).mapValues(\.count)
         var seen = Set<String>()
@@ -291,7 +328,7 @@ struct FoodScreen: View {
         seen = []
         return (Array(recent.prefix(4)) + frequent + recent).compactMap { id in
             guard seen.insert(id).inserted else { return nil }
-            return store.state.nutrition.foods.first { $0.id == id }
+            return store.state.nutrition.foods.first { $0.id == id && $0.archivedAt == nil }
         }.prefix(8).map { $0 }
     }
     private var quickLogSection: some View {
@@ -329,16 +366,37 @@ struct FoodScreen: View {
         let retained = logs.filter { !activeIDs.contains($0.mealID) }
         if !retained.isEmpty {
             Section("Logged food from removed meals") {
-                ForEach(retained) { log in
-                    NavigationLink(destination: FoodLogEditorScreen(logID: log.id)) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(log.foodName).font(.headline)
-                            Text("\(log.mealName) · \(Int(log.calories)) kcal").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.accessibilityIdentifier("retained-meal-food-\(log.id.uuidString)")
-                }
-                Text("These foods still count in your totals and history. Removing a meal only hides its slot.").font(.footnote).foregroundStyle(.secondary)
+                ForEach(retained) { log in foodEntryRow(log, allowsMove: true) }
+                Text("Entries from archived meal templates. Edit, move or delete these entries without changing other dates.").font(.footnote).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func foodEntryRow(_ log: FoodLog, allowsMove: Bool) -> some View {
+        HStack {
+            NavigationLink(destination: FoodLogEditorScreen(logID: log.id)) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(log.foodName)
+                    Text("\(format(log.quantity)) \(log.unit) · \(Int(log.calories)) kcal · \(Int(log.protein)) g protein")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.accessibilityIdentifier(allowsMove ? "retained-meal-food-\(log.id.uuidString)" : "food-log-\(log.id.uuidString)")
+            Menu {
+                NavigationLink("Edit quantity or details", destination: FoodLogEditorScreen(logID: log.id))
+                if allowsMove {
+                    Menu("Move to meal") {
+                        ForEach(store.state.nutrition.meals) { meal in
+                            Button(meal.name) { _ = store.moveFoodEntry(log.id, on: dateKey, to: meal.id) }
+                        }
+                    }
+                }
+                Button("Delete entry", systemImage: "trash", role: .destructive) {
+                    deletionReceipt = store.deleteFoodEntries([log.id], on: dateKey)
+                    undoFoodID = nil
+                }
+            } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }
+                .accessibilityLabel("Actions for \(log.foodName)")
+                .accessibilityIdentifier("food-entry-actions-\(log.id.uuidString)")
         }
     }
 
@@ -352,17 +410,10 @@ struct FoodScreen: View {
             }
         )) {
             if mealLogs.isEmpty { Text("Nothing logged yet.").font(.caption).foregroundStyle(.secondary) }
-            ForEach(mealLogs) { log in
-                NavigationLink(destination: FoodLogEditorScreen(logID: log.id)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(log.foodName)
-                        Text("\(format(log.quantity)) \(log.unit) · \(Int(log.calories)) kcal · \(Int(log.protein)) g protein")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityIdentifier("food-log-\(log.id.uuidString)")
-                .swipeActions { Button("Delete", role: .destructive) { store.deleteFoodLog(log.id) } }
-                .contextMenu { Button("Remove entry", role: .destructive) { store.deleteFoodLog(log.id) } }
+            ForEach(mealLogs) { log in foodEntryRow(log, allowsMove: false) }
+            if !mealLogs.isEmpty {
+                Button("Delete logged meal", systemImage: "trash", role: .destructive) { pendingMealDeletion = meal }
+                    .frame(minHeight: 44).accessibilityIdentifier("delete-logged-meal-\(meal.id.uuidString)")
             }
             Button {
                 selectedMealID = meal.id
@@ -797,7 +848,7 @@ private struct FoodSearchScreen: View {
     }
     private var visibleFoods: [FoodDefinition] {
         let savedRecipes = (store.state.nutrition.recipes ?? []).filter { $0.deletedAt == nil }.map { store.foodDefinition(for: $0) }
-        let searchableFoods = store.state.nutrition.foods + savedRecipes
+        let searchableFoods = store.state.nutrition.foods.filter { $0.archivedAt == nil } + savedRecipes
         let frequency = Dictionary(grouping: store.state.nutrition.logs.filter { $0.deletedAt == nil }, by: \.foodID).mapValues(\.count)
         let frequent = searchableFoods.filter { (frequency[$0.id] ?? 0) > 0 }.sorted {
             let lhs = frequency[$0.id] ?? 0; let rhs = frequency[$1.id] ?? 0
@@ -807,7 +858,7 @@ private struct FoodSearchScreen: View {
             (!personalOnly || $0.isPersonal == true) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || ($0.barcode?.contains(query) ?? false))
         }
         let ranked = query.isEmpty && !personalOnly && !frequentOnly ? recentFoods + local : local
-        let combined = ranked + (recentOnly || personalOnly || frequentOnly ? [] : remoteFoods)
+        let combined = ranked.filter { $0.archivedAt == nil } + (recentOnly || personalOnly || frequentOnly ? [] : remoteFoods)
         var seen = Set<String>()
         return combined.filter { food in
             seen.insert(food.id).inserted && (!favoriteOnly || favorites.contains(food.id))
@@ -1108,6 +1159,9 @@ private struct FoodLogEditorScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
     let logID: UUID
+    @State private var confirmDeletion = false
+    @State private var deletionReceipt: LogbookStore.FoodDeletionReceipt?
+    @State private var lastValidQuantity: Double?
     @State private var name = ""
     @State private var quantity = ""
     @State private var unit = "g"
@@ -1129,7 +1183,7 @@ private struct FoodLogEditorScreen: View {
         Form {
             Section("Entry") {
                 TextField("Food name", text: $name)
-                HStack { TextField("Quantity", text: $quantity).keyboardType(.decimalPad); TextField("Unit", text: $unit).frame(width: 90) }
+                HStack { TextField("Quantity", text: $quantity).keyboardType(.decimalPad).accessibilityIdentifier("food-log-quantity"); TextField("Unit", text: $unit).frame(width: 90) }
                 DatePicker("Date", selection: $date, displayedComponents: .date)
                 Picker("Meal", selection: $selectedMealID) { ForEach(availableMeals) { Text($0.name).tag(Optional($0.id)) } }
             }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
@@ -1139,12 +1193,43 @@ private struct FoodLogEditorScreen: View {
                 field("Carbohydrates", text: $carbs, unit: "g")
                 field("Fat", text: $fat, unit: "g")
             }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
-            Text("Changes apply to this historical entry only; they do not modify a shared catalogue item.").font(.footnote).foregroundStyle(.secondary)
+            Section {
+                Button("Delete this food entry", systemImage: "trash", role: .destructive) { confirmDeletion = true }
+                    .accessibilityIdentifier("food-log-delete")
+            }
+            Text("Changing quantity scales this entry’s nutrient snapshot. You can also correct nutrients individually. Changes apply to this historical entry only; they do not modify a shared catalogue item.").font(.footnote).foregroundStyle(.secondary)
         }
+        .disabled(deletionReceipt != nil)
+        .safeAreaInset(edge: .bottom) {
+            if let receipt = deletionReceipt {
+                HStack {
+                    Text("Entry deleted")
+                    Spacer()
+                    Button("Undo") { if store.undoFoodDeletion(receipt) { deletionReceipt = nil } }
+                    Button("Done") { dismiss() }
+                }.padding().background(.regularMaterial)
+            }
+        }
+        .confirmationDialog("Delete this food entry?", isPresented: $confirmDeletion, titleVisibility: .visible) {
+            if let original {
+                Button("Delete entry", role: .destructive) { deletionReceipt = store.deleteFoodEntries([original.id], on: original.date) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Deletes only this recorded entry and recalculates its day’s totals. Other entries and the saved food definition remain unchanged. You can undo this deletion.") }
         .navigationTitle("Edit food entry")
         .logbookPageStyle(.food)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!valid).accessibilityIdentifier("food-log-edit-save") } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!valid || original == nil).accessibilityIdentifier("food-log-edit-save") } }
         .onAppear(perform: load)
+        .onChange(of: quantity) { _, newValue in
+            guard let amount = Double(newValue), amount.isFinite, amount > 0,
+                  let previous = lastValidQuantity, previous > 0 else { return }
+            let ratio = amount / previous
+            if let value = Double(calories) { calories = String(value * ratio) }
+            if let value = Double(protein) { protein = String(value * ratio) }
+            if let value = Double(carbs) { carbs = String(value * ratio) }
+            if let value = Double(fat) { fat = String(value * ratio) }
+            lastValidQuantity = amount
+        }
     }
     private var valid: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (Double(quantity) ?? 0) > 0 && [calories, protein, carbs, fat].allSatisfy { (Double($0) ?? -1) >= 0 } }
     private func field(_ title: String, text: Binding<String>, unit: String) -> some View {
@@ -1156,6 +1241,7 @@ private struct FoodLogEditorScreen: View {
     }
     private func load() {
         guard let log = original else { return }
+        lastValidQuantity = log.quantity
         name = log.foodName; quantity = String(log.quantity); unit = log.unit
         calories = String(log.calories); protein = String(log.protein); carbs = String(log.carbohydrates); fat = String(log.fat)
         selectedMealID = log.mealID
@@ -1446,7 +1532,7 @@ private struct RecipeIngredientPicker: View {
         NavigationStack {
             List {
                 LogbookSearchControl(text: $query, placeholder: "Choose a saved food").listRowBackground(Color.clear)
-                ForEach(store.state.nutrition.foods.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { food in
+                ForEach(store.state.nutrition.foods.filter { $0.archivedAt == nil && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }) { food in
                     Button(food.name) { onSelect(food); dismiss() }.accessibilityIdentifier("recipe-food-\(food.id)")
                 }
             }
@@ -1571,5 +1657,137 @@ struct NutritionTrendsScreen: View {
                 }
             }.padding(16)
         }.navigationTitle("Nutrition trends").logbookPageStyle(.food)
+    }
+}
+
+/// All saved definitions, distinct from dated diary entries and provider search.
+private struct FoodLibraryScreen: View {
+    @EnvironmentObject private var store: LogbookStore
+    @Environment(\.dismiss) private var dismiss
+    let meal: MealSlot
+    let date: String
+    @State private var query = ""
+    @State private var showArchived = false
+    @State private var selectedFood: FoodDefinition?
+    @State private var editingFood: FoodDefinition?
+    @State private var creatingFood = false
+    @State private var searchingFood = false
+    private var foods: [FoodDefinition] {
+        var seen = Set<String>()
+        return store.state.nutrition.foods.filter {
+            seen.insert($0.id).inserted && (showArchived || $0.archivedAt == nil) &&
+            (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    private func group(_ food: FoodDefinition) -> String {
+        if ["g", "gram", "grams", "oz"].contains(food.basisUnit.lowercased()) { return "Per gram / weight" }
+        if ["ml", "l"].contains(food.basisUnit.lowercased()) { return "Volume" }
+        return "Whole item / serving"
+    }
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button("Create custom food", systemImage: "plus.circle") { creatingFood = true }
+                    Button("Search or scan foods", systemImage: "magnifyingglass") { searchingFood = true }
+                    Toggle("Show archived definitions", isOn: $showArchived)
+                    Text("Quick Add confirms the amount for \(meal.name) · \(date). Editing a definition never changes previously logged food.").font(.footnote).foregroundStyle(.secondary)
+                }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+                ForEach(["Per gram / weight", "Whole item / serving", "Volume"], id: \.self) { section in
+                    let entries = foods.filter { group($0) == section }
+                    if !entries.isEmpty {
+                        Section(section) {
+                            ForEach(entries) { food in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(food.name).font(.headline)
+                                    Text("Per \(food.basisAmount.formatted()) \(FoodPortionUnit.suffix(food.basisUnit)) · \(food.calories.formatted()) kcal")
+                                    Text("P \(food.protein.formatted()) g · C \(food.carbohydrates.formatted()) g · F \(food.fat.formatted()) g").font(.caption).foregroundStyle(.secondary)
+                                    HStack {
+                                        Button("Edit", systemImage: "pencil") { editingFood = food }.buttonStyle(.bordered)
+                                        Spacer()
+                                        if food.archivedAt == nil {
+                                            Button("Quick Add", systemImage: "plus") { selectedFood = food }.buttonStyle(.borderedProminent).foregroundStyle(store.state.home.theme.palette.onAccentColor)
+                                        } else {
+                                            Button("Restore definition") { var restored = food; restored.archivedAt = nil; store.addFoodDefinition(restored) }.buttonStyle(.bordered)
+                                        }
+                                    }.frame(minHeight: 44)
+                                }.accessibilityIdentifier("food-library-definition-\(food.id)")
+                                    .listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity))
+                            }
+                        }
+                    }
+                }
+                if foods.isEmpty { ContentUnavailableView("No matching saved foods", systemImage: "books.vertical", description: Text("Create a food or search the food providers to save one.")) }
+            }
+            .searchable(text: $query, prompt: "Search all saved foods")
+            .navigationTitle("Food Library")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheet(item: $selectedFood) { FoodQuantityConfirmationScreen(food: $0, meal: meal, date: date) }
+            .sheet(item: $editingFood) { FoodDefinitionEditorScreen(food: $0) }
+            .sheet(isPresented: $creatingFood) { FoodAddFlowScreen(mode: .manual, meal: meal, date: date) }
+            .sheet(isPresented: $searchingFood) { FoodAddFlowScreen(mode: .search, meal: meal, date: date) }
+            .logbookPageStyle(.food)
+        }
+    }
+}
+
+private struct FoodDefinitionEditorScreen: View {
+    @EnvironmentObject private var store: LogbookStore
+    @Environment(\.dismiss) private var dismiss
+    let food: FoodDefinition
+    @State private var name: String
+    @State private var amount: Double
+    @State private var calories: Double
+    @State private var protein: Double
+    @State private var carbohydrates: Double
+    @State private var fat: Double
+    @State private var confirmArchive = false
+    init(food: FoodDefinition) {
+        self.food = food
+        _name = State(initialValue: food.name); _amount = State(initialValue: food.basisAmount)
+        _calories = State(initialValue: food.calories); _protein = State(initialValue: food.protein)
+        _carbohydrates = State(initialValue: food.carbohydrates); _fat = State(initialValue: food.fat)
+    }
+    private var valid: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && amount.isFinite && amount > 0 && [calories, protein, carbohydrates, fat].allSatisfy { $0.isFinite && $0 >= 0 } }
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Saved reference values") {
+                    TextField("Food name", text: $name)
+                    LabeledContent("Reference unit", value: FoodPortionUnit.label(food.basisUnit))
+                    field("Reference amount", value: $amount)
+                    field("Calories", value: $calories); field("Protein", value: $protein)
+                    field("Carbohydrates", value: $carbohydrates); field("Fat", value: $fat)
+                    Text("Values describe the reference amount above. Historical diary entries keep their original quantities and nutrients.").font(.footnote).foregroundStyle(.secondary)
+                }
+                if food.archivedAt == nil {
+                    Section { Button("Archive food definition", role: .destructive) { confirmArchive = true } }
+                }
+                if let error = store.persistenceError { Text(error).foregroundStyle(.red) }
+            }
+            .navigationTitle("Edit food definition")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") {
+                    var updated = food
+                    updated.name = name.trimmingCharacters(in: .whitespacesAndNewlines); updated.basisAmount = amount
+                    updated.isPersonal = true
+                    if !updated.source.hasPrefix("Personal edit") { updated.source = "Personal edit · " + updated.source }
+                    updated.calories = calories; updated.protein = protein; updated.carbohydrates = carbohydrates; updated.fat = fat
+                    store.addFoodDefinition(updated)
+                    if store.state.nutrition.foods.contains(updated) { dismiss() }
+                }.disabled(!valid) }
+            }
+            .confirmationDialog("Archive this definition?", isPresented: $confirmArchive, titleVisibility: .visible) {
+                Button("Archive definition", role: .destructive) {
+                    var archived = food; archived.archivedAt = .now; store.addFoodDefinition(archived)
+                    if store.state.nutrition.foods.contains(archived) { dismiss() }
+                }
+            } message: { Text("Hides this food from future quick logging. Existing food logs, totals and history are preserved. Restore it from Food Library at any time.") }
+            .logbookPageStyle(.food)
+        }
+    }
+    private func field(_ title: String, value: Binding<Double>) -> some View {
+        HStack { Text(title); Spacer(); TextField(title, value: value, format: .number).multilineTextAlignment(.trailing).keyboardType(.decimalPad) }
     }
 }

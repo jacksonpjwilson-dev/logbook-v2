@@ -828,6 +828,7 @@ struct FoodDefinition: Codable, Identifiable, Hashable {
     var barcode: String? = nil
     var sourceURL: String? = nil
     var isPersonal: Bool? = nil
+    var archivedAt: Date? = nil
 
     func multiplier(for quantity: Double, unit: String) -> Double? {
         guard quantity.isFinite, quantity > 0, basisAmount.isFinite, basisAmount > 0 else { return nil }
@@ -866,6 +867,7 @@ struct FoodLog: Codable, Identifiable, Hashable {
     var fat: Double
     var confirmedAt: Date
     var deletedAt: Date? = nil
+    var deletionOperationID: UUID? = nil
 }
 
 struct FoodRecipeIngredient: Codable, Identifiable, Hashable {
