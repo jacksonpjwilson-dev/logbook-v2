@@ -27,4 +27,4 @@ Pre-existing QA/milestone working copies, H01/P02/P03 tracker edits, Watch schem
 
 ## Checkpoint 1 validation
 
-Final compiled source: complete units 158/0/2 and complete library archive UI 1/0/0 on iPhone 16/iOS 27.2. iPhone 18 Pro 54 store +4 focused UI 58/0/0 before final contrast-only changes. Publication/deployment pending. Initial lower Food cards are implemented; compactness, chart date-label spacing and advanced-action consolidation remain with checkpoint 2. Full package remains IN PROGRESS. Prior dc16b30 CI jobs completed with UI failures; see current milestone and Food QA.
+Final compiled source: complete units 158/0/2 and complete library archive UI 1/0/0 on iPhone 16/iOS 27.2. iPhone 18 Pro 54 store +4 focused UI 58/0/0 before final contrast-only changes. Published source 77bfe43433c859694b9a5dae6481f56b11cfb2e4; deployment attempted but pending paired-iPhone availability. Initial lower Food cards are implemented; compactness, chart date-label spacing and advanced-action consolidation remain with checkpoint 2. Full package remains IN PROGRESS. Prior dc16b30 CI jobs completed with UI failures; see current milestone and Food QA.

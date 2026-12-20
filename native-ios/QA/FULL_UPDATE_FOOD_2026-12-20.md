@@ -1,6 +1,6 @@
 # December 20 full update — Food checkpoint
 
-Status: IN PROGRESS. This is checkpoint 1 of the supplied full update, not completion of the package. Exact published/deployed source and final receipts will be recorded after validation.
+Status: IN PROGRESS. This is checkpoint 1 of the supplied full update, not completion of the package. Published source **`77bfe43433c859694b9a5dae6481f56b11cfb2e4`**, tree `5f2553c3c277a807a27bc8468b3a88d963b1efdb`. All 180 frozen application/resource/test inputs match the published tree.
 
 ## Implemented scope
 
@@ -43,3 +43,13 @@ The second-device archive/custom-food UI flow emitted one `Invalid frame dimensi
 Older milestone/QA copies, H01/P02/P03 tracker changes, Watch scheme and local Xcode workspace user data remain excluded. No app uninstall, data reset, identity change or HealthKit activation. No production/main merge.
 
 Outstanding: final checkpoint/deployment receipts; lower Food compactness/chart consolidation; Training/Sleep lower sections; plan actions/empty-state safeguards; anatomical rendering/manual precedence; practical expanded catalog with exact licensed-image coverage; four-theme retirement/grouping; fourteen original high-resolution themes and actual two-size Simulator reference comparisons; final full regression/CI. Current installed app is still the prior dc16b30 version until a new deployment receipt is recorded.
+
+## Device deployment receipt
+
+`ci/deploy-iphone.py` was executed with the approved team/bundle/device identity. It stopped before build/install because device discovery found the paired iPhone unavailable. Follow-up CoreDevice info also reported `tunnelState: unavailable` with no booted device. An earlier read had shown a connected wired transport; that was not a successful deployment. No app was uninstalled or data changed. **Food checkpoint deployment remains pending; prior dc16b30 stays installed.** User was asked to reconnect/unlock while independent development continues. No signing/build/launch success is inferred from this preflight failure.
+
+## Independent CI of preceding source dc16b30
+
+Completed job evidence supersedes the stale top-level in-progress status. Xcode 26.6/iOS 26.5 (23F77): Daily Home #248 iPhone 16 units 153/0/2 and UI 63/4/1; SE units 153/0/2 and UI 59/8/1. iPhone 18 Pro wrapper succeeded but focused/full test steps were unexecuted. Daily Journal #19 both devices units 153/0/2 and focused UI 26/2/1. These are prior-source results, not Food checkpoint regressions.
+
+Observed failing paths: native food keyboard focus; Program A switch locator; supplement gallery bulk-completion assertion; Phase 4 review entry assertion; SE additionally historical weight value, favorites filter and progression suggestions. Preserve meaningful assertions, inspect app versus test cause during the queued regression checkpoint. New source CI remains unobserved.
