@@ -848,7 +848,7 @@ struct ActiveWorkoutScreen: View {
                             .font(.subheadline.weight(.semibold))
                         Spacer()
                         Text(remaining > 0 ? restTime(remaining) : "Ready")
-                            .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
+                            .font(.system(.title3, design: store.state.home.theme.palette.typography.displayDesign, weight: .semibold).monospacedDigit())
                             .accessibilityIdentifier("rest-timer-value")
                     }
                     ProgressView(value: timer.baseDurationSeconds > 0

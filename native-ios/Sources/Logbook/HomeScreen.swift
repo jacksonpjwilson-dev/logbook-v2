@@ -142,7 +142,7 @@ struct HomeScreen: View {
                 // Scale the complete title together; fixing the suffix's width
                 // otherwise truncates the name before the title can shrink.
                 Text(store.state.dashboardTitle)
-                .font(.system(size: 27, weight: .semibold, design: .rounded))
+                .font(.system(size: 27, weight: .semibold, design: palette.typography.displayDesign))
                 .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
@@ -722,7 +722,7 @@ private struct DefaultProgressHomeWidget: View {
     private func weeklyMetric(_ title: String, value: String, symbol: String, section: LogbookSection, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label { Text(title).foregroundStyle(palette.mutedColor) } icon: { Image(systemName: symbol).foregroundStyle(palette.semanticColor(section)) }.font(.system(size: compact ? 8 : 10, weight: .medium))
-            Text(value).font(.system(size: compact ? 11 : widget.size == .large ? 21 : 15, weight: .semibold, design: .rounded))
+            Text(value).font(.system(size: compact ? 11 : widget.size == .large ? 21 : 15, weight: .semibold, design: palette.typography.displayDesign))
                 .lineLimit(1).minimumScaleFactor(0.85).foregroundStyle(palette.textColor)
         }
     }
@@ -830,7 +830,7 @@ private struct DefaultProgressHomeWidget: View {
             HStack(spacing: 2) {
                 Button(action: openHistory) {
                     Label(widget.variant ?? "MONTHLY ACTIVITY", systemImage: "calendar")
-                        .font(.system(size: 10, weight: .bold, design: .rounded)).lineLimit(1)
+                        .font(.system(size: 10, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1)
                 }.buttonStyle(.plain).accessibilityLabel("Monthly activity. Training, food, sleep, weight and scheduled supplements. View History.")
                 Spacer(minLength: 1)
                 Button { changeActivityMonth(by: -1) } label: {
@@ -865,7 +865,7 @@ private struct DefaultProgressHomeWidget: View {
                     if let key = cell.dateKey {
                         Button { openHistoryDate(key) } label: {
                             Text(cell.dayLabel ?? "")
-                                .font(.system(size: widget.size == .medium ? 9 : 10, weight: .semibold, design: .rounded))
+                                .font(.system(size: widget.size == .medium ? 9 : 10, weight: .semibold, design: palette.typography.displayDesign))
                                 .frame(maxWidth: .infinity).frame(height: dateHeight)
                                 .foregroundStyle(palette.textColor)
                                 .background(palette.accentColor.opacity(max(0.08, activityScore(on: key))), in: RoundedRectangle(cornerRadius: 2))
@@ -906,7 +906,7 @@ private struct DefaultProgressHomeWidget: View {
             HStack {
                 DashboardWidgetHeader(title: "Personal records", symbol: "trophy.fill", palette: palette, section: .achievements, compact: widget.size == .small)
                 Spacer(minLength: 2)
-                Text("\(records.count)").font(.system(size: widget.size == .large ? 44 : 30, weight: .bold, design: .rounded))
+                Text("\(records.count)").font(.system(size: widget.size == .large ? 44 : 30, weight: .bold, design: palette.typography.displayDesign))
             }
             if widget.size == .large { Text(Date.now.formatted(.dateTime.month(.wide).year())).font(.subheadline).foregroundStyle(palette.mutedColor) }
             if records.isEmpty {
@@ -956,7 +956,7 @@ private struct DefaultProgressHomeWidget: View {
         ZStack {
             Circle().stroke(palette.trackColor, lineWidth: diameter > 90 ? 10 : 5)
             Circle().trim(from: 0, to: percentage).stroke(palette.accentColor, style: StrokeStyle(lineWidth: diameter > 90 ? 10 : 5, lineCap: .round)).rotationEffect(.degrees(-90)).opacity(percentage > 0 ? 1 : 0)
-            Text(hasData ? "\(Int(percentage * 100))%" : "—").font(.system(size: diameter * 0.23, weight: .bold, design: .rounded))
+            Text(hasData ? "\(Int(percentage * 100))%" : "—").font(.system(size: diameter * 0.23, weight: .bold, design: palette.typography.displayDesign))
         }.frame(width: diameter, height: diameter)
     }
 }
@@ -1125,11 +1125,11 @@ private struct HomeWidgetCard: View {
 
     private var summaryValue: some View {
         Text(summary.0)
-            .font(.system(size: widget.size == .small ? 19 : widget.size == .large ? 32 : 22, weight: .bold, design: .rounded))
+            .font(.system(size: widget.size == .small ? 19 : widget.size == .large ? 32 : 22, weight: .bold, design: palette.typography.displayDesign))
             .lineLimit(2).minimumScaleFactor(0.78).foregroundStyle(palette.textColor)
     }
     private var summaryDetail: some View {
-        Text(summary.1).font(.system(size: widget.size == .small ? 10 : widget.size == .large ? 14 : 11, weight: .medium, design: .rounded))
+        Text(summary.1).font(.system(size: widget.size == .small ? 10 : widget.size == .large ? 14 : 11, weight: .medium, design: palette.typography.displayDesign))
             .lineLimit(widget.size == .large ? 3 : 2).foregroundStyle(palette.mutedColor)
     }
 
@@ -1306,15 +1306,15 @@ private struct HomeWidgetCard: View {
     private func nutritionProgressRow(title: String, consumed: Double, goal: Double?, unit: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(.system(size: widget.size == .large ? 17 : 11, weight: .semibold, design: .rounded))
+                Text(title).font(.system(size: widget.size == .large ? 17 : 11, weight: .semibold, design: palette.typography.displayDesign))
                 Spacer(minLength: 4)
                 if let goal {
                     Text("\(Int(consumed)) / \(Int(goal)) \(unit) · \(Int(max(0, goal - consumed))) left")
-                        .font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: .rounded))
+                        .font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: palette.typography.displayDesign))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 } else {
-                    Text("Set target").font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: .rounded))
+                    Text("Set target").font(.system(size: widget.size == .large ? 14 : 10, weight: .medium, design: palette.typography.displayDesign))
                 }
             }
             .foregroundStyle(palette.textColor)
@@ -1327,7 +1327,7 @@ private struct HomeWidgetCard: View {
     private func macroPill(_ title: String, value: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Capsule().fill(color.opacity(0.9)).frame(height: 4)
-            Text("\(Int(value)) g").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(palette.textColor)
+            Text("\(Int(value)) g").font(.system(size: 11, weight: .bold, design: palette.typography.displayDesign)).foregroundStyle(palette.textColor)
             Text(title).font(.system(size: 9, weight: .medium)).foregroundStyle(palette.mutedColor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1557,7 +1557,7 @@ private struct DefaultFoodHomeWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 header("NUTRITION STREAK", icon: "flame.fill")
                 Text("\(nutritionStreak) day\(nutritionStreak == 1 ? "" : "s")")
-                    .font(.system(size: widget.size == .large ? 44 : 28, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: widget.size == .large ? 44 : 28, weight: .semibold, design: palette.typography.displayDesign)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.7)
                 HStack(spacing: 5) {
                     ForEach(days) { day in
                         VStack(spacing: 2) {
@@ -1591,7 +1591,7 @@ private struct DefaultFoodHomeWidgetView: View {
             header("EASY NEXT", icon: "sparkles")
             if widget.size == .large { Image(systemName: easyNext.focus == .water ? "drop.fill" : easyNext.focus == nil ? "checkmark.circle" : "fork.knife").font(.system(size: 46)).foregroundStyle(LogbookArea.food.accent(palette)).padding(.vertical, 8) }
             Text(easyNext.title)
-                .font(.system(size: widget.size == .large ? 26 : widget.size == .medium ? 20 : 15, weight: .semibold, design: .rounded)).foregroundStyle(palette.textColor).lineLimit(2).minimumScaleFactor(0.75)
+                .font(.system(size: widget.size == .large ? 26 : widget.size == .medium ? 20 : 15, weight: .semibold, design: palette.typography.displayDesign)).foregroundStyle(palette.textColor).lineLimit(2).minimumScaleFactor(0.75)
             Text(easyNext.reason)
                 .font(.system(size: widget.size == .large ? 16 : 11, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(2).minimumScaleFactor(0.75)
             Spacer(minLength: 0)
@@ -1662,15 +1662,15 @@ private struct CaloriesMacroVisual: View {
                         .rotationEffect(.degrees(-90)).opacity(WidgetProgress.fraction(calorieCount, goal: calorieGoal) > 0 ? 1 : 0)
                     VStack(spacing: 0) {
                         Text(calorieGoal == nil ? "—" : "\(caloriesLeft)")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(.system(size: 12, weight: .bold, design: palette.typography.displayDesign))
                             .lineLimit(1).minimumScaleFactor(0.65)
-                        Text("kcal left").font(.system(size: 7, weight: .medium, design: .rounded))
+                        Text("kcal left").font(.system(size: 7, weight: .medium, design: palette.typography.displayDesign))
                     }
                     .foregroundStyle(palette.textColor)
                 }
                 .frame(width: 82, height: 82)
                 Text(calorieGoal.map { "\(Int(calorieCount))/\(Int($0)) kcal" } ?? "Set calorie goal")
-                    .font(.system(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 7.5, weight: .medium, design: palette.typography.displayDesign))
                     .foregroundStyle(palette.mutedColor)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -1683,7 +1683,7 @@ private struct CaloriesMacroVisual: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottomTrailing) {
             Label("View Food", systemImage: "chevron.right")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: palette.typography.displayDesign))
                 .foregroundStyle(palette.accentColor)
                 .padding(.top, 2)
                 .accessibilityLabel("View Food")
@@ -1693,10 +1693,10 @@ private struct CaloriesMacroVisual: View {
     private func macroRow(_ name: String, consumed: Double, goal: Double?, unit: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 2) {
-                Text(name).font(.system(size: 11, weight: .semibold, design: .rounded))
+                Text(name).font(.system(size: 11, weight: .semibold, design: palette.typography.displayDesign))
                 Spacer(minLength: 1)
                 Text(goal.map { "\(Int(consumed))/\(Int($0)) \(unit) · \(Int(max(0, $0 - consumed))) left" } ?? "\(Int(consumed)) \(unit) · Set goal")
-                    .font(.system(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 7.5, weight: .medium, design: palette.typography.displayDesign))
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(palette.textColor)
@@ -1787,7 +1787,7 @@ struct LogbookDock: View {
                     let selected = selected(item.0)
                     VStack(spacing: 4) {
                         Image(systemName: item.2).font(.system(size: 16, weight: .semibold)).frame(height: 18)
-                        Text(item.1).font(.system(size: 9, weight: .semibold, design: .rounded)).lineLimit(1)
+                        Text(item.1).font(.system(size: 9, weight: .semibold, design: store.state.home.theme.palette.typography.bodyDesign)).lineLimit(1)
                     }
                     .foregroundStyle(selected ? accent(item.0) : store.state.home.theme.palette.mutedColor)
                     .frame(maxWidth: .infinity).padding(.vertical, isDefault ? 7 : 9)

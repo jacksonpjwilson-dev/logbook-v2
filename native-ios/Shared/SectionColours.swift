@@ -44,7 +44,7 @@ final class PaletteRenderCache: @unchecked Sendable {
 }
 
 extension ThemePalette {
-    var renderKey: String { [surface, text, muted, accent, onAccent, light ? "light" : "dark", sectionIdentity?.rawValue ?? "theme", materialAccent ?? accent, String(semanticChroma), surfaceTreatment.rawValue].joined(separator: "|") }
+    var renderKey: String { [surface, text, muted, accent, onAccent, light ? "light" : "dark", sectionIdentity?.rawValue ?? "theme", materialAccent ?? accent, String(semanticChroma), surfaceTreatment.rawValue, typography.rawValue].joined(separator: "|") }
     /// Category affects accents only. Materials and typography belong to the theme.
     private func semanticSeed(_ section: LogbookSection) -> String {
         let seed = section.seed(light: light)
@@ -82,6 +82,7 @@ extension ThemePalette {
             result.materialAccent = materialAccent ?? accent
             result.semanticChroma = semanticChroma
             result.surfaceTreatment = surfaceTreatment
+            result.typography = typography
             result.sectionIdentity = section
             return result
         }

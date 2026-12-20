@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// System faces retain accessibility support without bundled font dependencies.
+enum ThemeTypography: String {
+    case rounded, modern, editorial, technical
+    var displayDesign: Font.Design {
+        switch self { case .rounded: .rounded; case .modern: .default; case .editorial: .serif; case .technical: .monospaced }
+    }
+    var bodyDesign: Font.Design { self == .rounded ? .rounded : .default }
+}
+
 enum NutritionVisualization: String, Codable, CaseIterable, Identifiable {
     case calorieRing, macroRings
     var id: String { rawValue }
@@ -11,7 +20,7 @@ enum WidgetSurfaceTreatment: String {
     case smokedGlass, metallicGlass, silverGlass, crystalGlass, graphiteGlass, slateGlass
     var isCinematic: Bool { ![Self.frosted, .satin, .solid].contains(self) }
     var headerShadeOpacity: Double { 0.55 }
-    var reflectionOpacity: Double { self == .silverGlass || self == .crystalGlass ? 0.08 : self == .metallicGlass ? 0.12 : 0.07 }
+    var reflectionOpacity: Double { self == .metallicGlass ? 0.06 : 0.04 }
 }
 
 /// A single header contract for app and native widgets. Statistics remain separate.
@@ -53,7 +62,7 @@ struct DashboardWidgetMaterial: View {
         ZStack {
             if palette.surfaceTreatment != .solid {
                 shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial)
-                    .opacity(0.45)
+                    .opacity(0.18)
             }
             shape.fill(palette.surfaceColor.opacity(palette.cardOpacity))
             if palette.surfaceTreatment.isCinematic {
@@ -225,7 +234,7 @@ struct NutritionRingPlot: View {
                 }
                 VStack(spacing: diameter < 85 ? 0 : 2) {
                     Text(goals.calories.map { max(0, $0 - (totals.calories ?? 0)).formatted(.number.precision(.fractionLength(0))) } ?? "—")
-                        .font(.system(size: diameter * (concentric ? 0.16 : 0.23), weight: .bold, design: .rounded))
+                        .font(.system(size: diameter * (concentric ? 0.16 : 0.23), weight: .bold, design: palette.typography.displayDesign))
                         .lineLimit(1).minimumScaleFactor(0.4)
                     Text(goals.calories == nil ? "Set goal" : "kcal left")
                         .font(.system(size: max(5, diameter * (concentric ? 0.065 : 0.10)), weight: .medium))

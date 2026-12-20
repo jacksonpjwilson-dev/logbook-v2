@@ -752,6 +752,21 @@ final class LogbookStoreTests: XCTestCase {
         XCTAssertEqual(LogbookTheme.premiumGlass.tokens.cardOpacity, 0.78, accuracy: 0.001)
     }
 
+    func testThemeTypographySurvivesSectionPaletteCaching() {
+        XCTAssertEqual(LogbookTheme.cybernetic.palette.typography, .technical)
+        XCTAssertEqual(LogbookTheme.imperial.palette.typography, .editorial)
+        XCTAssertEqual(LogbookTheme.aurora.palette.typography, .rounded)
+        XCTAssertEqual(LogbookTheme.holographic.palette.typography, .modern)
+        for theme in LogbookTheme.allCases {
+            let base = theme.palette
+            for section in LogbookSection.allCases {
+                XCTAssertEqual(base.accented(for: section).typography, base.typography)
+                XCTAssertEqual(base.accented(for: section).materialSurface, base.materialSurface)
+                XCTAssertEqual(base.accented(for: section).cardOpacity, base.cardOpacity)
+            }
+        }
+    }
+
     func testCinematicThemesAreAdditiveAndPersistWithoutChangingRecords() throws {
         let themes: [LogbookTheme] = [.eventHorizon, .imperial, .aurora, .holographic, .glacier, .cybernetic, .apex, .obsidianFlame]
         XCTAssertEqual(Set(themes.map(\.rawValue)), Set(["event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame"]))

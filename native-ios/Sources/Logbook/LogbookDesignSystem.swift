@@ -59,7 +59,7 @@ struct LogbookPageHero: View {
                 .frame(width: 40, height: 40)
                 .background(area.accent(palette).opacity(0.13), in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 22, weight: .bold, design: .rounded))
+                Text(title).font(.system(size: 22, weight: .bold, design: palette.typography.displayDesign))
                 Text(subtitle).font(.subheadline).foregroundStyle(palette.mutedColor)
             }
             Spacer(minLength: 0)

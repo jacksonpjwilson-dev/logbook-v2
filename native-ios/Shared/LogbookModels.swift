@@ -104,6 +104,13 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .apex: palette.surfaceTreatment = .slateGlass
         default: break
         }
+        switch self {
+        case .cybernetic, .neonGradient: palette.typography = .technical
+        case .imperial, .midnightLuxe, .coastalMinimal: palette.typography = .editorial
+        case .modernClean, .monochromePro, .premiumGlass, .slateGlass, .monochrome,
+             .eventHorizon, .holographic, .glacier, .apex, .obsidianFlame: palette.typography = .modern
+        default: palette.typography = .rounded
+        }
         return palette
     }
 
@@ -175,24 +182,29 @@ struct ThemePalette {
     var materialAccent: String? = nil
     var semanticChroma: Double = 0.55
     var surfaceTreatment: WidgetSurfaceTreatment = .frosted
+    var typography: ThemeTypography = .rounded
 
     var cardOpacity: Double {
         switch surfaceTreatment {
         case .solid: 1
         case .satin: light ? 0.90 : 0.86
         case .frosted: light ? 0.86 : 0.78
-        case .smokedGlass: 0.86
-        case .metallicGlass: 0.78
-        case .crystalGlass: 0.90
-        case .silverGlass: 0.86
-        case .graphiteGlass: 0.80
-        case .slateGlass: 0.74
+        case .smokedGlass: 0.76
+        case .metallicGlass: 0.76
+        case .crystalGlass: 0.76
+        case .silverGlass: 0.76
+        case .graphiteGlass: 0.76
+        case .slateGlass: 0.76
         }
     }
     var widgetShadowOpacity: Double { surfaceTreatment.isCinematic ? 0.30 : surfaceTreatment == .solid ? (light ? 0.05 : 0.10) : surfaceTreatment == .satin ? 0.15 : light ? 0.08 : 0.22 }
     var widgetShadowRadius: CGFloat { surfaceTreatment.isCinematic ? 14 : surfaceTreatment == .solid ? 4 : surfaceTreatment == .satin ? 8 : 12 }
     var widgetBorderOpacity: Double { surfaceTreatment.isCinematic ? 0.36 : surfaceTreatment == .solid ? 0.12 : surfaceTreatment == .satin ? 0.30 : light ? 0.24 : 0.36 }
-    var surfaceColor: Color { Color(hex: surface) }
+    /// A darker, thinner tint exposes wallpaper without sacrificing white-text contrast.
+    var materialSurface: String {
+        surfaceTreatment.isCinematic ? PaletteContrast.composite("#000000", over: surface, opacity: 0.30) : surface
+    }
+    var surfaceColor: Color { Color(hex: materialSurface) }
     var borderColor: Color { Color(hex: readable(materialAccent ?? accent)) }
     var textColor: Color { Color(hex: readable(text)) }
     var mutedColor: Color { Color(hex: readable(muted)) }
@@ -210,8 +222,8 @@ struct ThemePalette {
     var progressTrackColor: Color { trackColor.opacity(light ? 0.18 : 0.22) }
     var protectedSurfaces: [String] {
         PaletteRenderCache.shared.surfaces(renderKey) {
-            let base = [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
-                        PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
+            let base = [PaletteContrast.composite(materialSurface, over: "#000000", opacity: cardOpacity),
+                        PaletteContrast.composite(materialSurface, over: "#FFFFFF", opacity: cardOpacity)]
             guard surfaceTreatment.isCinematic else { return base }
             // Include the actual glass reflection when protecting text contrast.
             return base + base.map { PaletteContrast.composite("#FFFFFF", over: $0, opacity: surfaceTreatment.reflectionOpacity) }

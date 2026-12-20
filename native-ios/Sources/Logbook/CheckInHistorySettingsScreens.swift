@@ -1454,7 +1454,7 @@ struct ThemeGalleryScreen: View {
                                 }
                                 .frame(height: 116)
                                     .overlay(alignment: .bottomLeading) {
-                                        Text(theme.title.uppercased()).font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.9)
+                                        Text(theme.title.uppercased()).font(.system(size: 10, weight: .bold, design: theme.palette.typography.displayDesign)).tracking(0.9)
                                             .foregroundStyle(theme.palette.textColor).padding(8)
                                             .background {
                                                 if theme.palette.surfaceTreatment.isCinematic {

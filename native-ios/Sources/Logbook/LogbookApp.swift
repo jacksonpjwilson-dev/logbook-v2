@@ -146,6 +146,7 @@ struct LogbookApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.keyboardWillHideNotification)) { _ in isKeyboardVisible = false }
                 .onChange(of: path.count) { _, count in if count == 0 { selectedHomeRoutes = [] } }
                 .environmentObject(store)
+                .font(.system(.body, design: store.state.home.theme.palette.typography.bodyDesign))
                 .preferredColorScheme(store.state.home.theme.palette.light ? .light : .dark)
                 .tint(store.state.home.theme.palette.accentColor)
                 .task {

@@ -69,7 +69,7 @@ struct DefaultDailyWidgetView: View {
                                         .accessibilityIdentifier("workout-day-plan")
                                     }
                                 }
-                                Text(workout.name).font(.system(size: compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: .rounded))
+                                Text(workout.name).font(.system(size: compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: palette.typography.displayDesign))
                                     .lineLimit(narrow ? 2 : 1).minimumScaleFactor(0.82)
                                 if !compressed && !showingFuture {
                                     Text(workout.muscles).font(.system(size: narrow ? 10 : 11.5)).lineLimit(1).foregroundStyle(palette.mutedColor)
@@ -301,7 +301,7 @@ private struct HabitsContent: View {
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                     DashboardWidgetHeader(title: "Habits", symbol: "flame.fill", palette: palette, section: .achievements, compact: compact)
-                    Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: compact ? 15 : 21, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: compact ? 15 : 21, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1).minimumScaleFactor(0.8)
                     habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact)
                     habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact)
                     habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact)
@@ -364,7 +364,7 @@ private struct CheckInContent: View {
                 Label { Text(title).foregroundStyle(palette.mutedColor) } icon: {
                     Image(systemName: symbol).foregroundStyle((section == .sleep ? metrics.sleep != nil : metrics.weight != nil) ? palette.completionGraphicColor : palette.graphicColor(section == .sleep ? .sleep : .weight))
                 }.font(.system(size: compact ? 10 : 11, weight: .medium))
-                Text(value).font(.system(size: compact ? 18 : 24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(value).font(.system(size: compact ? 18 : 24, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1).minimumScaleFactor(0.5)
             }.frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("checkin-\(section.rawValue)")
             .accessibilityLabel("\(title), \(value). Open \(title.lowercased()) check-in.")

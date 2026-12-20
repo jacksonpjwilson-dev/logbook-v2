@@ -73,7 +73,7 @@ struct DefaultTrainingWidgetView: View {
             if upcoming.isEmpty {
                 Spacer(minLength: 0)
                 Label("Add workouts to your split", systemImage: "dumbbell")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: palette.typography.displayDesign))
                     .foregroundStyle(palette.mutedColor)
                     .frame(maxWidth: .infinity, alignment: .center)
                 Spacer(minLength: 0)
@@ -115,7 +115,7 @@ struct DefaultTrainingWidgetView: View {
                     Spacer()
                     if templates.count > 8 { Text("Next 8 of \(templates.count)") }
                 }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: palette.typography.displayDesign))
                 .foregroundStyle(palette.accentColor)
             }
             .buttonStyle(.plain)
@@ -143,7 +143,7 @@ struct DefaultTrainingWidgetView: View {
         return Button { actionTemplate = template } label: {
             HStack(alignment: .center, spacing: 8) {
                 Text("\(templateIndex + 1)")
-                    .font(.system(size: cellHeight > 65 ? 16 : 12, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: cellHeight > 65 ? 16 : 12, weight: .bold, design: palette.typography.displayDesign).monospacedDigit())
                     .foregroundStyle(isNext ? palette.onAccentColor : palette.accentColor)
                     .frame(width: cellHeight > 65 ? 30 : 24, height: cellHeight > 65 ? 30 : 24)
                     .background(isNext ? palette.accentColor : palette.accentColor.opacity(0.12), in: Circle())
@@ -153,11 +153,11 @@ struct DefaultTrainingWidgetView: View {
                         Text(template.name).lineLimit(cellHeight > 65 ? 2 : 1)
                     }
                     Text("Last · \(lastText)")
-                        .font(.system(size: 10, weight: .regular, design: .rounded))
+                        .font(.system(size: 10, weight: .regular, design: palette.typography.displayDesign))
                         .lineLimit(1)
                         .foregroundStyle(palette.mutedColor)
                 }
-                .font(.system(size: cellHeight > 65 ? 16 : 12, weight: isNext ? .semibold : .medium, design: .rounded))
+                .font(.system(size: cellHeight > 65 ? 16 : 12, weight: isNext ? .semibold : .medium, design: palette.typography.displayDesign))
                 .foregroundStyle(palette.textColor)
                 Spacer(minLength: 0)
             }
@@ -251,12 +251,12 @@ struct DefaultTrainingWidgetView: View {
 
             HStack {
                 Text(month.formatted(.dateTime.month(.wide).year()))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .semibold, design: palette.typography.displayDesign))
                     .foregroundStyle(palette.textColor)
                     .accessibilityIdentifier("training-calendar-month-label")
                 Spacer()
                 Text("\(monthlySessions.count) completed")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: palette.typography.displayDesign))
                     .foregroundStyle(palette.mutedColor)
             }
 
@@ -266,7 +266,7 @@ struct DefaultTrainingWidgetView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol.uppercased())
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: 10, weight: .semibold, design: palette.typography.displayDesign))
                         .foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, minHeight: 9)
                 }
@@ -284,7 +284,7 @@ struct DefaultTrainingWidgetView: View {
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold))
                 }
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: palette.typography.displayDesign))
                 .foregroundStyle(palette.accentColor)
             }
             .buttonStyle(.plain)

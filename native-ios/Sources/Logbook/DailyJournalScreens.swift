@@ -69,7 +69,7 @@ struct DailyFirstOpenScreen: View {
                 } else if stage == 1 {
                     if let kg = status.weightKilograms { Text("Already recorded: \(displayWeight(kg)) \(store.state.home.preferredWeightUnit)").font(.title2) }
                     else {
-                        HStack { TextField("Weight", text: $weight).keyboardType(.decimalPad).font(.system(size: 42, weight: .semibold, design: .rounded)).accessibilityIdentifier("daily-weight-input"); Text(store.state.home.preferredWeightUnit) }
+                        HStack { TextField("Weight", text: $weight).keyboardType(.decimalPad).font(.system(size: 42, weight: .semibold, design: store.state.home.theme.palette.typography.displayDesign)).accessibilityIdentifier("daily-weight-input"); Text(store.state.home.preferredWeightUnit) }
                         if let previous = store.state.checkins.weights.filter({ $0.deletedAt == nil && $0.date < LocalDay.string(date) }).max(by: { $0.date < $1.date }) {
                             Text("Previous: \(displayWeight(previous.kilograms)) \(store.state.home.preferredWeightUnit) · \(previous.date)").font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor)
                         }

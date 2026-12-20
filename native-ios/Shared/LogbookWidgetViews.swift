@@ -30,6 +30,7 @@ struct NutritionDeviceWidgetContent: View {
         }
         .padding(small ? 8 : 12)
         .foregroundStyle(palette.textColor)
+        .font(.system(.body, design: palette.typography.bodyDesign))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("device-widget-nutrition")
     }
@@ -106,7 +107,7 @@ struct NutritionDeviceWidgetContent: View {
             .accessibilityLabel("Add 250 millilitres of water")
             .accessibilityIdentifier("device-widget-add-water")
         }
-        .font(.system(size: small ? 8 : 11, weight: .semibold, design: .rounded))
+        .font(.system(size: small ? 8 : 11, weight: .semibold, design: palette.typography.displayDesign))
         .padding(.top, small ? 1 : 4)
     }
 
@@ -153,12 +154,13 @@ struct NextWorkoutDeviceWidgetContent: View {
             }
         }
         .padding(12).foregroundStyle(palette.textColor)
+        .font(.system(.body, design: palette.typography.bodyDesign))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("device-widget-next-workout")
     }
     private var heading: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: family == .systemSmall ? 18 : 23, weight: .bold, design: .rounded))
+            Text(title).font(.system(size: family == .systemSmall ? 18 : 23, weight: .bold, design: palette.typography.displayDesign))
                 .lineLimit(2).minimumScaleFactor(0.7)
             if workout.status == .rest { Text(workout.next.map { "Next · " + $0.name } ?? "No upcoming workout").font(.system(size: 10)).foregroundStyle(palette.mutedColor).lineLimit(2) }
             if family != .systemSmall, let program = state.training.activeProgram, template != nil {

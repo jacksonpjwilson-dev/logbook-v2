@@ -36,7 +36,7 @@ struct SetupScreen: View {
                     Image(systemName: stageSymbol).font(.system(size: 62, weight: .light))
                         .foregroundStyle(palette.accentColor).frame(maxWidth: .infinity).padding(.vertical, 12)
                         .contentTransition(.symbolEffect(.replace))
-                    Text(titles[draft.step]).font(.system(size: 32, weight: .bold, design: .rounded))
+                    Text(titles[draft.step]).font(.system(size: 32, weight: .bold, design: store.state.home.theme.palette.typography.displayDesign))
                     VStack(alignment: .leading, spacing: 18) { stage }
                         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
                         .background(LogbookPanel(palette: palette))

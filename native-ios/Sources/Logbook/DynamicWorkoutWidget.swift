@@ -22,14 +22,14 @@ struct DynamicWorkoutWidget: View {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(snapshot.status == .rest ? "Recovery today" : snapshot.session?.templateName ?? "Workout")
-                            .font(.system(size: compact ? 17 : 23, weight: .bold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                            .font(.system(size: compact ? 17 : 23, weight: .bold, design: palette.typography.displayDesign)).lineLimit(2).minimumScaleFactor(0.8)
                         if snapshot.status == .rest {
                             Text(snapshot.next.map { "Next · \($0.name)" } ?? "No upcoming workout").font(.system(size: compact ? 10 : 12)).foregroundStyle(palette.mutedColor).lineLimit(2)
                         } else {
                             Text("\(snapshot.completedExercises) exercises · \(snapshot.completedSets)/\(snapshot.plannedSets) sets")
                                 .font(.system(size: compact ? 10 : 12)).foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
                             Text(duration(snapshot.elapsedSeconds) + (snapshot.session?.pausedAt == nil ? "" : " · Paused"))
-                                .font(.system(size: compact ? 12 : 16, weight: .semibold, design: .rounded)).monospacedDigit()
+                                .font(.system(size: compact ? 12 : 16, weight: .semibold, design: palette.typography.displayDesign)).monospacedDigit()
                                 .accessibilityIdentifier("dashboard-workout-elapsed")
                             if snapshot.status == .active {
                                 ProgressView(value: WidgetProgress.fraction(Double(snapshot.completedSets), goal: Double(snapshot.plannedSets))).tint(palette.semanticColor(.training))

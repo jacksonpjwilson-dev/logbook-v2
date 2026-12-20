@@ -226,7 +226,7 @@ struct FoodScreen: View {
                                 .stroke(LogbookArea.food.accent(palette), style: StrokeStyle(lineWidth: 9, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             VStack(spacing: 3) {
-                                Text("\(Int(totals.calories ?? 0))").font(.system(size: 26, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+                                Text("\(Int(totals.calories ?? 0))").font(.system(size: 26, weight: .bold, design: store.state.home.theme.palette.typography.displayDesign)).minimumScaleFactor(0.7)
                                     .accessibilityIdentifier("food-calories-total")
                                 Text(targets.calories.map { "/ \(Int($0)) kcal" } ?? "kcal logged").font(.caption2)
                             }.padding(10).accessibilityElement(children: .contain)
@@ -567,7 +567,7 @@ private struct MacroTile: View {
                 Text(name).font(.caption.weight(.semibold)).foregroundStyle(color)
                 Spacer(minLength: 2)
                 Text("\(Int(value)) / \(goal.map { "\(Int($0)) g" } ?? "—")")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 12, weight: .semibold, design: store.state.home.theme.palette.typography.displayDesign)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             GeometryReader { geometry in
@@ -952,7 +952,7 @@ private struct FoodQuantityConfirmationScreen: View {
                     Text(food.name).font(.headline)
                     HStack {
                         TextField("Amount", value: $quantity, format: .number.precision(.fractionLength(0...2)))
-                            .keyboardType(.decimalPad).font(.system(size: 34, weight: .semibold, design: .rounded)).focused($quantityFocused).accessibilityIdentifier("food-quantity")
+                            .keyboardType(.decimalPad).font(.system(size: 34, weight: .semibold, design: store.state.home.theme.palette.typography.displayDesign)).focused($quantityFocused).accessibilityIdentifier("food-quantity")
                         Picker("Unit", selection: $unit) {
                             ForEach(Self.units(for: food), id: \.self) { Text(FoodPortionUnit.label($0)).tag($0) }
                         }

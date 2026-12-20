@@ -17,7 +17,7 @@ struct TrackingCalendarCell: View {
             let horizontal = narrow ? (geometry.size.width - 3) / 2 : (geometry.size.width - 10) / 4
             let side = max(4, min(11, min(horizontal, vertical)))
             VStack(spacing: spacing) {
-                Text(date.formatted(.dateTime.day())).font(.system(size: fontSize, weight: .semibold, design: .rounded).monospacedDigit())
+                Text(date.formatted(.dateTime.day())).font(.system(size: fontSize, weight: .semibold, design: palette.typography.displayDesign).monospacedDigit())
                     .foregroundStyle(status.workoutCount > 0 ? Color.white : palette.textColor.opacity(status.isFuture ? 0.55 : 1))
                 if narrow {
                     VStack(spacing: 1) {
