@@ -10,7 +10,7 @@ struct AnatomyReviewScreen: View {
         let targets = MuscleRegion.targets(name: titles[index], exerciseMuscles: [])
         VStack(spacing: 16) {
             Text(titles[index]).font(.title2.bold()).accessibilityIdentifier("anatomy-review-title")
-            MuscleGroupGraphic(muscles: targets.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette))
+            MuscleGroupGraphic(muscles: targets.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training))
                 .frame(maxHeight: 440)
             Text(targets.isEmpty ? "No targets configured" : targets.map(\.title).sorted().joined(separator: " · "))
                 .accessibilityIdentifier("anatomy-review-targets")

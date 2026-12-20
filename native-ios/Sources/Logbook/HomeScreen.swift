@@ -1219,7 +1219,7 @@ private struct HomeWidgetCard: View {
             LogbookTrendChart(points: recordedSeries.compactMap { point in LocalDay.formatter.date(from: point.date).map { LogbookTrendPoint(date: $0, value: point.value) } }, title: widget.variant ?? widget.kind.title, unit: "", section: widget.visualSection, preferenceKey: "widget-\(widget.kind.rawValue)", allowsDrag: false, compact: true, filterRange: false)
                 .chartXAxis(.hidden).chartYAxis(.hidden).accessibilityLabel("\(recordedSeries.count) recorded data points")
         } else if widget.kind == .muscleGroups {
-            MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.exercises.map(\.muscle) ?? [], accent: LogbookArea.training.accent(palette))
+            MuscleGroupGraphic(muscles: state.training.scheduledTemplate?.exercises.map(\.muscle) ?? [], accent: palette.graphicColor(.training))
         } else if widget.variant == "Calories & Protein Remaining", state.home.theme == .defaultTheme {
             CaloriesMacroVisual(state: state, palette: palette)
         } else if widget.variant == "Calories & Protein Remaining" {
@@ -1726,6 +1726,16 @@ struct ThemeBackdrop: View {
                     .scaledToFill()
                     .frame(width: LayoutDimension.nonnegative(proxy.size.width), height: LayoutDimension.nonnegative(proxy.size.height))
                     .clipped()
+                    .overlay(alignment: .top) {
+                        if theme.palette.surfaceTreatment.isCinematic {
+                            LinearGradient(stops: [
+                                .init(color: .black.opacity(0.25), location: 0),
+                                .init(color: .black.opacity(theme.palette.surfaceTreatment.headerShadeOpacity), location: 0.075),
+                                .init(color: .black.opacity(theme.palette.surfaceTreatment.headerShadeOpacity), location: 0.16),
+                                .init(color: .clear, location: 0.30)
+                            ], startPoint: .top, endPoint: .bottom)
+                        }
+                    }
                     .overlay {
                         LinearGradient(
                             colors: [Color.black.opacity(theme == .defaultTheme ? 0.02 : theme.palette.light ? 0.04 : 0.06), Color.black.opacity(theme == .defaultTheme ? 0.08 : theme.palette.light ? 0.10 : 0.16)],

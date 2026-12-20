@@ -46,21 +46,34 @@ final class PaletteRenderCache: @unchecked Sendable {
 extension ThemePalette {
     var renderKey: String { [surface, text, muted, accent, onAccent, light ? "light" : "dark", sectionIdentity?.rawValue ?? "theme", materialAccent ?? accent, String(semanticChroma), surfaceTreatment.rawValue].joined(separator: "|") }
     /// Category affects accents only. Materials and typography belong to the theme.
-    func semanticHex(_ section: LogbookSection) -> String {
+    private func semanticSeed(_ section: LogbookSection) -> String {
         let seed = section.seed(light: light)
         let neutral = light ? "#53606B" : "#BDCAD2"
         let desaturated = PaletteContrast.composite(seed, over: neutral, opacity: semanticChroma)
         let adapted = PaletteContrast.composite(materialAccent ?? accent, over: desaturated, opacity: 0.08)
-        return readable(adapted)
+        return adapted
     }
+    func semanticHex(_ section: LogbookSection) -> String { readable(semanticSeed(section)) }
     func semanticColor(_ section: LogbookSection) -> Color { Color(hex: semanticHex(section)) }
+    /// Graphics need non-text contrast; using text lightening can erase their hue.
+    /// Existing themes retain their accepted colours exactly.
+    func graphicHex(_ section: LogbookSection) -> String {
+        guard surfaceTreatment.isCinematic else { return semanticHex(section) }
+        return PaletteContrast.foreground(semanticSeed(section), on: protectedSurfaces, minimum: 3)
+    }
+    func graphicColor(_ section: LogbookSection) -> Color { Color(hex: graphicHex(section)) }
+    var completionGraphicHex: String {
+        guard surfaceTreatment.isCinematic else { return completionHex }
+        return PaletteContrast.foreground(light ? "#237455" : "#8ADCB2", on: protectedSurfaces, minimum: 3)
+    }
+    var completionGraphicColor: Color { Color(hex: completionGraphicHex) }
     var completionColor: Color { Color(hex: completionHex) }
     var completionHex: String { readable(light ? "#237455" : "#8ADCB2") }
     func trackingIconHex(completed: Bool, future: Bool, workoutCompleted: Bool) -> String {
         if workoutCompleted {
             return completed ? "#A2F1C6" : future ? "#A3B0C2" : "#D9E1EA"
         }
-        return completed ? completionHex : future ? PaletteContrast.composite(readable(muted), over: surface, opacity: 0.55) : readable(muted)
+        return completed ? completionGraphicHex : future ? PaletteContrast.composite(readable(muted), over: surface, opacity: 0.55) : readable(muted)
     }
     func accented(for section: LogbookSection) -> ThemePalette {
         if sectionIdentity == section { return self }
@@ -78,6 +91,7 @@ extension ThemePalette {
             let palette = accented(for: section)
             _ = palette.textColor; _ = palette.mutedColor; _ = palette.accentColor
             _ = palette.trackColor; _ = palette.onAccentColor
+            _ = palette.graphicColor(section); _ = palette.completionGraphicColor
         }
     }
 }

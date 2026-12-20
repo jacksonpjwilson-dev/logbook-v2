@@ -742,14 +742,44 @@ final class LogbookStoreTests: XCTestCase {
     }
 
     func testApprovedThemeAndWidgetInventoryCounts() {
-        XCTAssertEqual(LogbookTheme.allCases.count, 17)
-        XCTAssertEqual(LogbookTheme.allCases.filter { $0 != .defaultTheme }.count, 16, "Preserve all existing themes while staging v2 Default")
+        XCTAssertEqual(LogbookTheme.allCases.count, 25, "Preserve all 17 existing themes and add the eight approved cinematic themes")
+        XCTAssertEqual(LogbookTheme.allCases.filter { $0 != .defaultTheme }.count, 24, "The eight cinematic themes are additive; Default remains unchanged")
         XCTAssertEqual(WidgetKind.allCases.filter { $0 != .weeklySummary }.count, 38, "Preserve the original widget inventory")
         XCTAssertEqual(WidgetKind.allCases.count, 39, "The user-approved Weekly Summary adds one widget kind")
         XCTAssertEqual(HomeState().theme, .defaultTheme)
         XCTAssertEqual(HomeState().pages.map(\.name), ["Daily", "Training", "Nutrition", "Progress"])
         XCTAssertEqual(LogbookTheme.defaultTheme.tokens.cardOpacity, 0.86, accuracy: 0.001)
         XCTAssertEqual(LogbookTheme.premiumGlass.tokens.cardOpacity, 0.78, accuracy: 0.001)
+    }
+
+    func testCinematicThemesAreAdditiveAndPersistWithoutChangingRecords() throws {
+        let themes: [LogbookTheme] = [.eventHorizon, .imperial, .aurora, .holographic, .glacier, .cybernetic, .apex, .obsidianFlame]
+        XCTAssertEqual(Set(themes.map(\.rawValue)), Set(["event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame"]))
+        XCTAssertFalse(LogbookTheme.allCases.contains { ["sakura", "monaco"].contains($0.rawValue) })
+        var state = LogbookState.empty
+        let pages = state.home.pages
+        for theme in themes {
+            state.home.theme = theme
+            let restored = try JSONDecoder.logbook.decode(LogbookState.self, from: JSONEncoder.logbook.encode(state))
+            XCTAssertEqual(restored.home.theme, theme)
+            XCTAssertEqual(restored.home.pages, pages)
+            XCTAssertTrue(restored.nutrition.logs.isEmpty)
+            XCTAssertTrue(theme.palette.surfaceTreatment.isCinematic)
+            XCTAssertEqual(theme.tokens.backgroundAsset, theme.rawValue)
+            let palette = theme.palette
+            let macroColours = [LogbookSection.food, .training, .achievements].map { palette.graphicHex($0) }
+            XCTAssertEqual(Set(macroColours).count, 3, "The three macro graphics must remain distinct in every cinematic theme")
+            for surface in palette.protectedSurfaces {
+                for section in LogbookSection.allCases {
+                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.graphicHex(section), surface), 3, "Readable graphics in \(theme.title)")
+                    XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.semanticHex(section), surface), 4.5, "Text contrast is preserved in \(theme.title)")
+                }
+                XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(palette.completionGraphicHex, surface), 3)
+            }
+            let green = PaletteContrast.channels(palette.completionGraphicHex)
+            XCTAssertGreaterThan(green[1], max(green[0], green[2]), "Completion remains green, not a neutral or another category colour")
+        }
+        XCTAssertEqual(try JSONDecoder.logbook.decode(LogbookTheme.self, from: Data("\"default\"".utf8)), .defaultTheme)
     }
 
     func testDailyDefaultUsesApprovedWidgetSizesAndPositions() throws {

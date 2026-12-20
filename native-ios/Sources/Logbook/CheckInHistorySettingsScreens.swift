@@ -1353,7 +1353,7 @@ struct SettingsScreen: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) { Text("Theme").foregroundStyle(.primary); Text(store.state.home.theme.title).font(.caption).foregroundStyle(.secondary) }
                         Spacer()
-                        Image(store.state.home.theme.rawValue).resizable().scaledToFill().frame(width: 58, height: 44).clipShape(RoundedRectangle(cornerRadius: 10))
+                        Image(store.state.home.theme.rawValue).resizable().scaledToFill().frame(width: 58, height: 44, alignment: store.state.home.theme.palette.surfaceTreatment.isCinematic ? .top : .center).clipShape(RoundedRectangle(cornerRadius: 10))
                         Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
                     }
                     .frame(minHeight: 44)
@@ -1449,13 +1449,20 @@ struct ThemeGalleryScreen: View {
                                     Image(theme.rawValue)
                                         .resizable()
                                         .scaledToFill()
-                                        .frame(width: geometry.size.width, height: 116)
+                                        .frame(width: geometry.size.width, height: 116, alignment: theme.palette.surfaceTreatment.isCinematic ? .top : .center)
                                         .clipped()
                                 }
                                 .frame(height: 116)
                                     .overlay(alignment: .bottomLeading) {
                                         Text(theme.title.uppercased()).font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.9)
                                             .foregroundStyle(theme.palette.textColor).padding(8)
+                                            .background {
+                                                if theme.palette.surfaceTreatment.isCinematic {
+                                                    DashboardWidgetMaterial(palette: theme.palette, radius: 8)
+                                                        .environment(\.colorScheme, theme.palette.light ? .light : .dark)
+                                                }
+                                            }
+                                            .padding(theme.palette.surfaceTreatment.isCinematic ? 6 : 0)
                                     }
                                 HStack {
                                     Circle().fill(theme.palette.accentColor).frame(width: 12, height: 12)

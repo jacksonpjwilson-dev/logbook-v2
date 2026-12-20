@@ -31,6 +31,41 @@ final class SectionColourUITests: XCTestCase {
             app.terminate()
         }
     }
+    private let cinematicThemes = ["event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame"]
+
+    func testCinematicThemesPopulatedPagesAndEmptyDailyCaptures() {
+        executionTimeAllowance = 600
+        for theme in cinematicThemes {
+            let app = launch(theme: theme, empty: false, name: "Jackson")
+            for page in ["Daily", "Training", "Nutrition", "Progress"] {
+                app.buttons["\(page) page"].tap()
+                XCTAssertTrue(app.buttons["\(page) page"].isSelected)
+                assertSettledPage(page, in: app)
+                capture(app, "Cinematic-\(theme)-populated-\(page)")
+            }
+            app.terminate()
+            let empty = launch(theme: theme, empty: true, name: "Jackson")
+            XCTAssertTrue(empty.buttons["home-widget-kcal"].exists)
+            capture(empty, "Cinematic-\(theme)-empty-Daily")
+            empty.terminate()
+        }
+    }
+
+    func testCinematicLightAndDarkDetailScreens() {
+        executionTimeAllowance = 300
+        for theme in ["holographic", "imperial"] {
+            for page in ["food", "training", "sleep", "weight", "history"] {
+                let app = XCUIApplication()
+                app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-theme=\(theme)", "--qa-phase5-page=\(page)"]
+                app.launch()
+                XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15))
+                XCTAssertEqual(app.state, .runningForeground)
+                capture(app, "Cinematic-\(theme)-detail-\(page)")
+                app.terminate()
+            }
+        }
+    }
+
     func testPageDotsStayBelowGridAndHeaderShowsOnlyCurrentPage() {
         let app = launch(theme: "default", empty: false)
         let dots = app.descendants(matching: .any)["home-current-page"].firstMatch
@@ -100,9 +135,10 @@ final class SectionColourUITests: XCTestCase {
         XCTAssertLessThanOrEqual(content.frame.maxX, app.frame.maxX + 1, "The selected page must settle fully onscreen, not between two pages")
     }
 
-    private func launch(theme: String, empty: Bool) -> XCUIApplication {
+    private func launch(theme: String, empty: Bool, name: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--qa-storage-id=\(UUID().uuidString)", "--qa-theme=\(theme)"] + (empty ? ["--qa-empty-home"] : [])
+        if let name { app.launchArguments.append("--qa-profile-name=\(name)") }
         app.launch()
         XCTAssertTrue(app.buttons["Daily page"].waitForExistence(timeout: 15))
         return app

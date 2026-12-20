@@ -19,6 +19,9 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
     case monochrome = "monochrome"
     case neonGradient = "neon-gradient"
     case tealCoral = "teal-coral"
+    case eventHorizon = "event-horizon"
+    case imperial, aurora, holographic, glacier, cybernetic, apex
+    case obsidianFlame = "obsidian-flame"
 
     var id: String { rawValue }
     var title: String {
@@ -40,6 +43,14 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .monochrome: "Monochrome"
         case .neonGradient: "Neon Gradient"
         case .tealCoral: "Teal & Coral"
+        case .eventHorizon: "Event Horizon"
+        case .imperial: "Imperial"
+        case .aurora: "Aurora"
+        case .holographic: "Holographic"
+        case .glacier: "Glacier"
+        case .cybernetic: "Cybernetic"
+        case .apex: "Apex"
+        case .obsidianFlame: "Obsidian Flame"
         }
     }
 
@@ -64,9 +75,17 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .monochrome: .init(surface: "#FAFBFC", text: "#20262F", muted: "#515C6B", accent: "#3D4B5C", onAccent: "#FFFFFF", light: true)
         case .neonGradient: .init(surface: "#131235", text: "#FBF7FF", muted: "#DED4FF", accent: "#D7AAFF", onAccent: "#3A145A", light: false)
         case .tealCoral: .init(surface: "#073D45", text: "#F6FFFE", muted: "#CBE8E8", accent: "#FFB3A2", onAccent: "#542A24", light: false)
+        case .eventHorizon: .init(surface: "#17120E", text: "#FFFDFC", muted: "#E4DAD2", accent: "#F5C17C", onAccent: "#33210F", light: false)
+        case .imperial: .init(surface: "#171716", text: "#FFFDFA", muted: "#E1DCD0", accent: "#E0C48C", onAccent: "#322714", light: false)
+        case .aurora: .init(surface: "#10252C", text: "#F5FFFE", muted: "#D4EAE8", accent: "#79E6C4", onAccent: "#10382F", light: false)
+        case .holographic: .init(surface: "#494D59", text: "#FFFFFF", muted: "#E8EAF4", accent: "#C9C7FA", onAccent: "#30314D", light: false)
+        case .glacier: .init(surface: "#285D78", text: "#F8FDFF", muted: "#DBEDF6", accent: "#A2E4FA", onAccent: "#163B50", light: false)
+        case .cybernetic: .init(surface: "#20282B", text: "#F6FEFF", muted: "#D1E2E5", accent: "#84E9EC", onAccent: "#103437", light: false)
+        case .apex: .init(surface: "#292C32", text: "#FFFEFC", muted: "#E0E0DE", accent: "#E1DFD8", onAccent: "#303238", light: false)
+        case .obsidianFlame: .init(surface: "#211714", text: "#FFFCF9", muted: "#E7DAD4", accent: "#FFB08C", onAccent: "#412017", light: false)
         }
         switch self {
-        case .monochrome, .monochromePro, .slateGlass, .midnightLuxe, .coastalMinimal: palette.semanticChroma = 0.34
+        case .monochrome, .monochromePro, .slateGlass, .midnightLuxe, .coastalMinimal, .imperial, .holographic, .apex: palette.semanticChroma = 0.34
         case .defaultTheme, .softPastel, .arcticMountain, .premiumGlass, .midnightGlass: palette.semanticChroma = 0.55
         default: palette.semanticChroma = 0.78
         }
@@ -74,6 +93,16 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .monochrome, .monochromePro, .coastalMinimal: palette.surfaceTreatment = .solid
         case .midnightLuxe, .slateGlass: palette.surfaceTreatment = .satin
         default: palette.surfaceTreatment = .frosted
+        }
+        switch self {
+        case .eventHorizon, .obsidianFlame: palette.surfaceTreatment = .smokedGlass
+        case .imperial: palette.surfaceTreatment = .metallicGlass
+        case .aurora: palette.surfaceTreatment = .smokedGlass
+        case .holographic: palette.surfaceTreatment = .silverGlass
+        case .glacier: palette.surfaceTreatment = .crystalGlass
+        case .cybernetic: palette.surfaceTreatment = .graphiteGlass
+        case .apex: palette.surfaceTreatment = .slateGlass
+        default: break
         }
         return palette
     }
@@ -148,11 +177,21 @@ struct ThemePalette {
     var surfaceTreatment: WidgetSurfaceTreatment = .frosted
 
     var cardOpacity: Double {
-        switch surfaceTreatment { case .solid: 1; case .satin: light ? 0.90 : 0.86; case .frosted: light ? 0.86 : 0.78 }
+        switch surfaceTreatment {
+        case .solid: 1
+        case .satin: light ? 0.90 : 0.86
+        case .frosted: light ? 0.86 : 0.78
+        case .smokedGlass: 0.86
+        case .metallicGlass: 0.78
+        case .crystalGlass: 0.90
+        case .silverGlass: 0.86
+        case .graphiteGlass: 0.80
+        case .slateGlass: 0.74
+        }
     }
-    var widgetShadowOpacity: Double { surfaceTreatment == .solid ? (light ? 0.05 : 0.10) : surfaceTreatment == .satin ? 0.15 : light ? 0.08 : 0.22 }
-    var widgetShadowRadius: CGFloat { surfaceTreatment == .solid ? 4 : surfaceTreatment == .satin ? 8 : 12 }
-    var widgetBorderOpacity: Double { surfaceTreatment == .solid ? 0.12 : surfaceTreatment == .satin ? 0.30 : light ? 0.24 : 0.36 }
+    var widgetShadowOpacity: Double { surfaceTreatment.isCinematic ? 0.30 : surfaceTreatment == .solid ? (light ? 0.05 : 0.10) : surfaceTreatment == .satin ? 0.15 : light ? 0.08 : 0.22 }
+    var widgetShadowRadius: CGFloat { surfaceTreatment.isCinematic ? 14 : surfaceTreatment == .solid ? 4 : surfaceTreatment == .satin ? 8 : 12 }
+    var widgetBorderOpacity: Double { surfaceTreatment.isCinematic ? 0.36 : surfaceTreatment == .solid ? 0.12 : surfaceTreatment == .satin ? 0.30 : light ? 0.24 : 0.36 }
     var surfaceColor: Color { Color(hex: surface) }
     var borderColor: Color { Color(hex: readable(materialAccent ?? accent)) }
     var textColor: Color { Color(hex: readable(text)) }
@@ -171,8 +210,11 @@ struct ThemePalette {
     var progressTrackColor: Color { trackColor.opacity(light ? 0.18 : 0.22) }
     var protectedSurfaces: [String] {
         PaletteRenderCache.shared.surfaces(renderKey) {
-            [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
-             PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
+            let base = [PaletteContrast.composite(surface, over: "#000000", opacity: cardOpacity),
+                        PaletteContrast.composite(surface, over: "#FFFFFF", opacity: cardOpacity)]
+            guard surfaceTreatment.isCinematic else { return base }
+            // Include the actual glass reflection when protecting text contrast.
+            return base + base.map { PaletteContrast.composite("#FFFFFF", over: $0, opacity: surfaceTreatment.reflectionOpacity) }
         }
     }
     func readable(_ hex: String) -> String { PaletteContrast.foreground(hex, on: protectedSurfaces) }

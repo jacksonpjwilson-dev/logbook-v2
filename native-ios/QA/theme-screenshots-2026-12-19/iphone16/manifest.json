@@ -1,0 +1,50 @@
+[
+  {
+    "theme": "apex",
+    "original_png_sha256": "6006e0b4ee057ceb30d8553d00d92aba22262fa59d5725c34ce243cfacc36ee8",
+    "jpeg_sha256": "211090d7c6a9e052da608a1aaa0d8de12de66be342690a2196f54888c541338d",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "aurora",
+    "original_png_sha256": "d4f5062dd85b803658fabe9df916e2999cb69a45200cb69cc77fb341515dc08c",
+    "jpeg_sha256": "eee4dcd8c770e90b7dcd49901008f5c4b837f4a8c05b707b1df4a74507033a25",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "cybernetic",
+    "original_png_sha256": "13cbe10673a6c3665e61f7ff44c9a27e183aba1cda0148ccee50ce8b5741622b",
+    "jpeg_sha256": "2c8502dd8cffd3adc29d111c76cc3813aef874a8d960322dbdd3309f408f3489",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "event-horizon",
+    "original_png_sha256": "11d3c8d7d8f0d5924f490685fa38bbdd674a8e2606929feaaed0d7c0af572010",
+    "jpeg_sha256": "903b518faa2588e766978a3d2127d13211b8f68f945e2bdf4d8315e26f5753d3",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "glacier",
+    "original_png_sha256": "0d2a542ce06c575f09a2d39a4fb8d800f38f39b174c9aec8b5d06b5ad265d7c2",
+    "jpeg_sha256": "c5483e7e3b5d109832ef139d79bf88c7fd274c7559ea517378d839ae60b1324f",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "holographic",
+    "original_png_sha256": "963e45393c7d5b242729c9ac2ff61647a2277b2f83c3114623226785314418fb",
+    "jpeg_sha256": "e7e8ef6f7a7ee4a11d222b9726a68639e93e49143946e658f9582543fe86f660",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "imperial",
+    "original_png_sha256": "a5eb75e832a6d05e618c7f6a1ee22242a136e64485a5b19509abb89437429137",
+    "jpeg_sha256": "e023ae59387bdc3ebc8f725ee45b90212e52e1e92b22a33307fa15eaf3df1b90",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  },
+  {
+    "theme": "obsidian-flame",
+    "original_png_sha256": "6d96be8675bb8fbffbd879e15b12cd53235931536cf2837b922caa360f3d837e",
+    "jpeg_sha256": "c1ffd8e36f1433ffd43043be7d5326bdfef07571ddd22e4575a07ee978528434",
+    "conversion": "Full original pixel dimensions; JPEG quality 95 only; no retouching."
+  }
+]

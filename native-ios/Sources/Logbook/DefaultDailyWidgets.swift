@@ -98,7 +98,7 @@ struct DefaultDailyWidgetView: View {
                                 }
                             }
                             if widget.size != .small && geometry.size.height > 100 {
-                                MuscleGroupGraphic(muscles: workout.muscleNames, accent: LogbookArea.training.accent(palette), secondaryMuscles: workout.secondaryMuscleNames)
+                                MuscleGroupGraphic(muscles: workout.muscleNames, accent: palette.graphicColor(.training), secondaryMuscles: workout.secondaryMuscleNames)
                                     .frame(width: spacious ? 106 : 92, height: min(spacious ? 130 : 82, geometry.size.height * 0.5))
                                     .accessibilityHidden(true)
                             }
@@ -247,9 +247,9 @@ private struct NutritionRemainingContent: View {
 
     private var compactMacroColumns: some View {
         HStack(spacing: 5) {
-            compactMacro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette))
-            compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.semanticColor(.training))
-            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.semanticColor(.achievements))
+            compactMacro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.graphicColor(.food))
+            compactMacro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.graphicColor(.training))
+            compactMacro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.graphicColor(.achievements))
         }.accessibilityIdentifier("calorie-macro-bars")
     }
     private func compactMacro(_ title: String, consumed: Double, goal: Double?, color: Color) -> some View {
@@ -262,9 +262,9 @@ private struct NutritionRemainingContent: View {
 
     private func macros(compact: Bool) -> some View {
         VStack(spacing: compact ? 3 : 6) {
-            macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: LogbookArea.food.accent(palette), compact: compact)
-            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.semanticColor(.training), compact: compact)
-            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.semanticColor(.achievements), compact: compact)
+            macro("Protein", consumed: totals.protein ?? 0, goal: goals.protein, color: palette.graphicColor(.food), compact: compact)
+            macro("Carbs", consumed: totals.carbohydrates ?? 0, goal: goals.carbohydrates, color: palette.graphicColor(.training), compact: compact)
+            macro("Fat", consumed: totals.fat ?? 0, goal: goals.fat, color: palette.graphicColor(.achievements), compact: compact)
         }.accessibilityIdentifier("calorie-macro-bars")
     }
 
@@ -316,7 +316,7 @@ private struct HabitsContent: View {
         Button { openCheckIn(section) } label: {
             HStack(spacing: 6) {
                 Image(systemName: neutral ? "minus.circle" : complete ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: compact ? 10 : 12)).foregroundStyle(complete && !neutral ? palette.completionColor : palette.mutedColor)
+                    .font(.system(size: compact ? 10 : 12)).foregroundStyle(complete && !neutral ? palette.completionGraphicColor : palette.mutedColor)
                 Text(title).font(.system(size: compact ? 10 : 12, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 2)
                 Text(value).font(.system(size: compact ? 9 : 11)).foregroundStyle(palette.mutedColor).lineLimit(1)
@@ -346,7 +346,7 @@ private struct CheckInContent: View {
                     }.frame(maxHeight: .infinity)
                     Button { openCheckIn(.supplements) } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: "pills.fill").foregroundStyle(metrics.supplementsComplete ? palette.completionColor : palette.semanticColor(.supplements))
+                            Image(systemName: "pills.fill").foregroundStyle(metrics.supplementsComplete ? palette.completionGraphicColor : palette.graphicColor(.supplements))
                             Text("Supplements").font(.system(size: compact ? 10 : 11, weight: .medium)).lineLimit(1).layoutPriority(1)
                             Spacer(minLength: 0)
                             Text(metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)")
@@ -362,7 +362,7 @@ private struct CheckInContent: View {
         Button { openCheckIn(section) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Label { Text(title).foregroundStyle(palette.mutedColor) } icon: {
-                    Image(systemName: symbol).foregroundStyle((section == .sleep ? metrics.sleep != nil : metrics.weight != nil) ? palette.completionColor : palette.semanticColor(section == .sleep ? .sleep : .weight))
+                    Image(systemName: symbol).foregroundStyle((section == .sleep ? metrics.sleep != nil : metrics.weight != nil) ? palette.completionGraphicColor : palette.graphicColor(section == .sleep ? .sleep : .weight))
                 }.font(.system(size: compact ? 10 : 11, weight: .medium))
                 Text(value).font(.system(size: compact ? 18 : 24, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75)
             }.frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity, alignment: .leading).contentShape(Rectangle())

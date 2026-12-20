@@ -6,7 +6,13 @@ enum NutritionVisualization: String, Codable, CaseIterable, Identifiable {
     var title: String { self == .calorieRing ? "Calorie ring & macro bars" : "Concentric macro rings (Large)" }
 }
 
-enum WidgetSurfaceTreatment: String { case frosted, satin, solid }
+enum WidgetSurfaceTreatment: String {
+    case frosted, satin, solid
+    case smokedGlass, metallicGlass, silverGlass, crystalGlass, graphiteGlass, slateGlass
+    var isCinematic: Bool { ![Self.frosted, .satin, .solid].contains(self) }
+    var headerShadeOpacity: Double { 0.55 }
+    var reflectionOpacity: Double { self == .silverGlass || self == .crystalGlass ? 0.08 : self == .metallicGlass ? 0.12 : 0.07 }
+}
 
 /// A single header contract for app and native widgets. Statistics remain separate.
 struct DashboardWidgetHeader: View {
@@ -28,10 +34,10 @@ struct DashboardWidgetHeader: View {
             if let detail { Text(detail).font(.system(size: compact ? 8 : 10, weight: .medium)).foregroundStyle(palette.mutedColor).lineLimit(1) }
             if let action {
                 Button(action: action) { Image(systemName: symbol).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(completed ? palette.completionColor : palette.semanticColor(section))
+                    .buttonStyle(.plain).foregroundStyle(completed ? palette.completionGraphicColor : palette.graphicColor(section))
                     .accessibilityLabel(actionLabel ?? title).accessibilityIdentifier(actionIdentifier ?? "")
             } else {
-                Image(systemName: symbol).font(.system(size: compact ? 10 : 12, weight: .medium)).foregroundStyle(completed ? palette.completionColor : palette.semanticColor(section))
+                Image(systemName: symbol).font(.system(size: compact ? 10 : 12, weight: .medium)).foregroundStyle(completed ? palette.completionGraphicColor : palette.graphicColor(section))
             }
         }
     }
@@ -47,6 +53,10 @@ struct DashboardWidgetMaterial: View {
         ZStack {
             if palette.surfaceTreatment != .solid { shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial) }
             shape.fill(palette.surfaceColor.opacity(palette.cardOpacity))
+            if palette.surfaceTreatment.isCinematic {
+                shape.fill(LinearGradient(colors: [.white.opacity(palette.surfaceTreatment.reflectionOpacity), .clear, .black.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.30), palette.borderColor.opacity(0.06), .clear, palette.borderColor.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.65)
+            }
             if palette.surfaceTreatment == .satin {
                 shape.fill(LinearGradient(colors: [.white.opacity(palette.light ? 0.18 : 0.08), .clear, .black.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing))
             }
@@ -92,7 +102,7 @@ struct NutritionMacroRings: View {
                     HStack(alignment: .top, spacing: compact ? 3 : 7) {
                         ForEach(Array(metrics.enumerated()), id: \.offset) { _, metric in
                             VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 3) { Circle().fill(palette.semanticColor(metric.3)).frame(width: 4, height: 4); Text(metric.0) }.font(.system(size: compact ? 7 : 9, weight: .semibold))
+                                HStack(spacing: 3) { Circle().fill(palette.graphicColor(metric.3)).frame(width: 4, height: 4); Text(metric.0) }.font(.system(size: compact ? 7 : 9, weight: .semibold))
                                 Text(metric.2.map { "\(Int(metric.1))/\(Int($0)) g" } ?? "\(Int(metric.1)) g · Set goal")
                                 Text(metric.2.map { metric.1 > $0 ? "+\(Int(metric.1 - $0)) g over" : "\(Int(max(0, $0 - metric.1))) g left" } ?? "No target")
                             }.font(.system(size: compact ? 6.5 : 8)).foregroundStyle(palette.textColor).lineLimit(1).minimumScaleFactor(0.65).frame(maxWidth: .infinity, alignment: .leading)
@@ -206,7 +216,7 @@ struct NutritionRingPlot: View {
                     Circle().inset(by: inset).stroke(palette.progressTrackColor, lineWidth: layout.stroke)
                     if progress > 0 {
                         Circle().inset(by: inset).trim(from: 0, to: progress)
-                            .stroke(palette.semanticColor(metric.2), style: StrokeStyle(lineWidth: layout.stroke, lineCap: .round))
+                            .stroke(palette.graphicColor(metric.2), style: StrokeStyle(lineWidth: layout.stroke, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                     }
                 }

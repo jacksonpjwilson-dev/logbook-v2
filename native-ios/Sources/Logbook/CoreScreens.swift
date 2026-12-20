@@ -91,7 +91,7 @@ struct ManageTrainingScreen: View {
                 ForEach(activeTemplates) { template in
                     NavigationLink(destination: WorkoutTemplateScreen(templateID: template.id)) {
                         HStack(spacing: 16) {
-                            MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78).accessibilityHidden(true)
+                            MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: editMode.isEditing ? 28 : 50, height: editMode.isEditing ? 40 : 78).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 6) {
                                 if store.state.training.scheduledTemplate?.id == template.id { Label("UP NEXT", systemImage: "play.fill").font(.caption2.bold()).foregroundStyle(LogbookArea.training.accent(store.state.home.theme.palette)) }
                                 Text(template.name).font(editMode.isEditing ? .headline : .title3.bold())
@@ -250,7 +250,7 @@ struct WorkoutTemplateScreen: View {
             if let template {
                 List {
                     HStack(spacing: 20) {
-                        MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 106, height: 160)
+                        MuscleGroupGraphic(muscles: template.targetMuscles.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training), secondaryMuscles: template.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 106, height: 160)
                         VStack(alignment: .leading, spacing: 7) {
                             if let position = store.state.training.activeProgram?.templateIDs.firstIndex(of: template.id), let program = store.state.training.activeProgram {
                                 Text("Workout \(position + 1) of \(program.templateIDs.count)").font(.caption.weight(.semibold)).foregroundStyle(store.state.home.theme.palette.mutedColor)

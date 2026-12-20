@@ -100,6 +100,25 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ocean Breeze"].waitForExistence(timeout: 5), "The selected offscreen theme survives relaunch")
     }
 
+    func testCinematicThemeGallerySelectionPersists() throws {
+        executionTimeAllowance = 600
+        let app = launch(empty: false)
+        for (id, title) in [("event-horizon", "Event Horizon"), ("imperial", "Imperial"), ("aurora", "Aurora"), ("holographic", "Holographic"), ("glacier", "Glacier"), ("cybernetic", "Cybernetic"), ("apex", "Apex"), ("obsidian-flame", "Obsidian Flame")] {
+            app.buttons["Settings tab"].tap()
+            XCTAssertTrue(app.buttons["settings-theme"].waitForExistence(timeout: 5))
+            app.buttons["settings-theme"].tap()
+            XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5))
+            applyTheme(id, in: app)
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "Selection updates Settings immediately")
+            let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Cinematic-gallery-selected-\(id)"; screenshot.lifetime = .keepAlways; add(screenshot)
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
+            app.buttons["Settings tab"].tap()
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "Every new theme persists after relaunch without a theme launch override")
+            app.navigationBars["Settings"].buttons.firstMatch.tap()
+        }
+    }
+
     private func selectHomePage(_ page: String, in app: XCUIApplication) {
         app.buttons["\(page) page"].tap()
         // Use the actual element roles, as the functional tests do. The broad
@@ -141,6 +160,7 @@ final class RefinementUITests: XCTestCase {
         XCTAssertTrue(preview.isHittable, id)
         XCTAssertGreaterThanOrEqual(preview.frame.minY, app.navigationBars.firstMatch.frame.maxY, id)
         XCTAssertLessThan(preview.frame.maxY, app.frame.maxY - 12, id)
+        let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "Theme-gallery-preview-\(id)"; screenshot.lifetime = .keepAlways; add(screenshot)
         preview.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Theme Gallery"])
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed, "Applying a preview closes the gallery")

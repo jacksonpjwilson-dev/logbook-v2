@@ -55,9 +55,9 @@ struct NutritionDeviceWidgetContent: View {
             }
         } else {
             VStack(spacing: small ? 3 : 6) {
-                macro("Protein", color: palette.semanticColor(.food), symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
-                macro("Carbs", color: palette.semanticColor(.training), symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
-                macro("Fat", color: palette.semanticColor(.achievements), symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
+                macro("Protein", color: palette.graphicColor(.food), symbol: "dumbbell.fill", goal: snapshot.targets.protein, consumed: snapshot.totals.protein)
+                macro("Carbs", color: palette.graphicColor(.training), symbol: "leaf.fill", goal: snapshot.targets.carbohydrates, consumed: snapshot.totals.carbohydrates)
+                macro("Fat", color: palette.graphicColor(.achievements), symbol: "drop.fill", goal: snapshot.targets.fat, consumed: snapshot.totals.fat)
             }.frame(maxWidth: .infinity)
         }
     }

@@ -301,7 +301,7 @@ struct TrainingScreen: View {
                             if let program = store.state.training.activeProgram, let position = program.templateIDs.firstIndex(of: next.id) { Text("Workout \(position + 1) of \(program.templateIDs.count)").font(.caption) }
                         }
                         Spacer(minLength: 0)
-                        MuscleGroupGraphic(muscles: next.targetMuscles.map(\.rawValue), accent: LogbookArea.training.accent(store.state.home.theme.palette), secondaryMuscles: next.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 105, height: 160).accessibilityLabel(next.targetMuscles.map(\.title).joined(separator: ", "))
+                        MuscleGroupGraphic(muscles: next.targetMuscles.map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training), secondaryMuscles: next.secondaryTargets(in: store.state.training.exercises).map(\.rawValue)).frame(width: 105, height: 160).accessibilityLabel(next.targetMuscles.map(\.title).joined(separator: ", "))
                     }
                     if store.state.training.activeSession != nil { Button("Resume Workout") { active = true }.journalPrimary(.training).accessibilityIdentifier("training-active-session") }
                     else if store.dailyPlan().intention != .rest { Button("Start Workout") { store.startWorkout(next); active = store.state.training.activeSession != nil }.journalPrimary(.training).accessibilityIdentifier("training-start-next") }
@@ -587,13 +587,13 @@ struct LogbookTrendChart: View {
         Chart {
             ForEach(visible, id: \.id) { point in
                 if bars {
-                    BarMark(x: .value("Date", point.date, unit: .day), y: .value(title, point.value)).foregroundStyle(palette.semanticColor(section))
-                    if point.value == 0 { PointMark(x: .value("Recorded zero", point.date), y: .value(title, 0)).foregroundStyle(palette.semanticColor(section)).symbolSize(12) }
+                    BarMark(x: .value("Date", point.date, unit: .day), y: .value(title, point.value)).foregroundStyle(palette.graphicColor(section))
+                    if point.value == 0 { PointMark(x: .value("Recorded zero", point.date), y: .value(title, 0)).foregroundStyle(palette.graphicColor(section)).symbolSize(12) }
                 } else {
                     LineMark(x: .value("Date", point.date), y: .value(title, point.value))
-                        .foregroundStyle(palette.semanticColor(section)).lineStyle(StrokeStyle(lineWidth: 2))
+                        .foregroundStyle(palette.graphicColor(section)).lineStyle(StrokeStyle(lineWidth: 2))
                     PointMark(x: .value("Date", point.date), y: .value(title, point.value))
-                        .foregroundStyle(palette.semanticColor(section)).symbolSize(18)
+                        .foregroundStyle(palette.graphicColor(section)).symbolSize(18)
                 }
                 if let goal = point.goal {
                     let end = Calendar.current.date(byAdding: .day, value: 1, to: point.date) ?? point.date
@@ -655,7 +655,7 @@ struct HistoricalDayJournalContent: View {
             ForEach(sessions) { session in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(session.templateName).font(.headline)
-                    MuscleGroupGraphic(muscles: MuscleRegion.targets(name: session.templateName, exerciseMuscles: session.exercises.map(\.muscle), manual: nil).map(\.rawValue), accent: store.state.home.theme.palette.semanticColor(.training)).frame(height: 120)
+                    MuscleGroupGraphic(muscles: MuscleRegion.targets(name: session.templateName, exerciseMuscles: session.exercises.map(\.muscle), manual: nil).map(\.rawValue), accent: store.state.home.theme.palette.graphicColor(.training)).frame(height: 120)
                     Text("\(session.exercises.count) exercises · \(session.exercises.flatMap(\.sets).filter(\.completed).count) completed sets")
                     Text("\(max(0, Int(((session.finishedAt ?? session.startedAt).timeIntervalSince(session.startedAt) - session.pausedSeconds) / 60))) min")
                     ForEach(state.training.personalRecordEvents.filter { $0.sessionID == session.id }) { PersonalRecordAchievementCard(record: $0) }
