@@ -1,3 +1,13 @@
+## December 19 — another small transparency step installed
+
+Application source **`2446fc824be3a89254b29230239f1d6aeda3e46e`**, tree `a31e837ca68101ba61e01503692172ec0794b68e`, changes shared glass material opacity **0.65 → 0.45**. Protective theme surface tint, text, semantic colors, layout, content and data remain unchanged. Existing six targeted contrast/material/persistence tests passed **6/0/0** on iPhone 16 Simulator / iOS 27.2 with Xcode 27.2; generic Simulator build passed. Full unit/UI suites were not rerun for this one-value follow-up. Final Imperial and Holographic synthetic iPhone 18 Pro captures were inspected with greater wallpaper detail and readable labels; the dark and bright examples in the focused QA report. Prior full-suite evidence remains attached to its earlier source, not recounted here.
+
+Permanent deployment script built/signed app/widget/Watch, passed strict codesign validation and over-installed on **iPhone 16 Plus / iOS 27.2.1** via actual **wired USB**. Normal PID **8791** survived **15 seconds**. **The update is installed.** All 180 application/resource/test inputs match the published source and deployment copy except the existing signing-copy App Group substitution. Evidence: `artifacts/clearer-widgets/deploy/summary.json`. User data and unrelated QA/Xcode copies preserved; HealthKit stays off; branch unmerged. A documentation-only child records this receipt.
+
+Exact-source [Daily Home QA #247](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/50565946962) and [Daily Journal QA #18](https://github.com/jacksonpjwilson-dev/logbook-v2/actions/runs/50565946991) observed pending, not passed. User visual approval, full UI/CI and prior manual integration gaps remain separate.
+
+[Focused QA report](../native-ios/QA/CLEAR_WIDGETS_2026-12-19.md).
+
 ## December 19 — slightly clearer glass widgets installed
 
 Application source **`7dd85b06eb8251b49df05469b9441c82098a8505`** adjusts only shared material opacity to **0.65**, retaining protective theme tint and all text, layouts, data and semantic colors. Actual wallpaper detail shows subtly through the glass. Initial reduced-tint candidate failed contrast/state checks (**147/5/2**) and was discarded before publication/deployment; assertions preserved. Final complete unit suite on iPhone 16 Simulator / iOS 27.2: **152 passed / 0 failed / 2 skipped** (provider workflow and hardware protection). Simulator build passed; Imperial/Holographic final iPhone 18 Pro screenshots inspected. No new UI suite run claimed. See [focused QA](../native-ios/QA/CLEAR_WIDGETS_2026-12-19.md).
