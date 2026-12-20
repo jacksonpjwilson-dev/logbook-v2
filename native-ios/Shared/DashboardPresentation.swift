@@ -51,7 +51,10 @@ struct DashboardWidgetMaterial: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: style)
         ZStack {
-            if palette.surfaceTreatment != .solid { shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial) }
+            if palette.surfaceTreatment != .solid {
+                shape.fill(palette.surfaceTreatment == .satin ? .thinMaterial : .ultraThinMaterial)
+                    .opacity(0.65)
+            }
             shape.fill(palette.surfaceColor.opacity(palette.cardOpacity))
             if palette.surfaceTreatment.isCinematic {
                 shape.fill(LinearGradient(colors: [.white.opacity(palette.surfaceTreatment.reflectionOpacity), .clear, .black.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
