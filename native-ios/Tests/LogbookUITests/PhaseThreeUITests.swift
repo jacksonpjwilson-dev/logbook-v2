@@ -200,6 +200,21 @@ final class PhaseThreeUITests: XCTestCase {
         try reviewInternalPages(themes: ["default", "midnight-glass", "ocean-breeze"])
     }
 
+    func testMixedWallpaperHistoryRangeRemainsReadableAndSelectable() throws {
+        for theme in ["ember-clay", "cocoa", "indigo-veil", "copper-coast", "basalt"] {
+            let app = launch(extra: ["--qa-theme=\(theme)"])
+            XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 15))
+            app.buttons["History tab"].tap()
+            XCTAssertTrue(app.navigationBars["Progress & History"].waitForExistence(timeout: 10))
+            let range = app.segmentedControls["history-time-range"]
+            XCTAssertTrue(range.waitForExistence(timeout: 8))
+            range.buttons["7d"].tap()
+            XCTAssertTrue(range.buttons["7d"].isSelected)
+            capture(app, "Full-update-\(theme)-protected-history-range")
+            app.terminate()
+        }
+    }
+
     func testPerformanceInternalPagesPreserveLightAndDarkWorkflows() throws {
         try reviewInternalPages(themes: ["olympian", "blueprint", "cocoa"], includeTraining: true)
     }

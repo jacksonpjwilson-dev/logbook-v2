@@ -467,7 +467,7 @@ struct HistoryScreen: View {
     }
     private var overview: some View {
         ScrollView { VStack(spacing: 18) {
-            Picker("Time range", selection: $range) { ForEach([7, 30, 90, 365, 0], id: \.self) { Text($0 == 0 ? "All" : $0 == 365 ? "Year" : "\($0)d").tag($0) } }.pickerStyle(.segmented)
+            Picker("Time range", selection: $range) { ForEach([7, 30, 90, 365, 0], id: \.self) { Text($0 == 0 ? "All" : $0 == 365 ? "Year" : "\($0)d").tag($0) } }.pickerStyle(.segmented).logbookWallpaperControl(store.state.home.theme.palette).accessibilityIdentifier("history-time-range")
             JournalCard(title: "Weight trend", symbol: "chart.xyaxis.line", area: .weight) {
                 let points = weights.compactMap { log -> LogbookTrendPoint? in
                     guard let day = LocalDay.formatter.date(from: log.date) else { return nil }

@@ -11,7 +11,7 @@ swiftc -O ci/theme-art/render.swift -o /tmp/logbook-render-themes
 /tmp/logbook-render-themes /tmp/logbook-original-themes
 ```
 
-Outputs use JPEG quality 0.98. Their native dimensions and composition do not establish visual acceptance: inspect actual simulator captures at both supported review sizes and compare each against its specified reference position before marking the themes verified. At this checkpoint integration and simulator comparison remain pending.
+Outputs use JPEG quality 0.98. Their native dimensions and composition do not establish visual acceptance: inspect actual simulator captures at both supported review sizes and compare each against its specified reference position before marking the themes verified. Actual two-size integration captures and exact-position comparisons are recorded in `native-ios/QA/FULL_UPDATE_THEMES_2026-12-20.md`; final functional-suite and user visual acceptance remain distinct.
 
 `compare.swift` lays the exact selected reference phone panels beside labelled **actual** Daily screenshots exported from XCTest. It creates QA comparisons only, never wallpapers or replacement evidence:
 
