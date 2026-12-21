@@ -23,6 +23,37 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
     case imperial, aurora, holographic, glacier, cybernetic, apex
     case obsidianFlame = "obsidian-flame"
 
+    case ironworks = "ironworks"
+    case blueprint = "blueprint"
+    case olympian = "olympian"
+    case pulse = "pulse"
+    case titan = "titan"
+    case sandstorm = "sandstorm"
+    case dune = "dune"
+    case emberClay = "ember-clay"
+    case oliveStone = "olive-stone"
+    case cocoa = "cocoa"
+    case glacialDrift = "glacial-drift"
+    case indigoVeil = "indigo-veil"
+    case copperCoast = "copper-coast"
+    case basalt = "basalt"
+
+    /// Retained for decoding historical backups; these four are no longer selectable.
+    var isRetired: Bool { [.softPastel, .mountainDawn, .coastalMinimal, .tealCoral].contains(self) }
+    var availableReplacement: Self { isRetired ? .defaultTheme : self }
+    static var selectable: [Self] { allCases.filter { !$0.isRetired } }
+    enum Collection: String, CaseIterable, Identifiable {
+        case essentials = "Essentials", scenic = "Scenic & Cinematic", materials = "Materials & Textures", performance = "Performance"
+        var id: String { rawValue }
+    }
+    var collection: Collection {
+        switch self {
+        case .sunsetVibes, .oceanBreeze, .cherryBlossom, .arcticMountain, .eventHorizon, .aurora, .apex: .scenic
+        case .imperial, .holographic, .glacier, .cybernetic, .obsidianFlame: .materials
+        case .ironworks, .blueprint, .olympian, .pulse, .titan, .sandstorm, .dune, .emberClay, .oliveStone, .cocoa, .glacialDrift, .indigoVeil, .copperCoast, .basalt: .performance
+        default: .essentials
+        }
+    }
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -51,6 +82,21 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .cybernetic: "Cybernetic"
         case .apex: "Apex"
         case .obsidianFlame: "Obsidian Flame"
+        case .ironworks: "Ironworks"
+        case .blueprint: "Blueprint"
+        case .olympian: "Olympian"
+        case .pulse: "Pulse"
+        case .titan: "Titan"
+        case .sandstorm: "Sandstorm"
+        case .dune: "Dune"
+        case .emberClay: "Ember Clay"
+        case .oliveStone: "Olive Stone"
+        case .cocoa: "Cocoa"
+        case .glacialDrift: "Glacial Drift"
+        case .indigoVeil: "Indigo Veil"
+        case .copperCoast: "Copper Coast"
+        case .basalt: "Basalt"
+
         }
     }
 
@@ -83,6 +129,21 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .cybernetic: .init(surface: "#20282B", text: "#F6FEFF", muted: "#D1E2E5", accent: "#84E9EC", onAccent: "#103437", light: false)
         case .apex: .init(surface: "#292C32", text: "#FFFEFC", muted: "#E0E0DE", accent: "#E1DFD8", onAccent: "#303238", light: false)
         case .obsidianFlame: .init(surface: "#211714", text: "#FFFCF9", muted: "#E7DAD4", accent: "#FFB08C", onAccent: "#412017", light: false)
+        case .ironworks: .init(surface: "#202328", text: "#FAFBFC", muted: "#D4D8DC", accent: "#DA8A81", onAccent: "#FFFFFF", light: false)
+        case .blueprint: .init(surface: "#102E44", text: "#F4FBFF", muted: "#CFDFEC", accent: "#9BD6F7", onAccent: "#FFFFFF", light: false)
+        case .olympian: .init(surface: "#F4F1E8", text: "#292D30", muted: "#565A5B", accent: "#75613A", onAccent: "#FFFFFF", light: true)
+        case .pulse: .init(surface: "#172326", text: "#F4FAF9", muted: "#CEDDD9", accent: "#91D6C5", onAccent: "#FFFFFF", light: false)
+        case .titan: .init(surface: "#252C32", text: "#F6F9FC", muted: "#D8E1E8", accent: "#B0C8D9", onAccent: "#FFFFFF", light: false)
+        case .sandstorm: .init(surface: "#F1E4D4", text: "#382D27", muted: "#67564B", accent: "#855438", onAccent: "#FFFFFF", light: true)
+        case .dune: .init(surface: "#F3E6D2", text: "#382E24", muted: "#665848", accent: "#7A5A36", onAccent: "#FFFFFF", light: true)
+        case .emberClay: .init(surface: "#F1DFD2", text: "#3F2D25", muted: "#6C5144", accent: "#995638", onAccent: "#FFFFFF", light: true)
+        case .oliveStone: .init(surface: "#EAEBDD", text: "#30372B", muted: "#56604B", accent: "#56633D", onAccent: "#FFFFFF", light: true)
+        case .cocoa: .init(surface: "#EADAC8", text: "#392B24", muted: "#655043", accent: "#78533E", onAccent: "#FFFFFF", light: true)
+        case .glacialDrift: .init(surface: "#EDF2F1", text: "#273A46", muted: "#4D6470", accent: "#3F7084", onAccent: "#FFFFFF", light: true)
+        case .indigoVeil: .init(surface: "#E6E4EC", text: "#333148", muted: "#5D596F", accent: "#615B89", onAccent: "#FFFFFF", light: true)
+        case .copperCoast: .init(surface: "#EEE4D6", text: "#343B38", muted: "#58645F", accent: "#536F68", onAccent: "#FFFFFF", light: true)
+        case .basalt: .init(surface: "#E1E0D8", text: "#30332F", muted: "#59605A", accent: "#5B6761", onAccent: "#FFFFFF", light: true)
+
         }
         switch self {
         case .monochrome, .monochromePro, .slateGlass, .midnightLuxe, .coastalMinimal, .imperial, .holographic, .apex: palette.semanticChroma = 0.34
@@ -110,6 +171,14 @@ enum LogbookTheme: String, CaseIterable, Codable, Identifiable, Equatable {
         case .modernClean, .monochromePro, .premiumGlass, .slateGlass, .monochrome,
              .eventHorizon, .holographic, .glacier, .apex, .obsidianFlame: palette.typography = .modern
         default: palette.typography = .rounded
+        }
+        if collection == .performance {
+            palette.surfaceTreatment = palette.light ? .sculptedGlass : .performanceGlass
+            palette.semanticChroma = 0.42
+            palette.typography = self == .blueprint ? .technical : self == .olympian ? .editorial : .modern
+            // Header sits on artwork; card typography remains neutral and separately protected.
+            if self == .cocoa { palette.wallpaperFooterText = "#FFFFFF" }
+            palette.wallpaperText = [.emberClay, .cocoa, .indigoVeil, .copperCoast, .basalt].contains(self) ? "#FFFFFF" : palette.text
         }
         return palette
     }
@@ -183,9 +252,19 @@ struct ThemePalette {
     var semanticChroma: Double = 0.55
     var surfaceTreatment: WidgetSurfaceTreatment = .frosted
     var typography: ThemeTypography = .rounded
+    var wallpaperText: String? = nil
+    var wallpaperFooterText: String? = nil
+    var footerTextColor: Color { Color(hex: wallpaperFooterText ?? readable(text)) }
+    var footerMutedColor: Color { Color(hex: wallpaperFooterText ?? readable(muted)) }
+    var needsWallpaperControlProtection: Bool { light && usesLightWallpaperHeader }
+    var headerTextColor: Color { Color(hex: wallpaperText ?? readable(text)) }
+    var headerMutedColor: Color { Color(hex: wallpaperText ?? readable(muted)) }
+    var usesLightWallpaperHeader: Bool { wallpaperText == "#FFFFFF" }
 
     var cardOpacity: Double {
         switch surfaceTreatment {
+        case .sculptedGlass: 0.86
+        case .performanceGlass: 0.82
         case .solid: 1
         case .satin: light ? 0.90 : 0.86
         case .frosted: light ? 0.86 : 0.78
@@ -202,7 +281,7 @@ struct ThemePalette {
     var widgetBorderOpacity: Double { surfaceTreatment.isCinematic ? 0.36 : surfaceTreatment == .solid ? 0.12 : surfaceTreatment == .satin ? 0.30 : light ? 0.24 : 0.36 }
     /// A darker, thinner tint exposes wallpaper without sacrificing white-text contrast.
     var materialSurface: String {
-        surfaceTreatment.isCinematic ? PaletteContrast.composite("#000000", over: surface, opacity: 0.30) : surface
+        surfaceTreatment.isCinematic && surfaceTreatment != .sculptedGlass ? PaletteContrast.composite("#000000", over: surface, opacity: 0.30) : surface
     }
     var surfaceColor: Color { Color(hex: materialSurface) }
     var borderColor: Color { Color(hex: readable(materialAccent ?? accent)) }

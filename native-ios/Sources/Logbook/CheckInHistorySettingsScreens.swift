@@ -1438,8 +1438,11 @@ struct ThemeGalleryScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(LogbookTheme.allCases) { theme in
+                LazyVStack(alignment: .leading, spacing: 18) {
+                  ForEach(LogbookTheme.Collection.allCases) { collection in
+                    Text(collection.rawValue).font(.headline).foregroundStyle(store.state.home.theme.palette.headerTextColor)
+                    LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(LogbookTheme.selectable.filter { $0.collection == collection }) { theme in
                         Button {
                             store.setTheme(theme)
                             dismiss()
@@ -1482,6 +1485,8 @@ struct ThemeGalleryScreen: View {
                         .accessibilityValue(store.state.home.theme == theme ? "Selected" : "")
                         .accessibilityLabel("Apply \(theme.title) theme")
                     }
+                }
+                  }
                 }
                 .padding(16)
             }

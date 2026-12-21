@@ -86,7 +86,8 @@ private struct LogbookPageStyle: ViewModifier {
             .tint(area.accent(palette))
             .preferredColorScheme(palette.light ? .light : .dark)
             .toolbar(.visible, for: .navigationBar)
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackground(palette.surfaceColor, for: .navigationBar)
+            .toolbarBackground(store.state.home.theme.collection == .performance ? .visible : .hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .contentMargins(.top, 8, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 44)
@@ -94,7 +95,19 @@ private struct LogbookPageStyle: ViewModifier {
     }
 }
 
+/// Standalone controls need their own neutral protection when a light-card theme
+/// intentionally uses dark wallpaper. Card-contained controls retain their material.
+private struct WallpaperControlProtection: ViewModifier {
+    let palette: ThemePalette
+    @ViewBuilder func body(content: Content) -> some View {
+        if palette.needsWallpaperControlProtection {
+            content.foregroundStyle(palette.textColor).background(LogbookPanel(palette: palette, radius: 100))
+        } else { content }
+    }
+}
+
 extension View {
+    func logbookWallpaperControl(_ palette: ThemePalette) -> some View { modifier(WallpaperControlProtection(palette: palette)) }
     func logbookPageStyle(_ area: LogbookArea) -> some View { modifier(LogbookPageStyle(area: area)) }
     func logbookCardRow(_ palette: ThemePalette) -> some View {
         padding(14)

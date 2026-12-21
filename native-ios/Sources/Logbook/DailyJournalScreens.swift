@@ -52,7 +52,7 @@ struct DailyFirstOpenScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView { VStack(alignment: .leading, spacing: 24) {
-                Text(store.state.profileFirstName.map { "Hello, \($0)" } ?? "Your day, at a glance").font(.title3).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                Text(store.state.profileFirstName.map { "Hello, \($0)" } ?? "Your day, at a glance").font(.title3).foregroundStyle(store.state.home.theme.palette.headerMutedColor)
                 HStack { ForEach(0..<3) { index in Capsule().fill(index <= stage ? LogbookArea.recovery.accent(store.state.home.theme.palette) : Color.secondary.opacity(0.2)).frame(height: 5) } }
                 Text(title).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -146,7 +146,7 @@ struct CheckInScreen: View {
     private var dailyOverview: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(initialDate.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading)
+                Text(initialDate.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.headerMutedColor).frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink { SleepJournalScreen(date: initialDate) } label: { overview("Sleep", value: sleepValue, action: "Log or edit sleep", symbol: "moon.fill", area: .recovery) }.buttonStyle(.plain)
                 NavigationLink { WeightJournalScreen(date: initialDate) } label: { overview("Weight", value: weightValue, action: "Log or edit weight", symbol: "scalemass.fill", area: .weight) }.buttonStyle(.plain)
                 NavigationLink { SupplementJournalScreen(date: initialDate) } label: { overview("Supplements", value: "\(status.takenCount)/\(status.dueCount) taken", action: "Today's checklist", symbol: "pills.fill", area: .supplements) }.buttonStyle(.plain)
@@ -185,7 +185,7 @@ struct SleepJournalScreen: View {
     private var week: [SleepLog] { let start = LocalDay.string(Calendar.current.date(byAdding: .day, value: -6, to: date) ?? date); return records.filter { $0.wakeDate >= start } }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
-            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sleep-journal-date")
+            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.headerMutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sleep-journal-date")
             JournalCard(title: "Last night's sleep", symbol: "moon.stars.fill", area: .recovery) {
                 let today = records.last { $0.wakeDate == LocalDay.string(date) }
                 Text(today.map { "\($0.durationMinutes / 60)h \($0.durationMinutes % 60)m" } ?? "Sleep not recorded").font(.largeTitle.bold())
@@ -228,7 +228,7 @@ struct WeightJournalScreen: View {
     private func amount(_ kg: Double) -> Double { store.state.home.preferredWeightUnit == "lb" ? kg * 2.2046226218 : kg }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
-            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.mutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("weight-journal-date")
+            Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(store.state.home.theme.palette.headerMutedColor).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("weight-journal-date")
             JournalCard(title: "Weight check-in", symbol: "scalemass.fill", area: .weight) {
                 let today = records.first { $0.date == LocalDay.string(date) }
                 Text(today.map { "\(amount($0.kilograms).formatted(.number.precision(.fractionLength(1)))) \(store.state.home.preferredWeightUnit)" } ?? "Weight not recorded").font(.largeTitle.bold())
@@ -392,30 +392,51 @@ struct TrainingScreen: View {
 
 struct HydrationJournalScreen: View {
     @EnvironmentObject private var store: LogbookStore
+    @State private var selectedDate: Date
     @State private var quantity = ""
+    init(date: Date = .now) { _selectedDate = State(initialValue: Calendar.current.startOfDay(for: date)) }
+    private var dateKey: String { LocalDay.string(selectedDate) }
     @State private var undoWater: UUID?
-    private var entries: [WaterLog] { store.state.nutrition.water.filter { $0.deletedAt == nil && $0.date == LocalDay.string() }.sorted { $0.createdAt > $1.createdAt } }
+    private var entries: [WaterLog] { store.state.nutrition.water.filter { $0.deletedAt == nil && $0.date == dateKey }.sorted { $0.createdAt > $1.createdAt } }
     var body: some View {
         ScrollView { VStack(spacing: 18) {
-            JournalCard(title: "Today's water", symbol: "drop.fill", area: .hydration) {
-                let total = entries.reduce(0) { $0 + $1.milliliters }; let goal = store.state.nutrition.waterGoalMilliliters ?? 3000
+            DatePicker("Log date", selection: $selectedDate, displayedComponents: .date)
+                .datePickerStyle(.compact).padding(12)
+                .background(LogbookPanel(palette: store.state.home.theme.palette, radius: 14))
+                .accessibilityIdentifier("hydration-log-date")
+            JournalCard(title: Calendar.current.isDateInToday(selectedDate) ? "Today's water" : "Water", symbol: "drop.fill", area: .hydration) {
+                let total = entries.reduce(0) { $0 + $1.milliliters }; let goal = store.state.nutrition.waterGoalMilliliters
                 ZStack {
                     Circle().stroke(store.state.home.theme.palette.trackColor, lineWidth: 12)
-                    Circle().trim(from: 0, to: Double(max(0, min(total, goal))) / Double(max(1, goal)))
+                    Circle().trim(from: 0, to: WidgetProgress.fraction(Double(total), goal: goal.map(Double.init)))
                         .stroke(LogbookArea.hydration.accent(store.state.home.theme.palette), style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
                     VStack(spacing: 8) {
                         Image(systemName: "drop.fill").font(.title2).foregroundStyle(LogbookArea.hydration.accent(store.state.home.theme.palette))
                         Text("\(total) mL").font(.title.bold()).minimumScaleFactor(0.7)
-                        Text("of \(goal) mL").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                        Text(goal.map { "of \($0) mL" } ?? "Goal not set").font(.caption).foregroundStyle(store.state.home.theme.palette.mutedColor)
                     }.padding(18)
                 }.frame(width: 180, height: 180).frame(maxWidth: .infinity).padding(.vertical, 8)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("Water, \(total) of \(goal) milliliters").accessibilityIdentifier("hydration-progress-ring")
-                HStack { ForEach(presets, id: \.self) { amount in Button("+\(amount)") { store.addWater(amount) }.buttonStyle(.bordered).frame(minHeight: 44) } }
-                HStack { TextField("Custom mL", text: $quantity).keyboardType(.numberPad).textFieldStyle(.roundedBorder); Button("Add") { if let amount = Int(quantity), (1...5000).contains(amount) { store.addWater(amount); quantity = "" } }.disabled(Int(quantity).map { !(1...5000).contains($0) } ?? true) }
+                    .accessibilityElement(children: .ignore).accessibilityLabel(goal.map { "Water, \(total) of \($0) milliliters" } ?? "Water, \(total) milliliters, goal not set").accessibilityIdentifier("hydration-progress-ring")
+                HStack { ForEach(presets, id: \.self) { amount in Button("+\(amount)") { store.addWater(amount, date: dateKey) }.buttonStyle(.bordered).frame(minHeight: 44) } }
+                HStack { TextField("Custom mL", text: $quantity).keyboardType(.numberPad).textFieldStyle(.roundedBorder); Button("Add") { if let amount = Int(quantity), (1...5000).contains(amount) { store.addWater(amount, date: dateKey); quantity = "" } }.disabled(Int(quantity).map { !(1...5000).contains($0) } ?? true) }
             }
-            JournalCard(title: "Today's entries", symbol: "clock", area: .hydration) {
+            JournalCard(title: Calendar.current.isDateInToday(selectedDate) ? "Today's entries" : "Entries", symbol: "clock", area: .hydration) {
                 if entries.isEmpty { Text("No water recorded yet.") }
-                ForEach(entries) { log in HStack { Text("\(log.milliliters) mL"); Spacer(); Text(log.createdAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(store.state.home.theme.palette.mutedColor); Button(role: .destructive) { store.removeWater(log.id); undoWater = log.id } label: { Image(systemName: "trash").frame(width: 44, height: 44) }.accessibilityLabel("Remove \(log.milliliters) mL") } }
+                ForEach(entries) { log in
+                    HStack(spacing: 8) {
+                        NavigationLink(destination: WaterLogEditorScreen(logID: log.id)) {
+                            HStack {
+                                Text("\(log.milliliters) mL")
+                                Spacer()
+                                Text(log.createdAt.formatted(date: .omitted, time: .shortened)).foregroundStyle(store.state.home.theme.palette.mutedColor)
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                            }.frame(minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("water-history-\(log.id.uuidString)")
+                        Button(role: .destructive) { store.removeWater(log.id); undoWater = log.id } label: {
+                            Image(systemName: "trash").frame(width: 44, height: 44)
+                        }.accessibilityLabel("Remove \(log.milliliters) mL")
+                    }
+                }
                 if let id = undoWater { Button("Undo removal") { _ = store.restoreDeletedWaterLog(id); undoWater = nil } }
             }
             JournalCard(title: "Hydration trend", symbol: "chart.bar.fill", area: .hydration) {

@@ -18,8 +18,8 @@ final class SectionColourUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
     func testThemeMaterialsAndSemanticAccentsAcrossEveryHomeTheme() {
-        executionTimeAllowance = 600
-        for theme in ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"] {
+        executionTimeAllowance = 1200
+        for theme in ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "premium-glass", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame", "ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"] {
             let app = launch(theme: theme, empty: false)
             for title in ["Daily", "Training", "Nutrition", "Progress"] {
                 app.buttons["\(title) page"].tap()

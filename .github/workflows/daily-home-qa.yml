@@ -36,7 +36,7 @@ jobs:
           - { name: 'iPhone SE (3rd generation)', slug: 'iphone-se-3', runner: 'macos-26' }
           - { name: 'iPhone 18 Pro', slug: 'iphone-18-pro', runner: 'macos-26' }
     runs-on: ${{ matrix.simulator.runner }}
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -65,29 +65,15 @@ jobs:
       - name: Run focused refinement regressions
         if: steps.simulator.outputs.available == 'true'
         run: |
+          # Daily Journal QA independently covers the broader focused workflows.
+          # Keep this preflight small: the complete unit and UI suites below
+          # execute every case, including all former focused selections.
           ./native-ios/QA/Scripts/run-daily-home-qa.sh '${{ matrix.simulator.name }}' \
-            -only-testing:LogbookTests/DailyJournalTests \
-            -only-testing:LogbookTests/WeeklySummaryTests \
-            -only-testing:LogbookTests/DashboardPolishTests \
-            -only-testing:LogbookUITests/DailyJournalUITests \
-            -only-testing:LogbookUITests/SectionColourUITests \
-            -only-testing:LogbookUITests/DashboardPolishUITests \
-            -only-testing:LogbookTests/PhaseFourTests \
-            -only-testing:LogbookTests/UsabilityTests \
-            -only-testing:LogbookUITests/IndividualCheckInUITests \
-            -only-testing:LogbookUITests/PhaseFourUITests \
-            -only-testing:LogbookUITests/UsabilityUITests \
-            -only-testing:LogbookTests/BackupImportTests \
-            -only-testing:LogbookUITests/BackupImportUITests \
             -only-testing:LogbookTests/LogbookStoreTests/testApprovedThemeAndWidgetInventoryCounts \
-            -only-testing:LogbookTests/WorkoutMuscleMapTests \
+            -only-testing:LogbookTests/SetupProgressTests \
             -only-testing:LogbookTests/PaletteContrastTests \
-            -only-testing:LogbookUITests/PhaseThreeUITests \
-            -only-testing:LogbookUITests/DailyHomeUITests/testCategoryHistoryNavigationAndEditableCheckInRecords \
-            -only-testing:LogbookUITests/DailyHomeUITests/testDailySmallWidgetRegionsOpenTheirMatchingCheckInSections \
-            -only-testing:LogbookUITests/RefinementUITests/testHomePageCapturesShowMatchingContent \
-            -only-testing:LogbookUITests/PhaseTwoUITests/testReadOnlyCalendarReviewKeepsDateGeometryAccessible \
-            -only-testing:LogbookUITests/DailyHomeUITests/testWorkoutSplitEditorSupportsReorderingExerciseSearchAndCustomExercises
+            -only-testing:LogbookUITests/DashboardPolishUITests/testSupplementGalleryWidgetTogglesBulkCompletionAndUndo \
+            -only-testing:LogbookUITests/PhaseFourUITests/testCalendarAndDailyCheckInSharedViewsAcrossAllThemes
 
       - name: Package focused evidence
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}

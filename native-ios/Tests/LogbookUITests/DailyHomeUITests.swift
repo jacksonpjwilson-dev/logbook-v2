@@ -125,7 +125,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "The Home hydration action persists to today's water log")
+        XCTAssertEqual(app.descendants(matching: .any)["hydration-progress-ring"].label, "Water, 250 milliliters, goal not set", "The untargeted fixture retains the exact logged intake without inventing a goal")
         tapBack(in: app, expectingTitle: "Nutrition")
         tapBack(in: app)
         app.buttons["Nutrition page"].tap()
@@ -362,6 +362,11 @@ final class DailyHomeUITests: XCTestCase {
         search.typeText("bench")
         XCTAssertTrue((search.value as? String)?.localizedCaseInsensitiveContains("bench") == true,
                       "The exercise search query should be accepted by the real picker")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "exercise-picker-result-", "bench")).firstMatch.exists, "Broad search must return relevant exercises")
+        // The expanded alphabetical catalogue virtualizes results below the fold.
+        // Narrow the real query instead of assuming Flat appears in the first rows.
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "Flat barbell bench press")
+        XCTAssertEqual(search.value as? String, "Flat barbell bench press")
         let result = app.descendants(matching: .any)["exercise-picker-result-builtin-2"]
         XCTAssertTrue(result.waitForExistence(timeout: 5),
                       "Search should expose the catalog's Flat barbell bench press exercise. UI: \(app.debugDescription)")
@@ -752,6 +757,8 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["workout-summary-done"].tap()
         tapBack(in: app)
         if !app.navigationBars["Manage Program"].exists { openProgramManagement(in: app) }
+        scrollToElement(programA, in: app, towardTop: true)
+        XCTAssertTrue(programA.waitForExistence(timeout: 5))
         XCTAssertTrue(programA.label.contains("Program A Workout 2"), "Completing an out-of-order workout records history without advancing the scheduled workout")
 
         scrollToElement(programB, in: app, towardTop: true)
@@ -974,7 +981,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["food-home-water-250"].tap()
         app.buttons["food-home-water-log"].tap()
         XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["hydration-progress-ring"].label.contains("250 of"), "Food Home quick logging routes into the persisted hydration history")
+        XCTAssertEqual(app.descendants(matching: .any)["hydration-progress-ring"].label, "Water, 250 milliliters, goal not set", "Food Home quick logging preserves the exact intake and unset goal")
         tapBack(in: app, expectingTitle: "Nutrition")
 
         let waterQuickAdd = app.buttons["water-quick-500"]
@@ -1225,12 +1232,17 @@ final class DailyHomeUITests: XCTestCase {
         quickAdd.tap()
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("875 mL"))
-        let waterEntry = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "water-history-")).firstMatch
+        let history = app.buttons["food-hydration-history"]
+        scrollToElement(history, in: app); XCTAssertTrue(history.isHittable); history.tap()
+        XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
+        let waterEntry = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "water-history-", "500 mL")).firstMatch
         scrollToElement(waterEntry, in: app)
         XCTAssertTrue(waterEntry.waitForExistence(timeout: 5))
         waterEntry.tap()
         XCTAssertTrue(app.navigationBars["Edit water"].waitForExistence(timeout: 5))
         app.buttons["Delete water entry"].tap()
+        XCTAssertTrue(app.navigationBars["Hydration"].waitForExistence(timeout: 5))
+        tapBack(in: app, expectingTitle: "Nutrition")
         XCTAssertTrue(app.navigationBars["Nutrition"].waitForExistence(timeout: 5))
         scrollToElement(app.staticTexts["food-water-total"], in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["food-water-total"].label.contains("375 mL"), "Deleting a history entry removes only the selected amount")
@@ -1244,6 +1256,14 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(restore.waitForExistence(timeout: 5), "Deleted water entries remain recoverable for 30 days")
         restore.tap()
         XCTAssertFalse(restore.exists, "Restored water entry leaves Recently Deleted")
+        tapBack(in: app, expectingTitle: "Nutrition")
+        let total = app.staticTexts["food-water-total"]
+        scrollToElement(total, in: app, towardTop: true)
+        XCTAssertTrue(total.label.contains("875 mL"), "Restoration recomputes the original total without duplicating either record")
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15)); app.buttons["Food tab"].tap()
+        scrollToElement(total, in: app)
+        XCTAssertTrue(total.label.contains("875 mL"), "Restored hydration persists across relaunch")
     }
 
     private func inputField(_ app: XCUIApplication, labelled label: String) -> XCUIElement {

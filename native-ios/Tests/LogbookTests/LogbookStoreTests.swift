@@ -1031,8 +1031,8 @@ final class LogbookStoreTests: XCTestCase {
     }
 
     func testApprovedThemeAndWidgetInventoryCounts() {
-        XCTAssertEqual(LogbookTheme.allCases.count, 25, "Preserve all 17 existing themes and add the eight approved cinematic themes")
-        XCTAssertEqual(LogbookTheme.allCases.filter { $0 != .defaultTheme }.count, 24, "The eight cinematic themes are additive; Default remains unchanged")
+        XCTAssertEqual(LogbookTheme.allCases.count, 39, "Keep legacy decoding and add exactly fourteen approved themes")
+        XCTAssertEqual(LogbookTheme.selectable.count, 35, "Retire exactly four selectable themes; preserve all other selections")
         XCTAssertEqual(WidgetKind.allCases.filter { $0 != .weeklySummary }.count, 38, "Preserve the original widget inventory")
         XCTAssertEqual(WidgetKind.allCases.count, 39, "The user-approved Weekly Summary adds one widget kind")
         XCTAssertEqual(HomeState().theme, .defaultTheme)
@@ -1050,6 +1050,8 @@ final class LogbookStoreTests: XCTestCase {
             let base = theme.palette
             for section in LogbookSection.allCases {
                 XCTAssertEqual(base.accented(for: section).typography, base.typography)
+                XCTAssertEqual(base.accented(for: section).wallpaperText, base.wallpaperText)
+                XCTAssertEqual(base.accented(for: section).wallpaperFooterText, base.wallpaperFooterText)
                 XCTAssertEqual(base.accented(for: section).materialSurface, base.materialSurface)
                 XCTAssertEqual(base.accented(for: section).cardOpacity, base.cardOpacity)
             }

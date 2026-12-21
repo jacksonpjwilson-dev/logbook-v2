@@ -71,6 +71,8 @@ final class LogbookStore: ObservableObject {
         do {
             var loaded = try repository.load()
             let originalState = loaded
+            let retiredTheme = loaded.home.theme.isRetired
+            loaded.home.theme = loaded.home.theme.availableReplacement
             if loaded.training.exercises.isEmpty,
                let url = Self.bundledJSON(named: "exercise-catalog"),
                let data = try? Data(contentsOf: url),
@@ -98,7 +100,7 @@ final class LogbookStore: ObservableObject {
             supplementRepairBackupURL = repository.latestSupplementRepairBackup()
             refreshLocalReminders(for: loaded)
             lastSavedAt = FileManager.default.fileExists(atPath: repository.url.path) ? Date() : nil
-            if migratedExerciseCatalog || migratedTargetConfiguration || repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
+            if retiredTheme || migratedExerciseCatalog || migratedTargetConfiguration || repairedSupplements > 0 || retiredHeatmaps || introducedWeeklySummary || introducedPageSelector || migratedDailyLayout || migratedTrainingPrograms || purgedWorkoutRecords || purgedFoodRecords || purgedCheckInRecords {
                 do {
                     if repairedSupplements > 0 { supplementRepairBackupURL = try repository.makeSafetyBackup() }
                     try repository.save(loaded)
@@ -197,7 +199,7 @@ final class LogbookStore: ObservableObject {
     }
 
     func setTheme(_ theme: LogbookTheme) {
-        transact { $0.home.theme = theme }
+        transact { $0.home.theme = theme.availableReplacement }
     }
 
     func focusCheckIn(_ section: CheckInSection) {
@@ -1883,6 +1885,7 @@ final class LogbookStore: ObservableObject {
         guard try Data(contentsOf: safety) == preview.baseline else { throw BackupImportError.invalid("The safety backup could not be verified. Nothing was imported.") }
         if let config = preview.inactiveConfiguration { try LegacyConfigurationVault.retain(config, fingerprint: preview.sourceFingerprint) }
         var candidate = preview.candidate
+        candidate.home.theme = candidate.home.theme.availableReplacement
         candidate.lastModified = .now
         try repository.save(candidate)
         state = candidate
@@ -1956,6 +1959,7 @@ final class LogbookStore: ObservableObject {
         guard canEdit else { return }
         var candidate = state
         mutation(&candidate)
+        candidate.home.theme = candidate.home.theme.availableReplacement
         if candidate.home.pages != state.home.pages && candidate.home.undoPages == state.home.undoPages {
             candidate.home.undoPages = state.home.pages
         }

@@ -297,7 +297,7 @@ private struct HabitsContent: View {
     private var metrics: DailyHomeMetrics { DailyHomeMetrics(state: state) }
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 135
+            let compact = geometry.size.height < 175
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                     DashboardWidgetHeader(title: "Habits", symbol: "flame.fill", palette: palette, section: .achievements, compact: compact)
@@ -306,6 +306,7 @@ private struct HabitsContent: View {
                     habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact)
                     habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact)
                     Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
+                        .accessibilityIdentifier("habits-completion-count")
                         .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }.padding(.horizontal, compact ? 8 : 10).padding(.vertical, compact ? 7 : 10)
@@ -336,7 +337,7 @@ private struct CheckInContent: View {
     private var metrics: DailyHomeMetrics { DailyHomeMetrics(state: state) }
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 135
+            let compact = geometry.size.height < 175
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: 5) {
                     DashboardWidgetHeader(title: "Daily check-in", symbol: "checklist", palette: palette, section: .progress, compact: compact, action: { openCheckIn(.supplements) }, actionLabel: "Open check-in checklist", actionIdentifier: "checkin-checklist")

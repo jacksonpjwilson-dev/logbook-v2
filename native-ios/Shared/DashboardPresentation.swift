@@ -17,7 +17,7 @@ enum NutritionVisualization: String, Codable, CaseIterable, Identifiable {
 
 enum WidgetSurfaceTreatment: String {
     case frosted, satin, solid
-    case smokedGlass, metallicGlass, silverGlass, crystalGlass, graphiteGlass, slateGlass
+    case smokedGlass, metallicGlass, silverGlass, crystalGlass, graphiteGlass, slateGlass, sculptedGlass, performanceGlass
     var isCinematic: Bool { ![Self.frosted, .satin, .solid].contains(self) }
     var headerShadeOpacity: Double { 0.55 }
     var reflectionOpacity: Double { self == .metallicGlass ? 0.06 : 0.04 }

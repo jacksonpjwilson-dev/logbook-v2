@@ -56,9 +56,7 @@ final class UsabilityUITests: XCTestCase {
     func testCustomWaterKeyboardPreservesTotalsAndLayout() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 15)); app.buttons["Food tab"].tap()
-        let tools = app.buttons["food-tools-disclosure"]
-        for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
-        XCTAssertTrue(tools.isHittable); tools.tap()
+        // Hydration is now a first-class lower Food card, not a Tools disclosure.
         let custom = app.buttons["water-custom-entry"]
         for _ in 0..<8 { if custom.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(custom.isHittable)

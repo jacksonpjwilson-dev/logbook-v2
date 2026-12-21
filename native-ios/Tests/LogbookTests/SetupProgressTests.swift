@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import Logbook
 
 @MainActor
@@ -29,11 +30,48 @@ final class SetupProgressTests: XCTestCase {
         let repository = LogbookRepository(url: url)
         let store = LogbookStore(repository: repository)
         let pages = store.state.home.pages
-        for theme in LogbookTheme.allCases {
+        for theme in LogbookTheme.selectable {
             store.setTheme(theme)
             let reloaded = LogbookStore(repository: repository)
             XCTAssertEqual(reloaded.state.home.theme, theme)
             XCTAssertEqual(reloaded.state.home.pages, pages)
+        }
+    }
+
+    func testExactApprovedPerformanceCollectionHasNativeArtwork() throws {
+        let expected = Set(["ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"])
+        let themes = LogbookTheme.selectable.filter { $0.collection == .performance }
+        XCTAssertEqual(Set(themes.map(\.rawValue)), expected)
+        for theme in themes {
+            let image = try XCTUnwrap(UIImage(named: theme.tokens.backgroundAsset)?.cgImage, theme.rawValue)
+            XCTAssertGreaterThanOrEqual(image.width, 1440, theme.rawValue)
+            XCTAssertGreaterThanOrEqual(image.height, 3200, theme.rawValue)
+            XCTAssertNotEqual(theme.palette.semanticHex(.food), theme.palette.semanticHex(.sleep))
+        }
+    }
+
+    func testExactlyFourRetiredThemesMigrateWithoutChangingOtherPreferences() throws {
+        let retired: [LogbookTheme] = [.softPastel, .mountainDawn, .coastalMinimal, .tealCoral]
+        XCTAssertEqual(LogbookTheme.allCases.filter(\.isRetired), retired)
+        XCTAssertEqual(LogbookTheme.selectable.count, 35)
+        XCTAssertEqual(Set(LogbookTheme.Collection.allCases.flatMap { group in LogbookTheme.selectable.filter { $0.collection == group } }), Set(LogbookTheme.selectable))
+        for theme in retired {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let repository = LogbookRepository(url: url)
+            var original = LogbookState.empty
+            original.home.theme = theme
+            original.home.preferredWeightUnit = "lb"
+            original.nutrition.targets = NutritionTargets(calories: 2317, protein: 153, carbohydrates: 251, fat: 78)
+            try repository.save(original)
+            let store = LogbookStore(repository: repository)
+            XCTAssertEqual(store.state.home.theme, .defaultTheme)
+            XCTAssertEqual(store.state.home.pages, original.home.pages)
+            XCTAssertEqual(store.state.home.preferredWeightUnit, "lb")
+            XCTAssertEqual(store.state.nutrition.targets, original.nutrition.targets)
+            XCTAssertEqual(try repository.load().home.theme, .defaultTheme)
+            store.setTheme(theme)
+            XCTAssertEqual(store.state.home.theme, .defaultTheme)
         }
     }
 

@@ -297,10 +297,10 @@ struct FoodScreen: View {
             Button { presentFoodEntry(.manual) } label: {
                 Label("Create custom food", systemImage: "square.and.pencil")
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-            }.buttonStyle(.bordered).accessibilityIdentifier("food-create-custom")
+            }.buttonStyle(.bordered).logbookWallpaperControl(store.state.home.theme.palette).accessibilityIdentifier("food-create-custom")
         } header: {
             HStack {
-                Text(selectedDate.formatted(date: .complete, time: .omitted))
+                Text(selectedDate.formatted(date: .complete, time: .omitted)).foregroundStyle(store.state.home.theme.palette.headerMutedColor)
 
             }
         }.listRowBackground(store.state.home.theme.palette.surfaceColor.opacity(store.state.home.theme.palette.cardOpacity)).id("food-nutrition-summary-\(dateKey)")
@@ -357,7 +357,7 @@ struct FoodScreen: View {
                 Text("Meals").font(.headline)
                 Spacer()
                 Button("Manage") { presentedSheet = .manageMeals }
-                    .buttonStyle(.bordered).frame(minWidth: 64, minHeight: 44)
+                    .buttonStyle(.bordered).logbookWallpaperControl(store.state.home.theme.palette).frame(minWidth: 64, minHeight: 44)
                     .accessibilityIdentifier("food-manage-meals")
             }
             ForEach(store.state.nutrition.meals) { meal in mealRow(meal) }
@@ -467,7 +467,7 @@ struct FoodScreen: View {
             if let goal = store.state.nutrition.waterGoalMilliliters {
                 ProgressView(value: min(1, Double(waterTotal) / Double(max(1, goal))))
             }
-            NavigationLink(destination: HydrationJournalScreen()) {
+            NavigationLink(destination: HydrationJournalScreen(date: selectedDate)) {
                 HStack { Label("Water history", systemImage: "clock.arrow.circlepath"); Spacer(); Image(systemName: "chevron.right") }.frame(minHeight: 44).contentShape(Rectangle())
             }.accessibilityIdentifier("food-hydration-history")
             if store.state.nutrition.waterGoalMilliliters == nil {
@@ -1355,7 +1355,7 @@ private struct CopyMealsScreen: View {
     }
 }
 
-private struct WaterLogEditorScreen: View {
+struct WaterLogEditorScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @Environment(\.dismiss) private var dismiss
     let logID: UUID

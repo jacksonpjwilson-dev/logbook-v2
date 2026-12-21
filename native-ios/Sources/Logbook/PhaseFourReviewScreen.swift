@@ -5,7 +5,7 @@ struct PhaseFourReviewScreen: View {
     @EnvironmentObject private var store: LogbookStore
     @State private var index = 0
     @State private var privacy = false
-    private var theme: LogbookTheme { LogbookTheme.allCases[index] }
+    private var theme: LogbookTheme { LogbookTheme.selectable[index] }
     private var dates: [Date?] {
         let c = Calendar.current
         let start = c.date(from: c.dateComponents([.year, .month], from: .now))!
@@ -18,7 +18,7 @@ struct PhaseFourReviewScreen: View {
     }
     private var calendarReview: some View {
         VStack(spacing: 12) {
-            Text("\(index+1) / \(LogbookTheme.allCases.count): \(theme.rawValue)").accessibilityIdentifier("phase4-theme-index")
+            Text("\(index+1) / \(LogbookTheme.selectable.count): \(theme.rawValue)").accessibilityIdentifier("phase4-theme-index")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 7), spacing: 3) {
                 ForEach(Array(dates.enumerated()), id: \.offset) { _, date in
                     if let date {
@@ -33,7 +33,7 @@ struct PhaseFourReviewScreen: View {
                 .padding(8).background(theme.palette.surfaceColor, in: RoundedRectangle(cornerRadius: 12))
                 .redacted(reason: privacy ? .privacy : [])
             Toggle("Privacy preview", isOn: $privacy).accessibilityIdentifier("phase4-privacy-toggle")
-            Button("Next theme") { index = (index+1) % LogbookTheme.allCases.count }.accessibilityIdentifier("phase4-next-theme")
+            Button("Next theme") { index = (index+1) % LogbookTheme.selectable.count }.accessibilityIdentifier("phase4-next-theme")
             Text("Shared component review; native Lock Screen gallery and rendering require separate verification.").font(.caption2)
             Spacer(minLength: 0)
         }.padding(16).foregroundStyle(theme.palette.textColor)

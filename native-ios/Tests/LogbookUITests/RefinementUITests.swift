@@ -18,9 +18,9 @@ final class RefinementUITests: XCTestCase {
     }
 
     func testEveryThemeKeepsSharedDailyWidgetsAndSelectionPersists() throws {
-        executionTimeAllowance = 1500 // 17 themes × two data states × four real pages.
-        let titles = ["Default", "Modern Clean", "Sunset Vibes", "Ocean Breeze", "Monochrome Pro", "Soft Pastel", "Premium Glass", "Mountain Dawn", "Coastal Minimal", "Midnight Luxe", "Cherry Blossom", "Arctic Mountain", "Slate Glass", "Midnight Glass", "Monochrome", "Neon Gradient", "Teal & Coral"]
-        let ids = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "soft-pastel", "premium-glass", "mountain-dawn", "coastal-minimal", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "teal-coral"]
+        executionTimeAllowance = 3000 // 35 selectable themes × two data states × four real pages.
+        let titles = ["Default", "Modern Clean", "Sunset Vibes", "Ocean Breeze", "Monochrome Pro", "Premium Glass", "Midnight Luxe", "Cherry Blossom", "Arctic Mountain", "Slate Glass", "Midnight Glass", "Monochrome", "Neon Gradient", "Event Horizon", "Imperial", "Aurora", "Holographic", "Glacier", "Cybernetic", "Apex", "Obsidian Flame", "Ironworks", "Blueprint", "Olympian", "Pulse", "Titan", "Sandstorm", "Dune", "Ember Clay", "Olive Stone", "Cocoa", "Glacial Drift", "Indigo Veil", "Copper Coast", "Basalt"]
+        let ids = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "premium-glass", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame", "ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"]
         for empty in [false, true] {
             let app = launch(empty: empty)
             for (index, id) in ids.enumerated() {
@@ -86,7 +86,7 @@ final class RefinementUITests: XCTestCase {
     func testThemeGalleryCanSelectOffscreenAndEarlierThemes() throws {
         let app = launch(empty: false)
         XCTAssertTrue(app.buttons["home-widget-kcal"].waitForExistence(timeout: 15))
-        for (id, title) in [("premium-glass", "Premium Glass"), ("teal-coral", "Teal & Coral"), ("ocean-breeze", "Ocean Breeze")] {
+        for (id, title) in [("premium-glass", "Premium Glass"), ("basalt", "Basalt"), ("ocean-breeze", "Ocean Breeze")] {
             app.buttons["Settings tab"].tap()
             app.buttons["settings-theme"].tap()
             XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5))
@@ -145,7 +145,7 @@ final class RefinementUITests: XCTestCase {
 
     private func applyTheme(_ id: String, in app: XCUIApplication) {
         let preview = app.buttons["theme-preview-\(id)"]
-        for _ in 0..<20 {
+        for _ in 0..<32 {
             if preview.exists && preview.isHittable && preview.frame.minY >= app.navigationBars.firstMatch.frame.maxY && preview.frame.maxY < app.frame.maxY - 12 { break }
             let aboveHeader = preview.exists && preview.frame.height > 0
                 && preview.frame.minY < app.navigationBars.firstMatch.frame.maxY

@@ -6,8 +6,11 @@ final class PhaseFourUITests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--qa-usability", "--qa-phase4-review", "--qa-storage-id=\(UUID().uuidString)"]; app.launch()
         let label = app.staticTexts["phase4-theme-index"]
         XCTAssertTrue(label.waitForExistence(timeout: 15))
-        for index in 1...17 {
-            XCTAssertTrue(label.label.hasPrefix("\(index) / 17:"))
+        // Exact approved inventory; do not infer an acceptable count from the UI.
+        let expected = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "premium-glass", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame", "ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"]
+        for (offset, theme) in expected.enumerated() {
+            let index = offset + 1
+            XCTAssertEqual(label.label, "\(index) / \(expected.count): \(theme)")
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "native-daily-check-in").firstMatch.exists)
             capture(app, "Phase4-shared-calendar-and-accessory-\(index)")
             app.buttons["phase4-next-theme"].tap()

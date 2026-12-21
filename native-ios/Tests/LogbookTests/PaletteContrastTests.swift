@@ -69,6 +69,16 @@ final class PaletteContrastTests: XCTestCase {
         XCTAssertLessThan(LogbookTheme.monochrome.palette.semanticChroma, LogbookTheme.neonGradient.palette.semanticChroma)
     }
 
+    func testCocoaWallpaperChromeRemainsIndependentOfLightCardTypography() throws {
+        let palette = LogbookTheme.cocoa.palette
+        let footer = try XCTUnwrap(palette.wallpaperFooterText)
+        XCTAssertGreaterThanOrEqual(PaletteContrast.ratio(footer, "#6E4938"), 4.5)
+        XCTAssertTrue(palette.needsWallpaperControlProtection)
+        XCTAssertNotEqual(palette.text, footer, "Light cards retain their dark neutral typography")
+        XCTAssertFalse(LogbookTheme.defaultTheme.palette.needsWallpaperControlProtection)
+        XCTAssertFalse(LogbookTheme.blueprint.palette.needsWallpaperControlProtection)
+    }
+
     func testReferenceContrastAndExistingReadableColor() {
         XCTAssertEqual(PaletteContrast.ratio("#FFFFFF", "#000000"), 21, accuracy: 0.00001)
         XCTAssertEqual(PaletteContrast.foreground("#123456", on: ["#FFFFFF"]), "#123456")

@@ -95,7 +95,7 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
                 Text(displayDate).font(.system(size: 10, weight: .medium)).tracking(0.6)
-                    .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(palette.headerMutedColor).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 6)
                 if !isEditing, store.state.training.activeSession != nil {
                     Button { path = [.training] } label: {
@@ -149,10 +149,10 @@ struct HomeScreen: View {
                 .accessibilityLabel(store.state.dashboardTitle)
                 .accessibilityIdentifier("home-personalized-title")
                 Text(currentPageName).font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(palette.mutedColor).lineLimit(1).minimumScaleFactor(0.75)
+                    .foregroundStyle(palette.headerMutedColor).lineLimit(1).minimumScaleFactor(0.75)
                     .frame(width: 86, alignment: .trailing)
                     .accessibilityIdentifier("home-page-title")
-            }.foregroundStyle(palette.textColor)
+            }.foregroundStyle(palette.headerTextColor)
         }
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 3)
     }
@@ -181,7 +181,7 @@ struct HomeScreen: View {
                     transaction.disablesAnimations = true
                     withTransaction(transaction) { pageIndex = index }
                 } label: {
-                    Capsule().fill(index == pageIndex ? palette.textColor : palette.mutedColor.opacity(0.45))
+                    Capsule().fill(index == pageIndex ? palette.footerTextColor : palette.footerMutedColor.opacity(0.45))
                         .frame(width: index == pageIndex ? 17 : 6, height: 6)
                         .frame(width: 30, height: 30).contentShape(Rectangle())
                 }
@@ -1728,10 +1728,12 @@ struct ThemeBackdrop: View {
                     .clipped()
                     .overlay(alignment: .top) {
                         if theme.palette.surfaceTreatment.isCinematic {
+                            let headerShade: Color = theme.palette.light && !theme.palette.usesLightWallpaperHeader ? .white : .black
+                            let shade = theme.collection == .performance ? 0.30 : theme.palette.surfaceTreatment.headerShadeOpacity
                             LinearGradient(stops: [
-                                .init(color: .black.opacity(0.25), location: 0),
-                                .init(color: .black.opacity(theme.palette.surfaceTreatment.headerShadeOpacity), location: 0.075),
-                                .init(color: .black.opacity(theme.palette.surfaceTreatment.headerShadeOpacity), location: 0.16),
+                                .init(color: headerShade.opacity(0.15), location: 0),
+                                .init(color: headerShade.opacity(shade), location: 0.075),
+                                .init(color: headerShade.opacity(shade), location: 0.16),
                                 .init(color: .clear, location: 0.30)
                             ], startPoint: .top, endPoint: .bottom)
                         }
@@ -1744,6 +1746,15 @@ struct ThemeBackdrop: View {
                         )
                     }
                 }
+                }
+                .overlay {
+                    if theme.palette.needsWallpaperControlProtection {
+                        LinearGradient(stops: [
+                            .init(color: Color(hex: theme.palette.surface).opacity(0.65), location: 0),
+                            .init(color: Color(hex: theme.palette.surface).opacity(0.58), location: 0.035),
+                            .init(color: .clear, location: 0.075)
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
                 }
         }
         .ignoresSafeArea()

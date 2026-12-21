@@ -197,7 +197,15 @@ final class PhaseThreeUITests: XCTestCase {
     }
 
     func testInternalPagesUseLightDarkAndOceanThemesWithoutObscuringDate() throws {
-        for theme in ["default", "midnight-glass", "ocean-breeze"] {
+        try reviewInternalPages(themes: ["default", "midnight-glass", "ocean-breeze"])
+    }
+
+    func testPerformanceInternalPagesPreserveLightAndDarkWorkflows() throws {
+        try reviewInternalPages(themes: ["olympian", "blueprint", "cocoa"], includeTraining: true)
+    }
+
+    private func reviewInternalPages(themes: [String], includeTraining: Bool = false) throws {
+        for theme in themes {
             for empty in [false, true] {
                 let app = launch(extra: ["--qa-theme=\(theme)"] + (empty ? ["--qa-empty-home"] : []))
                 XCTAssertTrue(app.buttons["Sleep tab"].waitForExistence(timeout: 15))
@@ -206,16 +214,103 @@ final class PhaseThreeUITests: XCTestCase {
                 XCTAssertTrue(date.waitForExistence(timeout: 8))
                 XCTAssertGreaterThanOrEqual(date.frame.minY, app.navigationBars["Sleep"].frame.maxY, "The date must remain below the safe navigation header")
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Sleep")
+                if includeTraining {
+                    let history = app.buttons["sleep-history-link"]
+                    for _ in 0..<8 { if history.isHittable { break }; app.swipeUp() }
+                    XCTAssertTrue(history.isHittable)
+                    capture(app, "Full-update-\(theme)-\(empty ? "empty" : "populated")-Sleep-lower")
+                }
                 back(from: "Sleep", in: app)
                 XCTAssertTrue(app.buttons["Food tab"].waitForExistence(timeout: 8)); app.buttons["Food tab"].tap()
                 XCTAssertTrue(app.staticTexts["food-calories-total"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-Food")
+                if includeTraining {
+                    let library = app.buttons["food-full-library"]
+                    for _ in 0..<8 { if library.isHittable { break }; app.swipeUp() }
+                    XCTAssertTrue(library.isHittable)
+                    capture(app, "Full-update-\(theme)-\(empty ? "empty" : "populated")-Food-lower")
+                }
                 back(from: "Nutrition", in: app)
                 XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 8)); app.buttons["History tab"].tap()
                 XCTAssertTrue(app.buttons["history-category-sleep"].waitForExistence(timeout: 8))
                 capture(app, "Phase3-\(theme)-\(empty ? "empty" : "populated")-History")
+                if includeTraining {
+                    back(from: "Progress & History", in: app)
+                    app.buttons["Training tab"].tap()
+                    XCTAssertTrue(app.navigationBars["Training"].waitForExistence(timeout: 8))
+                    capture(app, "Full-update-\(theme)-\(empty ? "empty" : "populated")-Training-upper")
+                    let library = app.buttons["training-exercise-library"]
+                    for _ in 0..<8 { if library.isHittable { break }; app.swipeUp() }
+                    XCTAssertTrue(library.isHittable)
+                    capture(app, "Full-update-\(theme)-\(empty ? "empty" : "populated")-Training-lower")
+                    library.tap()
+                    XCTAssertTrue(app.navigationBars["Exercise Library"].waitForExistence(timeout: 5))
+                }
                 app.terminate()
             }
+        }
+    }
+
+    func testFourteenPerformanceThemesActualDailyScreenshots() throws {
+        let themes = ["ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"]
+        for theme in themes {
+            let app = launch(extra: ["--qa-theme=\(theme)"])
+            XCTAssertTrue(app.buttons["Daily page"].waitForExistence(timeout: 15))
+            let title = app.descendants(matching: .any).matching(identifier: "home-personalized-title").firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            let calories = app.buttons["home-widget-kcal"]
+            XCTAssertTrue(calories.exists)
+            let dock = app.buttons["Food tab"]
+            XCTAssertTrue(dock.isHittable)
+            XCTAssertLessThan(calories.frame.maxY, dock.frame.minY)
+            capture(app, "Full-update-theme-Daily-\(theme)")
+            for (page, name) in [("Training page", "Training"), ("Nutrition page", "Nutrition"), ("Progress page", "Progress")] {
+                app.buttons[page].tap()
+                XCTAssertTrue(app.buttons[page].isSelected)
+                capture(app, "Full-update-theme-\(name)-\(theme)")
+            }
+            app.terminate()
+        }
+    }
+
+    func testPerformanceGalleryGroupsWholeTileSelectionAndPersistence() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 15)); app.buttons["Settings tab"].tap()
+        let themeControl = app.buttons["settings-theme"]
+        for _ in 0..<8 { if themeControl.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(themeControl.isHittable); themeControl.tap()
+        XCTAssertTrue(app.navigationBars["Theme Gallery"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Essentials"].exists)
+        for id in ["soft-pastel", "mountain-dawn", "coastal-minimal", "teal-coral"] {
+            XCTAssertFalse(app.buttons["theme-preview-\(id)"].exists)
+        }
+        let tile = app.buttons["theme-preview-dune"]
+        for _ in 0..<12 { if tile.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(tile.isHittable)
+        capture(app, "Full-update-grouped-performance-gallery")
+        tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertTrue(themeControl.waitForExistence(timeout: 5))
+        XCTAssertTrue(themeControl.label.contains("Dune"), themeControl.label)
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 15)); app.buttons["Settings tab"].tap()
+        for _ in 0..<8 { if themeControl.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(themeControl.label.contains("Dune"), "Whole preview selection must persist after relaunch")
+    }
+
+    func testCompactDailyCardsKeepContentWithinTheirFootprints() throws {
+        for theme in ["default", "olympian", "blueprint"] {
+            let app = launch(extra: ["--qa-theme=\(theme)"])
+            let habits = app.descendants(matching: .any).matching(identifier: "home-widget-streak").firstMatch
+            XCTAssertTrue(habits.waitForExistence(timeout: 15))
+            let count = app.staticTexts["habits-completion-count"]
+            XCTAssertTrue(count.exists)
+            XCTAssertLessThanOrEqual(count.frame.maxY, habits.frame.maxY - 5, "Completion text must fit above the rounded bottom edge")
+            let checkIn = app.descendants(matching: .any).matching(identifier: "home-widget-vitals").firstMatch
+            let supplements = app.buttons["checkin-supplements"]
+            XCTAssertTrue(supplements.exists)
+            XCTAssertLessThanOrEqual(supplements.frame.maxY, checkIn.frame.maxY - 5)
+            capture(app, "Compact-daily-card-fitting-\(theme)")
+            app.terminate()
         }
     }
 

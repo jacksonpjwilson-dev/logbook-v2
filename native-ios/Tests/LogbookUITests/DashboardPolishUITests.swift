@@ -32,12 +32,16 @@ final class DashboardPolishUITests: XCTestCase {
     func testSupplementGalleryWidgetTogglesBulkCompletionAndUndo() {
         let app = launch()
         app.buttons["Edit Home Screen"].tap()
-        app.buttons["Remove Next workout widget"].tap()
+        app.buttons["Remove Calories left widget"].tap()
         app.buttons["Add widgets"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("Supplements")
         app.buttons["keyboard-done"].tap()
         app.buttons["gallery-supps"].tap()
+        // The full interactive checklist and bulk actions belong to Large.
+        let sizes = app.descendants(matching: .any).matching(identifier: "gallery-size-previews").firstMatch
+        XCTAssertTrue(sizes.waitForExistence(timeout: 5)); sizes.swipeLeft()
+        XCTAssertTrue(app.staticTexts["Large"].waitForExistence(timeout: 5))
         app.buttons["gallery-add-widget"].tap()
         if app.navigationBars["Widget Gallery"].waitForExistence(timeout: 2) { app.navigationBars["Widget Gallery"].buttons["Done"].tap() }
         XCTAssertTrue(app.buttons["Finish editing Home Screen"].waitForExistence(timeout: 5)); app.buttons["Finish editing Home Screen"].tap()

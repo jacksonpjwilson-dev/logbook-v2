@@ -88,6 +88,7 @@ final class BackupImportUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["History tab"].waitForExistence(timeout: 15))
         app.buttons["History tab"].tap()
+        XCTAssertTrue(app.navigationBars["Progress & History"].waitForExistence(timeout: 10))
         for (key, title) in [("training", "Workout Calendar"), ("nutrition", "Food History"), ("weight", "Weight History"), ("sleep", "Sleep History"), ("supplements", "Supplements History"), ("habits", "Habits History")] {
             let link = app.buttons["history-category-" + key]
             reveal(link, in: app)
@@ -100,6 +101,7 @@ final class BackupImportUITests: XCTestCase {
         app.navigationBars["Progress & History"].buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["Settings tab"].waitForExistence(timeout: 5))
         app.buttons["Settings tab"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         for (label, title) in [("Your profile", "Your profile"), ("Training reminders", "Reminders"), ("Nutrition reminders", "Reminders"), ("Import JSON backup", "Import JSON")] {
             let link = app.buttons[label]
             reveal(link, in: app); link.tap()
