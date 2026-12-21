@@ -358,20 +358,35 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Choose exercise"].waitForExistence(timeout: 5))
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("bench")
+        replaceText(in: search, with: "bench")
+        let broadQueryDelivered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "bench"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [broadQueryDelivered], timeout: 10), .completed)
         XCTAssertTrue((search.value as? String)?.localizedCaseInsensitiveContains("bench") == true,
                       "The exercise search query should be accepted by the real picker")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "exercise-picker-result-", "bench")).firstMatch.exists, "Broad search must return relevant exercises")
+        // Search includes descriptions: the first alphabetical bench match is
+        // Band Skull Crusher (performed on a bench), not a row named Bench.
+        // SE mounts only the first results while its keyboard is visible.
+        let broadMatch = app.buttons["exercise-picker-result-catalog-v2-band-skull-crusher"]
+        XCTAssertTrue(broadMatch.waitForExistence(timeout: 5), "Broad search must return the known description match before exact-name narrowing")
         // The expanded alphabetical catalogue virtualizes results below the fold.
         // Narrow the real query instead of assuming Flat appears in the first rows.
-        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "Flat barbell bench press")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        let clearedSearch = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@ OR value == %@", "", search.placeholderValue ?? ""), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [clearedSearch], timeout: 5), .completed)
+        search.tap()
+        search.typeText("Flat barbell bench press")
+        let deliveredSearch = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Flat barbell bench press"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [deliveredSearch], timeout: 10), .completed, "Every search character must be delivered before selecting a result")
         XCTAssertEqual(search.value as? String, "Flat barbell bench press")
         let result = app.descendants(matching: .any)["exercise-picker-result-builtin-2"]
         XCTAssertTrue(result.waitForExistence(timeout: 5),
                       "Search should expose the catalog's Flat barbell bench press exercise. UI: \(app.debugDescription)")
         result.tap()
-        XCTAssertTrue(app.staticTexts["Flat barbell bench press"].waitForExistence(timeout: 5), "Selecting a search result should persist it in the workout plan")
+        let pickerClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Choose exercise"])
+        XCTAssertEqual(XCTWaiter.wait(for: [pickerClosed], timeout: 5), .completed)
+        let addedExercise = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "planned-exercise-", "Flat barbell bench press")).firstMatch
+        scrollToElement(addedExercise, in: app)
+        XCTAssertTrue(addedExercise.waitForExistence(timeout: 5), "Selecting a search result must add its actual plan row, not merely leave matching text in the picker")
 
         app.buttons["workout-template-add-exercise"].tap()
         app.buttons["exercise-picker-create-custom"].tap()
@@ -397,6 +412,7 @@ final class DailyHomeUITests: XCTestCase {
         let exerciseRow = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[cd] %@", "planned-exercise-", "Flat barbell bench press")
         ).firstMatch
+        scrollToElement(exerciseRow, in: app, towardTop: true)
         XCTAssertTrue(exerciseRow.waitForExistence(timeout: 5), "The selected exercise has an identifiable disclosure row")
         if (exerciseRow.value as? String)?.lowercased() != "expanded" { exerciseRow.tap() }
         let sets = app.descendants(matching: .any).matching(
@@ -510,6 +526,7 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["workout-template-start"].tap()
 
         let suggestion = app.buttons["accept-progression-suggestion"]
+        scrollToElement(suggestion, in: app)
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "The newly saved completed set should produce an optional next-session suggestion")
         let suggestedText = suggestion.label
         let suggestedLoad: Double? = {
@@ -518,6 +535,7 @@ final class DailyHomeUITests: XCTestCase {
         }()
         let expectedSuggestedLoad = try XCTUnwrap(suggestedLoad, "The suggestion should expose its proposed load: \(suggestedText)")
         let weight = inputField(app, labelled: "Weight in kilograms")
+        scrollToElement(weight, in: app, towardTop: true)
         XCTAssertTrue(weight.exists)
         XCTAssertNotEqual(Double(String(describing: weight.value ?? "")), suggestedLoad, "Suggested load must not be applied before explicit acceptance")
         scrollToElement(suggestion, in: app)
@@ -782,10 +800,11 @@ final class DailyHomeUITests: XCTestCase {
         app.buttons["workout-template-start"].tap()
 
         let suggestion = app.buttons["decline-progression-suggestion"]
+        scrollToElement(suggestion, in: app)
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "A prior completed workout should create an optional suggestion")
         let weight = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "workout-set-weight-")).firstMatch
+        scrollToElement(weight, in: app, towardTop: true)
         XCTAssertTrue(weight.waitForExistence(timeout: 5), "The same planned set must be observed before and after declining")
-        scrollToElement(weight, in: app)
         let stableWeightID = weight.identifier
         let before = String(describing: weight.value ?? "")
 
@@ -795,6 +814,7 @@ final class DailyHomeUITests: XCTestCase {
         let sameWeightField = app.textFields[stableWeightID]
         scrollToElement(sameWeightField, in: app, towardTop: true)
         XCTAssertTrue(sameWeightField.exists, "Declining retains the same set control for further editing")
+        XCTAssertEqual(String(describing: sameWeightField.value ?? ""), before, "Declining must not change the actual set load")
         XCTAssertFalse(before.isEmpty, "The test captures the set before declining; store-level tests assert that decline never writes the suggested load")
         attachScreenshot(of: app, named: "Training-Progression-Declined-Candidate")
     }
@@ -1045,7 +1065,11 @@ final class DailyHomeUITests: XCTestCase {
         XCTAssertTrue(recipeSearchResult.waitForExistence(timeout: 5), "Saved recipes are available from food search before they are logged")
         let recipeFavorite = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "food-favorite-recipe-")).firstMatch
         recipeFavorite.tap()
-        app.switches["food-favorites-filter"].tap()
+        dismissKeyboard(in: app)
+        let recipeFavorites = app.switches["food-favorites-filter"]
+        scrollToElement(recipeFavorites, in: app, towardTop: true)
+        XCTAssertTrue(recipeFavorites.waitForExistence(timeout: 5))
+        recipeFavorites.tap()
         XCTAssertTrue(recipeSearchResult.exists, "Saved recipes can be favorited independently of the Recent Foods list")
         dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
@@ -1082,7 +1106,11 @@ final class DailyHomeUITests: XCTestCase {
         let result = app.buttons["food-search-result-qa-breakfast"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         app.buttons["food-favorite-qa-breakfast"].tap()
-        app.switches["food-favorites-filter"].tap()
+        dismissKeyboard(in: app)
+        let savedFoodFavorites = app.switches["food-favorites-filter"]
+        scrollToElement(savedFoodFavorites, in: app, towardTop: true)
+        XCTAssertTrue(savedFoodFavorites.waitForExistence(timeout: 5))
+        savedFoodFavorites.tap()
         XCTAssertTrue(result.exists, "Favorites are a search filter, not a fifth Add Food option")
         dismissKeyboard(in: app)
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
@@ -1343,18 +1371,22 @@ final class DailyHomeUITests: XCTestCase {
         let pinnedFooter = app.buttons["finish-workout"]
         let undoFooter = app.buttons["Undo"].firstMatch
         for attempt in 0..<maxSwipes {
+            let undoFrame = undoFooter.exists ? undoFooter.frame : .null
+            let visibleUndo = !undoFrame.isNull && !undoFrame.isEmpty && app.frame.intersects(undoFrame)
+            let keyboard = app.keyboards.firstMatch
+            let keyboardTop = keyboard.exists ? keyboard.frame.minY : app.frame.maxY
             if element.exists {
                 let aboveFooter = (!pinnedFooter.exists || element.frame.maxY < pinnedFooter.frame.minY - 8)
-                    && (!undoFooter.exists || !undoFooter.isHittable || element.frame.maxY < undoFooter.frame.minY - 12)
+                    && (!visibleUndo || element.frame == undoFrame || element.frame.maxY < undoFrame.minY - 12)
                 let visibleTop = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
-                let insideViewport = element.frame.minY >= visibleTop && element.frame.maxY <= app.frame.maxY - 12
-                if element.isHittable && aboveFooter && insideViewport { return }
+                let insideViewport = !element.frame.isEmpty && element.frame.minY >= visibleTop && element.frame.maxY <= min(app.frame.maxY, keyboardTop) - 12
+                if aboveFooter && insideViewport && element.isHittable { return }
             }
             // Coordinates on the current app avoid stale indexed collection
             // references during navigation, and support ScrollView journals.
             let top = (app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY) + 12
             let workoutBottom = pinnedFooter.exists ? min(app.frame.maxY - 70, pinnedFooter.frame.minY - 12) : app.frame.maxY - 90
-            let bottom = undoFooter.exists && undoFooter.isHittable ? min(workoutBottom, undoFooter.frame.minY - 12) : workoutBottom
+            let bottom = min(keyboardTop - 12, visibleUndo ? min(workoutBottom, undoFrame.minY - 12) : workoutBottom)
             let height = max(80, bottom - top)
             let searchingEarlier = attempt < maxSwipes / 2 ? towardTop : !towardTop
             let scrollDown = element.exists ? element.frame.midY < top : searchingEarlier
@@ -1372,8 +1404,13 @@ final class DailyHomeUITests: XCTestCase {
 
     private func dismissKeyboard(in app: XCUIApplication) {
         let done = app.buttons["keyboard-done"]
-        if done.waitForExistence(timeout: 1) && done.isHittable { done.tap() }
-        else if app.keyboards.buttons["Done"].exists { app.keyboards.buttons["Done"].tap() }
+        var dismissed = false
+        if done.waitForExistence(timeout: 1) && done.isHittable { done.tap(); dismissed = true }
+        else if app.keyboards.buttons["Done"].exists { app.keyboards.buttons["Done"].tap(); dismissed = true }
+        if dismissed {
+            let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+            XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed, "Keyboard dismissal must finish before focusing the next field")
+        }
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
@@ -1382,13 +1419,25 @@ final class DailyHomeUITests: XCTestCase {
             dismissKeyboard(in: app)
             scrollToElement(field, in: app)
         }
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
+        if app.alerts.count == 0 {
+            // Keyboard presentation can move a compact Form's rows. Refocus
+            // the actual field after that reflow, rather than sending keys to
+            // the pre-keyboard accessibility snapshot.
+            scrollToElement(field, in: app)
+            field.tap()
+        }
         let raw = field.value as? String ?? ""
         let current = raw == field.placeholderValue ? "" : raw
         if !current.isEmpty {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+            field.tap()
         }
         field.typeText(value)
+        if field.identifier.hasPrefix("manual-food-") {
+            XCTAssertEqual(field.value as? String, value, "The intended food field must receive every character before saving")
+        }
     }
 
     func testCheckInSleepNapWeightAndSupplementWorkflow() throws {
@@ -1440,13 +1489,12 @@ final class DailyHomeUITests: XCTestCase {
         let weightField = app.textFields["checkin-weight-value"]
         scrollToElement(weightField, in: app)
         XCTAssertTrue(weightField.waitForExistence(timeout: 5))
-        weightField.tap()
-        let oldWeight = weightField.value as? String ?? ""
-        if !oldWeight.isEmpty {
-            weightField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: oldWeight.count))
-        }
-        weightField.typeText("79.5")
-        app.buttons["weight-save"].tap()
+        replaceText(in: weightField, with: "79.5")
+        XCTAssertTrue((weightField.value as? String)?.contains("79.5") == true, "The historical weight field must receive the intended measurement")
+        dismissKeyboard(in: app)
+        let saveWeight = app.buttons["weight-save"]
+        scrollToElement(saveWeight, in: app)
+        saveWeight.tap()
         let replaceWeight = app.buttons["Replace weight"]
         if replaceWeight.waitForExistence(timeout: 2) { replaceWeight.tap() }
         let currentWeight = app.descendants(matching: .any)["weight-current-value"]

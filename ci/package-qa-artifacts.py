@@ -70,6 +70,24 @@ def package(root, latest=False, bundle_limit=400 * 1024 * 1024):
     # Keep all failure evidence, splitting raw bytes losslessly when a recording
     # or a whole flow bundle exceeds the connector's download budget.
     limit = bundle_limit
+    # Native-resolution theme/library captures can outgrow a single upload too.
+    # Keep the category in the inventory and send overflow through the existing
+    # lossless flow buckets; never drop screenshots or enlarge the transport cap.
+    category_bytes = {}
+    for item in inventory["retained"]:
+        group = item["group"]
+        if group == "flows":
+            continue
+        used = category_bytes.get(group, 0)
+        if used + item["bytes"] <= limit:
+            category_bytes[group] = used + item["bytes"]
+            continue
+        source = destination / group / item["file"]
+        target = destination / "flows" / item["file"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(target)
+        item["original_group"] = group
+        item["group"] = "flows"
     bucket, used = 1, 0
     for item in inventory["retained"]:
         if item["group"] != "flows":

@@ -51,13 +51,14 @@ struct DefaultDailyWidgetView: View {
         return GeometryReader { geometry in
             let narrow = geometry.size.width < 245
             let compressed = geometry.size.height < 175
+            let tight = geometry.size.height < 125
             let spacious = geometry.size.height > 210
             let showingFuture = state.training.activeSession != nil && state.training.scheduledTemplate?.id != state.training.activeSession?.templateID
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: 3) {
                     Button(action: openTraining) {
                         HStack(alignment: .top, spacing: 10) {
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: tight ? 1 : 4) {
                                 HStack(spacing: 5) {
                                     DashboardWidgetHeader(title: workout.template == nil ? "Training setup" : store.dailyPlan().intention == .training ? "Today’s workout" : "Next workout", symbol: "dumbbell.fill", palette: palette, section: .training, compact: narrow, detail: workout.position.isEmpty ? nil : workout.position)
                                     if store.dailyPlan().intention == .undecided, workout.template != nil {
@@ -69,13 +70,13 @@ struct DefaultDailyWidgetView: View {
                                         .accessibilityIdentifier("workout-day-plan")
                                     }
                                 }
-                                Text(workout.name).font(.system(size: compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: palette.typography.displayDesign))
+                                Text(workout.name).font(.system(size: tight ? (narrow ? 14 : 18) : compressed ? (narrow ? 16 : 21) : spacious ? 28 : narrow ? 19 : 23, weight: .bold, design: palette.typography.displayDesign))
                                     .lineLimit(narrow ? 2 : 1).minimumScaleFactor(0.82)
                                 if !compressed && !showingFuture {
                                     Text(workout.muscles).font(.system(size: narrow ? 10 : 11.5)).lineLimit(1).foregroundStyle(palette.mutedColor)
                                 }
                                 Text("\(workout.exerciseCount) exercises · \(workout.setCount) sets · \(workout.duration.map { "~\($0) min" } ?? "Duration —")")
-                                    .font(.system(size: narrow ? 9 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                                    .font(.system(size: tight ? 10 : narrow ? 9 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                                     .foregroundStyle(palette.mutedColor)
                                 if geometry.size.height > 145 && !narrow && state.training.activeSession == nil {
                                     Text(workout.lastCompletion == "No previous completion" ? "Not completed yet" : "Last · \(workout.lastCompletion)")
@@ -118,10 +119,10 @@ struct DefaultDailyWidgetView: View {
                         } label: {
                             Text(state.training.activeSession != nil ? "Resume" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change Plan" : workout.template == nil ? (narrow ? "Plan" : "Plan Workout") : workout.exerciseCount == 0 ? "Add Exercises" : (narrow ? "Start" : "Start Workout"))
                                 .font(.system(size: 12, weight: .bold))
-                                .padding(.horizontal, 13).padding(.vertical, 8)
+                                .padding(.horizontal, 13).padding(.vertical, tight ? 5 : 8)
                                 .foregroundStyle(palette.onAccentColor)
                                 .background(palette.accentColor, in: Capsule())
-                                .frame(minHeight: 38)
+                                .frame(minHeight: tight ? 32 : 38)
                         }
                         .buttonStyle(.plain).accessibilityIdentifier("start-next-workout")
                         .accessibilityLabel(state.training.activeSession != nil ? "Resume active workout" : state.dailyJournal?.plans[LocalDay.string()]?.intention == .rest ? "Change today's training plan" : workout.template == nil ? "Plan workout" : "Start workout")
@@ -129,11 +130,11 @@ struct DefaultDailyWidgetView: View {
                         Button(action: openTraining) {
                             HStack(spacing: 4) { Text("View Workout"); Image(systemName: "chevron.right") }
                                 .font(.system(size: narrow ? 10 : 12, weight: .semibold))
-                                .frame(minHeight: compressed && narrow ? 28 : 44).contentShape(Rectangle())
+                                .frame(minHeight: tight ? 32 : compressed && narrow ? 28 : 44).contentShape(Rectangle())
                         }.buttonStyle(.plain).foregroundStyle(palette.accentColor)
                             .accessibilityIdentifier("view-next-workout")
                     }
-                }.padding(compressed ? 8 : 12)
+                }.padding(tight ? 6 : compressed ? 8 : 12)
             }
             .accessibilityElement(children: .contain).accessibilityIdentifier("home-widget-next")
             .accessibilityLabel(workout.accessibilityLabel)
@@ -298,22 +299,23 @@ private struct HabitsContent: View {
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 175
+            let tight = geometry.size.height < 125
             DailyPanel(palette: palette) {
                 VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                     DashboardWidgetHeader(title: "Habits", symbol: "flame.fill", palette: palette, section: .achievements, compact: compact)
                     Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: compact ? 15 : 21, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1).minimumScaleFactor(0.8)
-                    habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact)
-                    habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact)
-                    habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact)
+                    habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact, rowHeight: tight ? 16 : 22)
+                    habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact, rowHeight: tight ? 16 : 22)
+                    habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact, rowHeight: tight ? 16 : 22)
                     Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
                         .accessibilityIdentifier("habits-completion-count")
                         .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                }.padding(.horizontal, compact ? 8 : 10).padding(.vertical, compact ? 7 : 10)
+                }.padding(.horizontal, compact ? 8 : 10).padding(.vertical, tight ? 5 : compact ? 7 : 10)
             }
         }
     }
-    private func habit(_ section: CheckInSection, title: String, value: String, complete: Bool, neutral: Bool, compact: Bool) -> some View {
+    private func habit(_ section: CheckInSection, title: String, value: String, complete: Bool, neutral: Bool, compact: Bool, rowHeight: CGFloat) -> some View {
         Button { openCheckIn(section) } label: {
             HStack(spacing: 6) {
                 Image(systemName: neutral ? "minus.circle" : complete ? "checkmark.circle.fill" : "circle")
@@ -321,7 +323,7 @@ private struct HabitsContent: View {
                 Text(title).font(.system(size: compact ? 10 : 12, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 2)
                 Text(value).font(.system(size: compact ? 9 : 11)).foregroundStyle(palette.mutedColor).lineLimit(1)
-            }.frame(maxWidth: .infinity, minHeight: 22, maxHeight: .infinity).contentShape(Rectangle())
+            }.frame(maxWidth: .infinity, minHeight: rowHeight, maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityIdentifier("habit-\(section.rawValue)")
             .accessibilityLabel("\(title), \(value), \(neutral ? "neutral" : complete ? "complete" : "incomplete"). Open \(title) check-in.")
     }
@@ -338,8 +340,9 @@ private struct CheckInContent: View {
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 175
+            let tight = geometry.size.height < 125
             DailyPanel(palette: palette) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: tight ? 2 : 5) {
                     DashboardWidgetHeader(title: "Daily check-in", symbol: "checklist", palette: palette, section: .progress, compact: compact, action: { openCheckIn(.supplements) }, actionLabel: "Open check-in checklist", actionIdentifier: "checkin-checklist")
                     HStack(spacing: 8) {
                         value(.sleep, title: "Sleep", symbol: "moon.fill", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "—", compact: compact)
@@ -355,7 +358,7 @@ private struct CheckInContent: View {
                         }.frame(maxWidth: .infinity, minHeight: compact ? 24 : 32).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("checkin-supplements")
                         .accessibilityLabel("Supplements, \(metrics.dueSupplements.isEmpty ? "none due" : "\(metrics.takenSupplementCount) of \(metrics.dueSupplements.count) taken"). Open supplement check-in.")
-                }.padding(10)
+                }.padding(tight ? 6 : 10)
             }
         }
     }

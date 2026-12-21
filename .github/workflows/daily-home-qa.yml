@@ -9,7 +9,7 @@ on:
       - 'ci/ensure-test-simulator.py'
       - 'ci/package-qa-artifacts.py'
       - 'ci/test-startup-retry.py'
-      - 'ci/tests/test_test_startup_retry.py'
+      - 'ci/tests/**'
   pull_request:
     branches: [qa/daily-home-workflow]
     paths:
@@ -18,7 +18,7 @@ on:
       - 'ci/ensure-test-simulator.py'
       - 'ci/package-qa-artifacts.py'
       - 'ci/test-startup-retry.py'
-      - 'ci/tests/test_test_startup_retry.py'
+      - 'ci/tests/**'
   workflow_dispatch:
 
 concurrency:
@@ -146,7 +146,7 @@ jobs:
       - name: Run complete unit suite
         if: ${{ !cancelled() && steps.simulator.outputs.available == 'true' }}
         run: |
-          python3 -m unittest discover -s ci/tests -p test_test_startup_retry.py
+          python3 -m unittest discover -s ci/tests -p 'test_*.py'
           # A fresh CI-only simulator isolates unit-host injection from earlier UI sessions.
           UNIT_ID="$(python3 - '${{ matrix.simulator.name }}' <<'PYDEVICE'
           import json, subprocess, sys

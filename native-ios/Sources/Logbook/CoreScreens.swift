@@ -787,10 +787,12 @@ struct ActiveWorkoutScreen: View {
                                                 Label("Accept · \(suggestion.formatted(.number.precision(.fractionLength(0...1)))) kg", systemImage: "arrow.up.right")
                                                     .font(.caption.weight(.semibold))
                                             }
+                                            .buttonStyle(.borderless)
                                             .accessibilityIdentifier("accept-progression-suggestion")
                                             Spacer()
                                             Button("Not now") { store.declineProgressionSuggestion(exerciseID: exercise.id) }
                                                 .font(.caption)
+                                                .buttonStyle(.borderless)
                                                 .accessibilityIdentifier("decline-progression-suggestion")
                                         }
                                     }

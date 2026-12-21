@@ -18,7 +18,7 @@ final class RefinementUITests: XCTestCase {
     }
 
     func testEveryThemeKeepsSharedDailyWidgetsAndSelectionPersists() throws {
-        executionTimeAllowance = 3000 // 35 selectable themes × two data states × four real pages.
+        executionTimeAllowance = 4200 // 70 real gallery/relaunch cycles plus280 page captures; bounded snapshot headroom.
         let titles = ["Default", "Modern Clean", "Sunset Vibes", "Ocean Breeze", "Monochrome Pro", "Premium Glass", "Midnight Luxe", "Cherry Blossom", "Arctic Mountain", "Slate Glass", "Midnight Glass", "Monochrome", "Neon Gradient", "Event Horizon", "Imperial", "Aurora", "Holographic", "Glacier", "Cybernetic", "Apex", "Obsidian Flame", "Ironworks", "Blueprint", "Olympian", "Pulse", "Titan", "Sandstorm", "Dune", "Ember Clay", "Olive Stone", "Cocoa", "Glacial Drift", "Indigo Veil", "Copper Coast", "Basalt"]
         let ids = ["default", "modern-clean", "sunset-vibes", "ocean-breeze", "monochrome-pro", "premium-glass", "midnight-luxe", "cherry-blossom", "arctic-mountain", "slate-glass", "midnight-glass", "monochrome", "neon-gradient", "event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame", "ironworks", "blueprint", "olympian", "pulse", "titan", "sandstorm", "dune", "ember-clay", "olive-stone", "cocoa", "glacial-drift", "indigo-veil", "copper-coast", "basalt"]
         for empty in [false, true] {
@@ -139,7 +139,10 @@ final class RefinementUITests: XCTestCase {
             return frame.width >= viewport.width * 0.75 && frame.minX >= viewport.minX + 12
                 && frame.maxX <= viewport.maxX - 12
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
+        // A single simulator AX snapshot took13s in the complete35-theme
+        // sweep even though the resulting frame was correct. Keep every
+        // selection/inset condition and allow that bounded snapshot to finish.
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 30), .completed,
                        "Capture must show the selected \(page) page inside its approved side insets. Widget: \(widget.frame), viewport: \(app.frame), heading: \(heading.exists ? heading.label : "missing")")
     }
 

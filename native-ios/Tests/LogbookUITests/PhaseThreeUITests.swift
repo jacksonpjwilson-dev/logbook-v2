@@ -103,13 +103,17 @@ final class PhaseThreeUITests: XCTestCase {
         app.buttons["Preview Workout"].tap()
         let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "planned-exercise-actions-"))
         for _ in 0..<8 { if actions.firstMatch.exists && actions.firstMatch.isHittable { break }; app.swipeUp() }
-        XCTAssertGreaterThanOrEqual(actions.count, 2)
-        let firstID = String(actions.element(boundBy: 0).identifier.dropFirst("planned-exercise-actions-".count))
-        let secondID = String(actions.element(boundBy: 1).identifier.dropFirst("planned-exercise-actions-".count))
+        XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 5))
+        let firstID = String(actions.firstMatch.identifier.dropFirst("planned-exercise-actions-".count))
         let menu = app.buttons["planned-exercise-actions-\(firstID)"]
-        menu.tap(); app.buttons["Move down"].tap()
-        XCTAssertGreaterThan(app.buttons["planned-exercise-\(firstID)"].frame.minY, app.buttons["planned-exercise-\(secondID)"].frame.minY)
-        menu.tap(); app.buttons["Replace exercise"].tap()
+        menu.tap()
+        XCTAssertFalse(app.buttons["Move up"].exists, "The initial first exercise cannot move upward")
+        XCTAssertTrue(app.buttons["Move down"].exists, "The plan must contain a following exercise")
+        app.buttons["Move down"].tap()
+        for _ in 0..<8 { if menu.exists && menu.isHittable && menu.frame.maxY < app.frame.maxY - 90 { break }; app.swipeUp() }
+        menu.tap()
+        XCTAssertTrue(app.buttons["Move up"].exists, "Moving the same record down must change its actual position; compact Lists need not mount both rows together")
+        app.buttons["Replace exercise"].tap()
         XCTAssertTrue(app.navigationBars["Choose exercise"].waitForExistence(timeout: 5))
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("Flat barbell bench press")
@@ -300,8 +304,18 @@ final class PhaseThreeUITests: XCTestCase {
             XCTAssertFalse(app.buttons["theme-preview-\(id)"].exists)
         }
         let tile = app.buttons["theme-preview-dune"]
-        for _ in 0..<12 { if tile.isHittable { break }; app.swipeUp() }
+        for _ in 0..<32 {
+            let top = app.navigationBars.firstMatch.frame.maxY
+            if tile.exists && tile.frame.minY >= top && tile.frame.maxY < app.frame.maxY - 12 && tile.isHittable { break }
+            let above = tile.exists && tile.frame.minY < top
+            let scroll = app.scrollViews.firstMatch
+            let from = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.35 : 0.65))
+            let to = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.65 : 0.35))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
         XCTAssertTrue(tile.isHittable)
+        XCTAssertGreaterThanOrEqual(tile.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+        XCTAssertLessThan(tile.frame.maxY, app.frame.maxY - 12)
         capture(app, "Full-update-grouped-performance-gallery")
         tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
         XCTAssertTrue(themeControl.waitForExistence(timeout: 5))

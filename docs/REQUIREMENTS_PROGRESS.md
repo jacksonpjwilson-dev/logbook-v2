@@ -6,9 +6,9 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 
 | Status | Requirements |
 |---|---:|
-| VERIFIED | 18 |
+| VERIFIED | 17 |
 | IMPLEMENTED — UNVERIFIED | 11 |
-| IN PROGRESS | 38 |
+| IN PROGRESS | 39 |
 | NOT STARTED | 16 |
 | BLOCKED | 2 |
 
@@ -33,6 +33,6 @@ This is a count of tracker rows, not a completion percentage. `VERIFIED` reflect
 | Quality / Release | 2 | 0 | 0 | 1 | 0 | 1 |
 | Settings / UX | 4 | 1 | 0 | 2 | 1 | 0 |
 | Sleep / Weight / Supplements / Habits | 5 | 0 | 4 | 1 | 0 | 0 |
-| Training | 16 | 12 | 0 | 4 | 0 | 0 |
+| Training | 16 | 11 | 0 | 5 | 0 | 0 |
 
 Review requirement-level evidence and next actions in the canonical tracker; do not infer completion from these counts.
