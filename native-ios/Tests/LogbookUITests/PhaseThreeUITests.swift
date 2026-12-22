@@ -333,6 +333,9 @@ final class PhaseThreeUITests: XCTestCase {
             XCTAssertTrue(habits.waitForExistence(timeout: 15))
             let count = app.staticTexts["habits-completion-count"]
             XCTAssertTrue(count.exists)
+            for id in ["habit-sleep", "habit-weight", "habit-supplements"] {
+                XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 20, "Compact fitting must preserve the existing minimum interactive height")
+            }
             XCTAssertLessThanOrEqual(count.frame.maxY, habits.frame.maxY - 5, "Completion text must fit above the rounded bottom edge")
             let checkIn = app.descendants(matching: .any).matching(identifier: "home-widget-vitals").firstMatch
             let supplements = app.buttons["checkin-supplements"]

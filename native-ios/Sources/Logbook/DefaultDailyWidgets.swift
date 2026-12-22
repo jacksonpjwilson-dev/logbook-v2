@@ -301,17 +301,17 @@ private struct HabitsContent: View {
             let compact = geometry.size.height < 175
             let tight = geometry.size.height < 125
             DailyPanel(palette: palette) {
-                VStack(alignment: .leading, spacing: compact ? 1 : 3) {
+                VStack(alignment: .leading, spacing: tight ? 0 : compact ? 1 : 3) {
                     DashboardWidgetHeader(title: "Habits", symbol: "flame.fill", palette: palette, section: .achievements, compact: compact)
-                    Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: compact ? 15 : 21, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1).minimumScaleFactor(0.8)
-                    habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact, rowHeight: tight ? 16 : 22)
-                    habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact, rowHeight: tight ? 16 : 22)
-                    habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact, rowHeight: tight ? 16 : 22)
+                    Text("\(metrics.perfectDayStreak)-day streak").font(.system(size: tight ? 12 : compact ? 15 : 21, weight: .bold, design: palette.typography.displayDesign)).lineLimit(1).minimumScaleFactor(0.8)
+                    habit(.sleep, title: "Sleep", value: metrics.sleep.map { sleepDuration($0.durationMinutes) } ?? "Log", complete: metrics.sleep != nil, neutral: false, compact: compact, rowHeight: tight ? 20 : 22)
+                    habit(.weight, title: "Weight", value: metrics.weight.map { weightText($0.kilograms) } ?? "Log", complete: metrics.weight != nil, neutral: false, compact: compact, rowHeight: tight ? 20 : 22)
+                    habit(.supplements, title: "Supplements", value: metrics.dueSupplements.isEmpty ? "None due" : "\(metrics.takenSupplementCount)/\(metrics.dueSupplements.count)", complete: metrics.supplementsComplete, neutral: metrics.dueSupplements.isEmpty, compact: compact, rowHeight: tight ? 20 : 22)
                     Text("\(metrics.completedCount)/\(metrics.eligibleCount) complete")
                         .accessibilityIdentifier("habits-completion-count")
                         .font(.system(size: compact ? 9 : 10, weight: .medium)).foregroundStyle(palette.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                }.padding(.horizontal, compact ? 8 : 10).padding(.vertical, tight ? 5 : compact ? 7 : 10)
+                }.padding(.horizontal, compact ? 8 : 10).padding(.top, tight ? 2 : compact ? 7 : 10).padding(.bottom, tight ? 5 : compact ? 7 : 10)
             }
         }
     }

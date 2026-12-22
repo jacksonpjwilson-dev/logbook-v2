@@ -1375,16 +1375,20 @@ final class DailyHomeUITests: XCTestCase {
             let visibleUndo = !undoFrame.isNull && !undoFrame.isEmpty && app.frame.intersects(undoFrame)
             let keyboard = app.keyboards.firstMatch
             let keyboardTop = keyboard.exists ? keyboard.frame.minY : app.frame.maxY
+            // Active workouts pin the timer above the List. Dragging across
+            // that panel cannot scroll a field, especially with the SE keyboard.
+            let restControl = app.buttons["rest-skip"]
+            let navigationBottom = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
+            let visibleTop = pinnedFooter.exists && restControl.exists ? max(navigationBottom, restControl.frame.maxY + 12) : navigationBottom
             if element.exists {
                 let aboveFooter = (!pinnedFooter.exists || element.frame.maxY < pinnedFooter.frame.minY - 8)
                     && (!visibleUndo || element.frame == undoFrame || element.frame.maxY < undoFrame.minY - 12)
-                let visibleTop = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY
                 let insideViewport = !element.frame.isEmpty && element.frame.minY >= visibleTop && element.frame.maxY <= min(app.frame.maxY, keyboardTop) - 12
                 if aboveFooter && insideViewport && element.isHittable { return }
             }
             // Coordinates on the current app avoid stale indexed collection
             // references during navigation, and support ScrollView journals.
-            let top = (app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : app.frame.minY) + 12
+            let top = visibleTop + 12
             let workoutBottom = pinnedFooter.exists ? min(app.frame.maxY - 70, pinnedFooter.frame.minY - 12) : app.frame.maxY - 90
             let bottom = min(keyboardTop - 12, visibleUndo ? min(workoutBottom, undoFrame.minY - 12) : workoutBottom)
             let height = max(80, bottom - top)

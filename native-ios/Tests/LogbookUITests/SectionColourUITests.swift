@@ -31,6 +31,22 @@ final class SectionColourUITests: XCTestCase {
             app.terminate()
         }
     }
+    func testDunePageDotsSelectAndSettleUnderRepeatedNavigation() {
+        executionTimeAllowance = 300
+        let app = launch(theme: "dune", empty: false)
+        for _ in 0..<5 {
+            for page in ["Daily", "Training", "Nutrition", "Progress"] {
+                let dot = app.buttons["\(page) page"]
+                dot.tap()
+                let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: dot)
+                XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed,
+                               "Dune must select the requested page without another tap")
+                assertSettledPage(page, in: app)
+            }
+        }
+        capture(app, "Dune-repeated-page-selection")
+    }
+
     private let cinematicThemes = ["event-horizon", "imperial", "aurora", "holographic", "glacier", "cybernetic", "apex", "obsidian-flame"]
 
     func testCinematicThemesPopulatedPagesAndEmptyDailyCaptures() {
